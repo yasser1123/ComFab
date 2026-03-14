@@ -1,0 +1,146 @@
+import { z } from "zod";
+
+// ─── Auth Validators ─────────────────────────────────────────────────────────
+
+export const loginSchema = z.object({
+  email: z.string().email("Invalid email address"),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+});
+
+export const registerSchema = z
+  .object({
+    email: z.string().email("Invalid email address"),
+    password: z.string().min(8, "Password must be at least 8 characters"),
+    confirmPassword: z.string(),
+    firstName: z.string().min(2, "First name is required"),
+    lastName: z.string().min(2, "Last name is required"),
+    phone: z.string().optional(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords don't match",
+    path: ["confirmPassword"],
+  });
+
+// ─── Product Validators ──────────────────────────────────────────────────────
+
+export const createProductSchema = z.object({
+  name: z.string().min(1, "Product name is required"),
+  nameAr: z.string().min(1, "Arabic product name is required"),
+  slug: z.string().min(1),
+  categoryId: z.string().uuid(),
+  description: z.string().optional(),
+  descriptionAr: z.string().optional(),
+  shortDescription: z.string().optional(),
+  shortDescriptionAr: z.string().optional(),
+  basePrice: z.string().or(z.number()),
+  sku: z.string().min(1),
+  images: z.array(z.string().url()).default([]),
+  isActive: z.boolean().default(true),
+  sizingCustomizable: z.boolean().default(false),
+  metadata: z.record(z.string(), z.unknown()).optional(),
+});
+
+export const updateProductSchema = createProductSchema.partial();
+
+// ─── Category Validators ─────────────────────────────────────────────────────
+
+export const createCategorySchema = z.object({
+  name: z.string().min(1, "Category name is required"),
+  nameAr: z.string().min(1, "Arabic category name is required"),
+  slug: z.string().min(1),
+  parentId: z.string().uuid().nullable().optional(),
+  description: z.string().optional(),
+  descriptionAr: z.string().optional(),
+  imageUrl: z.string().url().optional(),
+  sortOrder: z.number().int().default(0),
+  status: z.enum(["active", "under_development", "inactive"]).default("active"),
+  comingSoonMessage: z.string().optional(),
+  comingSoonMessageAr: z.string().optional(),
+});
+
+// ─── Cart Validators ─────────────────────────────────────────────────────────
+
+export const addToCartSchema = z.object({
+  sizeId: z.string().uuid("Valid size is required"),
+  quantity: z.number().int().positive("Quantity must be positive"),
+});
+
+export const updateCartItemSchema = z.object({
+  quantity: z.number().int().positive("Quantity must be positive"),
+});
+
+// ─── Order Validators ────────────────────────────────────────────────────────
+
+export const createOrderSchema = z.object({
+  shippingAddressId: z.string().uuid(),
+  paymentMethod: z.string().min(1),
+});
+
+// ─── Success Story Validators ────────────────────────────────────────────────
+
+export const createSuccessStorySchema = z.object({
+  title: z.string().min(1, "Title is required"),
+  titleAr: z.string().min(1, "Arabic title is required"),
+  excerpt: z.string().optional(),
+  excerptAr: z.string().optional(),
+  fullStory: z.string().optional(),
+  fullStoryAr: z.string().optional(),
+  beforeImages: z.array(z.string().url()).default([]),
+  afterImages: z.array(z.string().url()).default([]),
+  patientName: z.string().optional(),
+  isAnonymous: z.boolean().default(true),
+  patientQuote: z.string().optional(),
+  patientQuoteAr: z.string().optional(),
+  categoryId: z.string().uuid().optional(),
+  productSlugs: z.array(z.string()).default([]),
+  consentGiven: z.boolean(),
+  treatmentDate: z.string().datetime().optional(),
+});
+
+// ─── Newsletter Validator ────────────────────────────────────────────────────
+
+export const newsletterSubscribeSchema = z.object({
+  email: z.string().email("Invalid email address"),
+  categoryId: z.string().uuid().optional(),
+});
+
+// ─── Address Validators ──────────────────────────────────────────────────────
+
+export const createAddressSchema = z.object({
+  label: z.string().default("home"),
+  line1: z.string().min(1, "Address line 1 is required"),
+  line2: z.string().optional(),
+  city: z.string().min(1, "City is required"),
+  state: z.string().optional(),
+  zip: z.string().optional(),
+  country: z.string().default("Egypt"),
+  isDefault: z.boolean().default(false),
+});
+
+// ─── Query Params ────────────────────────────────────────────────────────────
+
+export const productListQuerySchema = z.object({
+  page: z.coerce.number().int().positive().default(1),
+  limit: z.coerce.number().int().positive().max(100).default(20),
+  category: z.string().optional(),
+  search: z.string().optional(),
+  minPrice: z.coerce.number().optional(),
+  maxPrice: z.coerce.number().optional(),
+  tags: z.string().optional(), // comma-separated
+  sortBy: z.enum(["price_asc", "price_desc", "newest", "rating"]).default("newest"),
+  status: z.enum(["active", "all"]).default("active"),
+});
+
+// ─── Type Exports ────────────────────────────────────────────────────────────
+
+export type LoginInput = z.infer<typeof loginSchema>;
+export type RegisterInput = z.infer<typeof registerSchema>;
+export type CreateProductInput = z.infer<typeof createProductSchema>;
+export type UpdateProductInput = z.infer<typeof updateProductSchema>;
+export type CreateCategoryInput = z.infer<typeof createCategorySchema>;
+export type AddToCartInput = z.infer<typeof addToCartSchema>;
+export type CreateOrderInput = z.infer<typeof createOrderSchema>;
+export type CreateSuccessStoryInput = z.infer<typeof createSuccessStorySchema>;
+export type NewsletterSubscribeInput = z.infer<typeof newsletterSubscribeSchema>;
+export type CreateAddressInput = z.infer<typeof createAddressSchema>;
+export type ProductListQuery = z.infer<typeof productListQuerySchema>;

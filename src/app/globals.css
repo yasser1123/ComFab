@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+/* ─── Design Tokens ──────────────────────────────────────────────────────── */
+:root {
+  /* --- Brand Colors --- */
+  --color-primary: 220 90% 45%;
+  --color-primary-foreground: 0 0% 100%;
+  --color-secondary: 200 25% 92%;
+  --color-secondary-foreground: 220 30% 15%;
+
+  /* --- Semantic Colors --- */
+  --color-background: 0 0% 100%;
+  --color-foreground: 220 30% 10%;
+  --color-card: 0 0% 100%;
+  --color-card-foreground: 220 30% 10%;
+  --color-popover: 0 0% 100%;
+  --color-popover-foreground: 220 30% 10%;
+  --color-muted: 210 20% 96%;
+  --color-muted-foreground: 220 10% 45%;
+  --color-accent: 210 20% 96%;
+  --color-accent-foreground: 220 30% 15%;
+  --color-destructive: 0 72% 51%;
+  --color-destructive-foreground: 0 0% 100%;
+
+  /* --- UI Colors --- */
+  --color-border: 220 13% 91%;
+  --color-input: 220 13% 91%;
+  --color-ring: 220 90% 45%;
+
+  /* --- Status Colors --- */
+  --color-success: 142 71% 45%;
+  --color-warning: 38 92% 50%;
+  --color-info: 199 89% 48%;
+
+  /* --- Radius --- */
+  --radius: 0.625rem;
+
+  /* --- Fonts --- */
+  --font-sans: "Inter", "Noto Sans Arabic", system-ui, -apple-system, sans-serif;
+  --font-heading: "Inter", "Noto Sans Arabic", system-ui, sans-serif;
+}
+
+/* ─── Dark Mode (future) ─────────────────────────────────────────────────── */
+.dark {
+  --color-background: 222 35% 8%;
+  --color-foreground: 210 20% 96%;
+  --color-card: 222 30% 12%;
+  --color-card-foreground: 210 20% 96%;
+  --color-popover: 222 30% 12%;
+  --color-popover-foreground: 210 20% 96%;
+  --color-primary: 220 90% 55%;
+  --color-primary-foreground: 0 0% 100%;
+  --color-secondary: 222 25% 18%;
+  --color-secondary-foreground: 210 20% 96%;
+  --color-muted: 222 25% 16%;
+  --color-muted-foreground: 220 10% 60%;
+  --color-accent: 222 25% 18%;
+  --color-accent-foreground: 210 20% 96%;
+  --color-destructive: 0 62% 55%;
+  --color-destructive-foreground: 0 0% 100%;
+  --color-border: 222 15% 20%;
+  --color-input: 222 15% 20%;
+  --color-ring: 220 90% 55%;
+}
+
+/* ─── Base Styles ────────────────────────────────────────────────────────── */
+@layer base {
+  * {
+    border-color: hsl(var(--color-border));
+  }
+
+  body {
+    background-color: hsl(var(--color-background));
+    color: hsl(var(--color-foreground));
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* RTL Support */
+  html[dir="rtl"] {
+    direction: rtl;
+    text-align: right;
+  }
+
+  /* Smooth scrolling */
+  html {
+    scroll-behavior: smooth;
+  }
+
+  /* Focus visible ring */
+  :focus-visible {
+    outline: 2px solid hsl(var(--color-ring));
+    outline-offset: 2px;
+    border-radius: var(--radius);
+  }
+}
+
+/* ─── Utility Classes ────────────────────────────────────────────────────── */
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .glass {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .gradient-primary {
+    background: linear-gradient(135deg, hsl(220, 90%, 45%), hsl(250, 80%, 55%));
+  }
+
+  .gradient-text {
+    background: linear-gradient(135deg, hsl(220, 90%, 45%), hsl(250, 80%, 55%));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Badge for "Coming Soon" */
+  .badge-coming-soon {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border-radius: 9999px;
+    background: hsl(var(--color-warning) / 0.15);
+    color: hsl(var(--color-warning));
+    border: 1px solid hsl(var(--color-warning) / 0.3);
+  }
+
+  /* Animate on scroll */
+  .animate-in {
+    animation: fadeInUp 0.6s ease-out forwards;
+    opacity: 0;
+  }
+
+  @keyframes fadeInUp {
+    from {
+      opacity: 0;
+      transform: translateY(20px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
