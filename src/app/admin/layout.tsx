@@ -1,15 +1,14 @@
 import Link from "next/link";
-import { useTranslations } from "next-intl";
-import { 
-  LayoutDashboard, 
-  Package, 
-  Tags, 
-  ShoppingCart, 
-  Users, 
-  Video, 
+import {
+  LayoutDashboard,
+  Package,
+  Tags,
+  ShoppingCart,
+  Users,
+  Video,
   Star,
   Settings,
-  LogOut 
+  LogOut,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
@@ -18,8 +17,6 @@ export default function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const t = useTranslations();
-
   const navItems = [
     { icon: LayoutDashboard, label: "Dashboard", href: "/admin" },
     { icon: Package, label: "Products", href: "/admin/products" },
@@ -33,48 +30,60 @@ export default function AdminLayout({
 
   return (
     <div className="flex min-h-screen bg-slate-50 w-full" dir="ltr">
-      {/* Sidebar - fixed English for Admin internally typically */}
-      <aside className="w-64 bg-slate-900 text-slate-300 flex-shrink-0 fixed inset-y-0 left-0 z-50">
-        <div className="h-16 flex items-center px-6 border-b border-slate-800">
-          <Link href="/admin" className="text-xl font-bold text-white">
-            ComFab <span className="text-primary text-sm font-normal">Admin</span>
+      {/* Sidebar */}
+      <aside className="w-64 bg-slate-950 text-slate-300 flex-shrink-0 fixed inset-y-0 left-0 z-50 flex flex-col">
+        {/* Logo */}
+        <div className="h-16 flex items-center px-6 border-b border-slate-800/60">
+          <Link href="/admin" className="text-xl font-extrabold">
+            <span className="gradient-text">ComFab</span>
+            <span className="text-slate-400 text-sm font-normal ms-2">Admin</span>
           </Link>
         </div>
-        
-        <nav className="p-4 space-y-1 mt-4">
+
+        {/* Nav */}
+        <nav className="flex-1 p-4 space-y-0.5 mt-2 overflow-y-auto">
           {navItems.map((item, i) => (
-            <Link key={i} href={item.href} className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-slate-800 hover:text-white transition-colors">
-              <item.icon className="h-5 w-5" />
+            <Link
+              key={i}
+              href={item.href}
+              className="flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-slate-800 hover:text-white transition-colors group"
+            >
+              <item.icon className="h-4 w-4 group-hover:text-[#32b0b0] transition-colors" />
               <span className="text-sm font-medium">{item.label}</span>
             </Link>
           ))}
         </nav>
 
-        <div className="absolute bottom-0 w-full p-4 border-t border-slate-800">
-          <Button variant="ghost" className="w-full justify-start text-slate-400 hover:text-white hover:bg-slate-800 gap-3 px-3">
-            <LogOut className="h-5 w-5" />
+        {/* Bottom */}
+        <div className="p-4 border-t border-slate-800/60">
+          <Button
+            variant="ghost"
+            className="w-full justify-start text-slate-400 hover:text-white hover:bg-slate-800 gap-3 px-3"
+          >
+            <LogOut className="h-4 w-4" />
             <span className="text-sm font-medium">Log out</span>
           </Button>
         </div>
       </aside>
 
-      {/* Main Content */}
+      {/* Main */}
       <div className="flex-1 ml-64 flex flex-col min-h-screen">
-        <header className="h-16 bg-white border-b flex items-center justify-between px-8 sticky top-0 z-40">
-          <h1 className="text-lg font-semibold text-slate-800">Admin Dashboard</h1>
-          <div className="flex items-center gap-4">
+        <header className="h-16 bg-white border-b border-slate-100 flex items-center justify-between px-8 sticky top-0 z-40">
+          <div className="flex items-center gap-3">
+            <div className="w-1.5 h-6 gradient-primary rounded-full" />
+            <h1 className="text-base font-semibold text-slate-800">Admin Dashboard</h1>
+          </div>
+          <div className="flex items-center gap-3">
             <Button variant="ghost" size="sm" asChild>
-              <Link href="/">View Storefront</Link>
+              <Link href="/" className="text-slate-500">View Storefront →</Link>
             </Button>
-            <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold">
+            <div className="h-8 w-8 rounded-xl gradient-primary flex items-center justify-center text-white font-bold text-sm shadow-gradient">
               A
             </div>
           </div>
         </header>
 
-        <main className="flex-1 p-8">
-          {children}
-        </main>
+        <main className="flex-1 p-8">{children}</main>
       </div>
     </div>
   );

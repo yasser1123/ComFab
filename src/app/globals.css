@@ -2,30 +2,36 @@
 
 /* ─── Design Tokens ──────────────────────────────────────────────────────── */
 :root {
-  /* --- Brand Colors --- */
-  --color-primary: 220 90% 45%;
+  /* --- Brand Gradient Colors --- */
+  --brand-teal: #32b0b0;
+  --brand-purple: #9469ec;
+
+  /* --- Primary (Teal) --- */
+  --color-primary: 180 54% 45%;
   --color-primary-foreground: 0 0% 100%;
-  --color-secondary: 200 25% 92%;
-  --color-secondary-foreground: 220 30% 15%;
+
+  /* --- Secondary (Purple) --- */
+  --color-secondary: 264 77% 67%;
+  --color-secondary-foreground: 0 0% 100%;
 
   /* --- Semantic Colors --- */
   --color-background: 0 0% 100%;
-  --color-foreground: 220 30% 10%;
+  --color-foreground: 220 25% 10%;
   --color-card: 0 0% 100%;
-  --color-card-foreground: 220 30% 10%;
+  --color-card-foreground: 220 25% 10%;
   --color-popover: 0 0% 100%;
-  --color-popover-foreground: 220 30% 10%;
-  --color-muted: 210 20% 96%;
+  --color-popover-foreground: 220 25% 10%;
+  --color-muted: 180 15% 96%;
   --color-muted-foreground: 220 10% 45%;
-  --color-accent: 210 20% 96%;
-  --color-accent-foreground: 220 30% 15%;
+  --color-accent: 264 30% 96%;
+  --color-accent-foreground: 264 50% 25%;
   --color-destructive: 0 72% 51%;
   --color-destructive-foreground: 0 0% 100%;
 
   /* --- UI Colors --- */
-  --color-border: 220 13% 91%;
-  --color-input: 220 13% 91%;
-  --color-ring: 220 90% 45%;
+  --color-border: 180 15% 88%;
+  --color-input: 180 15% 88%;
+  --color-ring: 180 54% 45%;
 
   /* --- Status Colors --- */
   --color-success: 142 71% 45%;
@@ -33,14 +39,14 @@
   --color-info: 199 89% 48%;
 
   /* --- Radius --- */
-  --radius: 0.625rem;
+  --radius: 0.75rem;
 
   /* --- Fonts --- */
   --font-sans: "Inter", "Noto Sans Arabic", system-ui, -apple-system, sans-serif;
   --font-heading: "Inter", "Noto Sans Arabic", system-ui, sans-serif;
 }
 
-/* ─── Dark Mode (future) ─────────────────────────────────────────────────── */
+/* ─── Dark Mode ──────────────────────────────────────────────────────────── */
 .dark {
   --color-background: 222 35% 8%;
   --color-foreground: 210 20% 96%;
@@ -48,19 +54,19 @@
   --color-card-foreground: 210 20% 96%;
   --color-popover: 222 30% 12%;
   --color-popover-foreground: 210 20% 96%;
-  --color-primary: 220 90% 55%;
+  --color-primary: 180 54% 50%;
   --color-primary-foreground: 0 0% 100%;
-  --color-secondary: 222 25% 18%;
-  --color-secondary-foreground: 210 20% 96%;
+  --color-secondary: 264 77% 72%;
+  --color-secondary-foreground: 0 0% 100%;
   --color-muted: 222 25% 16%;
   --color-muted-foreground: 220 10% 60%;
-  --color-accent: 222 25% 18%;
-  --color-accent-foreground: 210 20% 96%;
+  --color-accent: 264 25% 20%;
+  --color-accent-foreground: 264 50% 85%;
   --color-destructive: 0 62% 55%;
   --color-destructive-foreground: 0 0% 100%;
   --color-border: 222 15% 20%;
   --color-input: 222 15% 20%;
-  --color-ring: 220 90% 55%;
+  --color-ring: 180 54% 50%;
 }
 
 /* ─── Base Styles ────────────────────────────────────────────────────────── */
@@ -77,18 +83,15 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* RTL Support */
   html[dir="rtl"] {
     direction: rtl;
     text-align: right;
   }
 
-  /* Smooth scrolling */
   html {
     scroll-behavior: smooth;
   }
 
-  /* Focus visible ring */
   :focus-visible {
     outline: 2px solid hsl(var(--color-ring));
     outline-offset: 2px;
@@ -102,6 +105,34 @@
     text-wrap: balance;
   }
 
+  /* Main brand gradient: teal → purple */
+  .gradient-primary {
+    background: linear-gradient(135deg, #32b0b0 0%, #9469ec 100%);
+  }
+
+  .gradient-primary-hover:hover {
+    background: linear-gradient(135deg, #2a9696 0%, #7d52d4 100%);
+  }
+
+  /* Gradient text */
+  .gradient-text {
+    background: linear-gradient(135deg, #32b0b0 0%, #9469ec 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Soft teal-to-purple bg for sections */
+  .gradient-section {
+    background: linear-gradient(135deg, rgba(50, 176, 176, 0.06) 0%, rgba(148, 105, 236, 0.06) 100%);
+  }
+
+  /* Dark hero gradient */
+  .gradient-hero {
+    background: linear-gradient(135deg, #0f2b2b 0%, #1a0f33 60%, #0f1a2b 100%);
+  }
+
+  /* Glass card effect */
   .glass {
     background: rgba(255, 255, 255, 0.08);
     backdrop-filter: blur(12px);
@@ -109,15 +140,30 @@
     border: 1px solid rgba(255, 255, 255, 0.12);
   }
 
-  .gradient-primary {
-    background: linear-gradient(135deg, hsl(220, 90%, 45%), hsl(250, 80%, 55%));
+  .glass-teal {
+    background: rgba(50, 176, 176, 0.08);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(50, 176, 176, 0.2);
   }
 
-  .gradient-text {
-    background: linear-gradient(135deg, hsl(220, 90%, 45%), hsl(250, 80%, 55%));
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
+  /* Gradient border */
+  .gradient-border {
+    position: relative;
+    background: white;
+  }
+  .gradient-border::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: linear-gradient(135deg, #32b0b0, #9469ec);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
   }
 
   /* Badge for "Coming Soon" */
@@ -128,9 +174,22 @@
     font-size: 0.75rem;
     font-weight: 600;
     border-radius: 9999px;
-    background: hsl(var(--color-warning) / 0.15);
-    color: hsl(var(--color-warning));
-    border: 1px solid hsl(var(--color-warning) / 0.3);
+    background: rgba(148, 105, 236, 0.12);
+    color: #9469ec;
+    border: 1px solid rgba(148, 105, 236, 0.25);
+  }
+
+  /* Badge active */
+  .badge-active {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.65rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    border-radius: 9999px;
+    background: rgba(50, 176, 176, 0.12);
+    color: #1e9090;
+    border: 1px solid rgba(50, 176, 176, 0.25);
   }
 
   /* Animate on scroll */
@@ -148,5 +207,30 @@
       opacity: 1;
       transform: translateY(0);
     }
+  }
+
+  /* Shimmer loading */
+  .shimmer {
+    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+
+  /* Teal glow shadow */
+  .shadow-teal {
+    box-shadow: 0 4px 24px rgba(50, 176, 176, 0.2);
+  }
+
+  .shadow-purple {
+    box-shadow: 0 4px 24px rgba(148, 105, 236, 0.2);
+  }
+
+  .shadow-gradient {
+    box-shadow: 0 4px 32px rgba(50, 176, 176, 0.15), 0 2px 16px rgba(148, 105, 236, 0.1);
   }
 }

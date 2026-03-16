@@ -1,48 +1,61 @@
+"use client";
+
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { ShoppingCart, Search, User, Menu } from "lucide-react";
+import { ShoppingCart, Search, User, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useState } from "react";
 
 export function Header() {
   const t = useTranslations();
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const navLinks = [
+    { href: "/", label: t("common.home") },
+    { href: "/products", label: t("common.products") },
+    { href: "/categories", label: t("common.categories") },
+    { href: "/success-stories", label: t("successStories.title") },
+  ];
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-50 w-full border-b border-[#32b0b0]/15 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 shadow-sm">
       <div className="container mx-auto flex h-16 items-center justify-between px-4">
-        {/* Mobile Menu & Logo */}
-        <div className="flex items-center gap-4 md:hidden">
-          <Button variant="ghost" size="icon" aria-label="Menu">
-            <Menu className="h-6 w-6" />
+        {/* Mobile Menu Toggle + Logo */}
+        <div className="flex items-center gap-3 md:hidden">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Menu"
+            onClick={() => setMobileOpen(!mobileOpen)}
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </Button>
-          <Link href="/" className="font-bold text-xl gradient-text">
+          <Link href="/" className="font-extrabold text-xl gradient-text tracking-tight">
             {t("common.appName")}
           </Link>
         </div>
 
         {/* Desktop Logo & Nav */}
         <div className="hidden md:flex items-center gap-8">
-          <Link href="/" className="font-bold text-2xl gradient-text tracking-tight">
+          <Link href="/" className="font-extrabold text-2xl gradient-text tracking-tight">
             {t("common.appName")}
           </Link>
 
-          <nav className="flex items-center gap-6 text-sm font-medium">
-            <Link href="/" className="transition-colors hover:text-primary">
-              {t("common.home")}
-            </Link>
-            <Link href="/products" className="transition-colors hover:text-primary text-muted-foreground">
-              {t("common.products")}
-            </Link>
-            <Link href="/categories" className="transition-colors hover:text-primary text-muted-foreground">
-              {t("common.categories")}
-            </Link>
-            <Link href="/success-stories" className="transition-colors hover:text-primary text-muted-foreground">
-              {t("successStories.title")}
-            </Link>
+          <nav className="flex items-center gap-1 text-sm font-medium">
+            {navLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="px-3 py-2 rounded-lg transition-colors hover:bg-[#32b0b0]/8 hover:text-[#1e9090] text-slate-600"
+              >
+                {link.label}
+              </Link>
+            ))}
           </nav>
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <Button variant="ghost" size="icon" aria-label={t("common.search")}>
             <Search className="h-5 w-5" />
           </Button>
@@ -51,16 +64,32 @@ export function Header() {
               <User className="h-5 w-5" />
             </Link>
           </Button>
-          <Button variant="ghost" size="icon" className="relative group" asChild aria-label={t("common.cart")}>
+          <Button variant="ghost" size="icon" className="relative" asChild aria-label={t("common.cart")}>
             <Link href="/cart">
-              <ShoppingCart className="h-5 w-5 group-hover:text-primary transition-colors" />
-              <span className="absolute top-1 end-1 flex h-4 w-4 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-white shadow-sm ring-2 ring-background">
+              <ShoppingCart className="h-5 w-5" />
+              <span className="absolute top-1.5 end-1.5 flex h-4 w-4 items-center justify-center rounded-full gradient-primary text-[10px] font-bold text-white ring-2 ring-white">
                 0
               </span>
             </Link>
           </Button>
         </div>
       </div>
+
+      {/* Mobile Nav Dropdown */}
+      {mobileOpen && (
+        <div className="md:hidden border-t border-[#32b0b0]/15 bg-white/98 px-4 py-3 space-y-1">
+          {navLinks.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              onClick={() => setMobileOpen(false)}
+              className="flex items-center px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#32b0b0]/8 hover:text-[#1e9090] transition-colors"
+            >
+              {link.label}
+            </Link>
+          ))}
+        </div>
+      )}
     </header>
   );
 }
