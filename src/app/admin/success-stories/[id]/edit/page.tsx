@@ -6,7 +6,7 @@ import { db } from "@/lib/db";
 import { categories } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { successStoriesService } from "@/lib/services/stories.service";
-import { StoryForm } from "@/components/admin/storyForm";
+import { StoryForm } from "@/components/admin/StoryForm";
 
 async function getActiveCategories() {
   return db

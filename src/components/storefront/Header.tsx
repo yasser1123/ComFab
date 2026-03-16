@@ -5,10 +5,14 @@ import { useTranslations } from "next-intl";
 import { ShoppingCart, Search, User, Menu, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
+import { useCartStore } from "@/lib/stores/cart.store";
 
 export function Header() {
   const t = useTranslations();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { totalItems, openDrawer } = useCartStore();
+
+  const count = totalItems();
 
   const navLinks = [
     { href: "/", label: t("common.home") },
@@ -64,13 +68,19 @@ export function Header() {
               <User className="h-5 w-5" />
             </Link>
           </Button>
-          <Button variant="ghost" size="icon" className="relative" asChild aria-label={t("common.cart")}>
-            <Link href="/cart">
-              <ShoppingCart className="h-5 w-5" />
+          <Button
+            variant="ghost"
+            size="icon"
+            className="relative"
+            aria-label={t("common.cart")}
+            onClick={openDrawer}
+          >
+            <ShoppingCart className="h-5 w-5" />
+            {count > 0 && (
               <span className="absolute top-1.5 end-1.5 flex h-4 w-4 items-center justify-center rounded-full gradient-primary text-[10px] font-bold text-white ring-2 ring-white">
-                0
+                {count > 9 ? "9+" : count}
               </span>
-            </Link>
+            )}
           </Button>
         </div>
       </div>

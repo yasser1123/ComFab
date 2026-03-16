@@ -2,8 +2,8 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { productService } from "@/lib/services/product.service";
-import { Button } from "@/components/ui/button";
-import { ChevronRight, ShoppingCart, Heart, Ruler, AlertCircle } from "lucide-react";
+import { ChevronRight, Heart, AlertCircle } from "lucide-react";
+import { AddToCartButton } from "@/components/storefront/AddToCartButton";
 
 export default async function ProductDetailPage({
   params,
@@ -21,7 +21,24 @@ export default async function ProductDetailPage({
 
   if (!product) notFound();
 
-  const standardSizes = product.sizes?.filter((s) => s.sizeType === "standard") ?? [];
+  const standardSizes =
+    product.sizes?.filter((s) => s.sizeType === "standard") ?? [];
+
+  // Prepare serializable data for the client component
+  const sizesForClient = standardSizes.map((s) => ({
+    id: s.id,
+    sizeLabel: s.sizeLabel,
+    priceModifier: s.priceModifier,
+    stockQuantity: s.stockQuantity,
+  }));
+
+  const productForClient = {
+    name: product.name,
+    nameAr: product.nameAr,
+    slug: product.slug,
+    basePrice: product.basePrice,
+    images: (product.images as string[]) ?? [],
+  };
 
   return (
     <main className="min-h-screen">
@@ -53,6 +70,25 @@ export default async function ProductDetailPage({
                 <div className="w-full h-full flex items-center justify-center text-8xl opacity-20">🏥</div>
               )}
             </div>
+            {/* Thumbnail Strip */}
+            {product.images && (product.images as string[]).length > 1 && (
+              <div className="flex gap-3 mt-4">
+                {(product.images as string[]).slice(0, 4).map((img, i) => (
+                  <div
+                    key={i}
+                    className="w-20 h-20 rounded-xl overflow-hidden border-2 border-slate-100 hover:border-[#32b0b0] transition-colors cursor-pointer"
+                  >
+                    <Image
+                      src={img}
+                      alt=""
+                      width={80}
+                      height={80}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Details */}
@@ -77,45 +113,17 @@ export default async function ProductDetailPage({
               <p className="text-slate-600 leading-relaxed mb-6">{product.shortDescriptionAr}</p>
             )}
 
-            {/* Standard Sizes */}
-            {standardSizes.length > 0 && (
-              <div className="mb-6">
-                <div className="flex items-center gap-2 mb-3">
-                  <Ruler className="h-4 w-4 text-[#32b0b0]" />
-                  <span className="font-semibold text-sm">اختر المقاس</span>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {standardSizes.map((size) => (
-                    <button
-                      key={size.id}
-                      className="px-4 py-2.5 rounded-xl border-2 border-slate-200 text-sm font-semibold hover:border-[#32b0b0] hover:text-[#1e9090] transition-all focus:border-[#32b0b0] focus:text-[#1e9090]"
-                    >
-                      {size.sizeLabel}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+            {/* Interactive Add to Cart (Client Component) */}
+            <AddToCartButton sizes={sizesForClient} product={productForClient} />
 
             {/* Custom Measurements (disabled) */}
-            <div className="mb-8 p-4 rounded-2xl bg-slate-50 border border-dashed border-slate-200 flex items-center gap-3 opacity-60">
+            <div className="mt-6 p-4 rounded-2xl bg-slate-50 border border-dashed border-slate-200 flex items-center gap-3 opacity-60">
               <AlertCircle className="h-5 w-5 text-[#9469ec] shrink-0" />
               <div>
                 <p className="text-sm font-semibold text-slate-700">مقاسات مخصصة</p>
                 <p className="text-xs text-slate-400">هذه الخدمة قيد التطوير وستكون متاحة قريباً</p>
               </div>
               <span className="badge-coming-soon ms-auto shrink-0">قريباً</span>
-            </div>
-
-            {/* Actions */}
-            <div className="flex gap-3">
-              <Button size="lg" className="flex-1 gap-2">
-                <ShoppingCart className="h-5 w-5" />
-                أضف إلى السلة
-              </Button>
-              <Button size="lg" variant="outline">
-                اشترِ الآن
-              </Button>
             </div>
 
             {/* Description */}
