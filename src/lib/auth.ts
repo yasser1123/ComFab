@@ -5,7 +5,7 @@ import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
-// import bcrypt from "bcryptjs"; // TODO: Install bcryptjs in the future
+import bcrypt from "bcryptjs";
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   adapter: DrizzleAdapter(db),
@@ -27,13 +27,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
         if (!user) return null;
 
-        // NextAuth requires the object returned to have an `id` that is string.
-        // Also compare password hash.
-        // const isPasswordValid = await bcrypt.compare(credentials.password as string, user.passwordHash);
-        // if (!isPasswordValid) return null;
-
-        // Dummy check for MVP
-        if (credentials.password !== "password") return null;
+        const isPasswordValid = await bcrypt.compare(
+          credentials.password as string,
+          user.passwordHash
+        );
+        if (!isPasswordValid) return null;
 
         return {
           id: user.id,

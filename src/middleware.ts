@@ -1,11 +1,25 @@
-import createMiddleware from "next-intl/middleware";
 import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
 
-export default function middleware(request: NextRequest) {
+export default async function middleware(request: NextRequest) {
+  const session = await auth();
+  const { pathname } = request.nextUrl;
+
+  // Protected routes: /account/*, /checkout
+  const protectedPaths = ["/account", "/checkout"];
+  const isProtected = protectedPaths.some(
+    (path) => pathname === path || pathname.startsWith(path + "/")
+  );
+
+  if (isProtected && !session?.user) {
+    const loginUrl = new URL("/auth/login", request.url);
+    loginUrl.searchParams.set("callbackUrl", pathname);
+    return NextResponse.redirect(loginUrl);
+  }
+
   // Protect admin routes
-  // TODO: Add proper auth check in Phase 1
-  if (request.nextUrl.pathname.startsWith("/admin")) {
-    // For now, allow access — will be protected via NextAuth in Phase 1
+  if (pathname.startsWith("/admin") && session?.user?.role !== "admin") {
+    return NextResponse.redirect(new URL("/", request.url));
   }
 
   return NextResponse.next();
@@ -13,5 +27,5 @@ export default function middleware(request: NextRequest) {
 
 export const config = {
   // Match all paths except static files and API routes
-  matcher: ["/((?!api|_next|.*\\..*).*)"],
+  matcher: ["/((?!api|_next|.*\\..*).*)" ],
 };

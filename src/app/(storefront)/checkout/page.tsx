@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { useCartStore } from "@/lib/stores/cart.store";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
@@ -17,7 +18,20 @@ import {
   ShieldCheck,
   Truck,
   Phone,
+  Home,
 } from "lucide-react";
+
+interface SavedAddress {
+  id: string;
+  label: string;
+  line1: string;
+  line2: string | null;
+  city: string;
+  state: string | null;
+  zip: string | null;
+  country: string;
+  isDefault: boolean;
+}
 
 type Step = "info" | "shipping" | "payment" | "review";
 
@@ -30,10 +44,16 @@ const STEPS: { id: Step; label: string; icon: React.ElementType }[] = [
 
 export default function CheckoutPage() {
   const router = useRouter();
+  const { data: session } = useSession();
   const { items, subtotal, totalItems, clearCart } = useCartStore();
   const [currentStep, setCurrentStep] = useState<Step>("info");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+
+  // Saved addresses
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
+  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
+  const [useNewAddress, setUseNewAddress] = useState(false);
 
   // Form state
   const [customerInfo, setCustomerInfo] = useState({
@@ -49,6 +69,32 @@ export default function CheckoutPage() {
     state: "",
     zip: "",
   });
+
+  // Pre-fill from session & fetch saved addresses
+  useEffect(() => {
+    if (session?.user) {
+      setCustomerInfo((prev) => ({
+        ...prev,
+        name: session.user.name || prev.name,
+        email: session.user.email || prev.email,
+      }));
+
+      fetch("/api/account/addresses")
+        .then((res) => res.json())
+        .then((data) => {
+          const addrs = data.addresses || [];
+          setSavedAddresses(addrs);
+          const defaultAddr = addrs.find((a: SavedAddress) => a.isDefault);
+          if (defaultAddr) {
+            setSelectedAddressId(defaultAddr.id);
+          } else if (addrs.length > 0) {
+            setSelectedAddressId(addrs[0].id);
+          } else {
+            setUseNewAddress(true);
+          }
+        });
+    }
+  }, [session]);
 
   const [paymentMethod, setPaymentMethod] = useState("cash_on_delivery");
 
@@ -98,7 +144,10 @@ export default function CheckoutPage() {
       case "info":
         return customerInfo.name.trim() && customerInfo.phone.trim();
       case "shipping":
-        return shippingAddress.line1.trim() && shippingAddress.city.trim();
+        if (useNewAddress) {
+          return shippingAddress.line1.trim() && shippingAddress.city.trim();
+        }
+        return !!selectedAddressId;
       case "payment":
         return !!paymentMethod;
       case "review":
@@ -117,8 +166,10 @@ export default function CheckoutPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          userId: session?.user?.id,
           customerInfo,
-          shippingAddress,
+          shippingAddress: useNewAddress ? shippingAddress : undefined,
+          shippingAddressId: !useNewAddress ? selectedAddressId : undefined,
           paymentMethod,
         }),
       });
@@ -275,105 +326,171 @@ export default function CheckoutPage() {
                   <div>
                     <h2 className="text-xl font-bold mb-1">عنوان الشحن</h2>
                     <p className="text-sm text-slate-400">
-                      أدخل العنوان الذي تريد استلام الطلب فيه
+                      اختر عنوان شحن محفوظ أو أدخل عنوان جديد
                     </p>
                   </div>
 
-                  <div className="space-y-4">
-                    <div>
-                      <label className="block text-sm font-semibold mb-2">
-                        العنوان (سطر 1) <span className="text-red-400">*</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={shippingAddress.line1}
-                        onChange={(e) =>
-                          setShippingAddress({
-                            ...shippingAddress,
-                            line1: e.target.value,
-                          })
-                        }
-                        placeholder="الشارع، رقم المبنى"
-                        className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#32b0b0] focus:ring-2 focus:ring-[#32b0b0]/20 outline-none transition-all text-sm"
-                      />
-                    </div>
+                  {/* Saved Addresses */}
+                  {savedAddresses.length > 0 && (
+                    <div className="space-y-3">
+                      {savedAddresses.map((addr) => (
+                        <button
+                          key={addr.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedAddressId(addr.id);
+                            setUseNewAddress(false);
+                          }}
+                          className={`w-full flex items-start gap-3 p-4 rounded-xl border-2 text-start transition-all ${
+                            !useNewAddress && selectedAddressId === addr.id
+                              ? "border-[#32b0b0] bg-[#32b0b0]/5"
+                              : "border-slate-200 hover:border-slate-300"
+                          }`}
+                        >
+                          <Home className="h-5 w-5 text-slate-400 shrink-0 mt-0.5" />
+                          <div className="flex-1">
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="font-semibold text-sm">
+                                {addr.label === "home" ? "المنزل" : addr.label === "work" ? "العمل" : "آخر"}
+                              </span>
+                              {addr.isDefault && (
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#32b0b0]/10 text-[#1e9090]">
+                                  افتراضي
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs text-slate-500">
+                              {addr.line1}{addr.line2 ? `, ${addr.line2}` : ""}
+                            </p>
+                            <p className="text-xs text-slate-400">
+                              {addr.city}{addr.state ? `, ${addr.state}` : ""}
+                            </p>
+                          </div>
+                          {!useNewAddress && selectedAddressId === addr.id && (
+                            <div className="w-6 h-6 rounded-full gradient-primary flex items-center justify-center shrink-0">
+                              <Check className="h-3.5 w-3.5 text-white" />
+                            </div>
+                          )}
+                        </button>
+                      ))}
 
-                    <div>
-                      <label className="block text-sm font-semibold mb-2">
-                        العنوان (سطر 2){" "}
-                        <span className="text-slate-300">(اختياري)</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={shippingAddress.line2}
-                        onChange={(e) =>
-                          setShippingAddress({
-                            ...shippingAddress,
-                            line2: e.target.value,
-                          })
-                        }
-                        placeholder="الشقة، الدور"
-                        className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#32b0b0] focus:ring-2 focus:ring-[#32b0b0]/20 outline-none transition-all text-sm"
-                      />
+                      {/* Use new address toggle */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUseNewAddress(true);
+                          setSelectedAddressId(null);
+                        }}
+                        className={`w-full flex items-center gap-3 p-4 rounded-xl border-2 text-start transition-all ${
+                          useNewAddress
+                            ? "border-[#32b0b0] bg-[#32b0b0]/5"
+                            : "border-dashed border-slate-200 hover:border-slate-300"
+                        }`}
+                      >
+                        <MapPin className="h-5 w-5 text-slate-400" />
+                        <span className="text-sm font-medium">إدخال عنوان جديد</span>
+                      </button>
                     </div>
+                  )}
 
-                    <div className="grid grid-cols-2 gap-4">
+                  {/* New Address Form */}
+                  {(useNewAddress || savedAddresses.length === 0) && (
+                    <div className="space-y-4">
                       <div>
                         <label className="block text-sm font-semibold mb-2">
-                          المدينة <span className="text-red-400">*</span>
+                          العنوان (سطر 1) <span className="text-red-400">*</span>
                         </label>
                         <input
                           type="text"
-                          value={shippingAddress.city}
+                          value={shippingAddress.line1}
                           onChange={(e) =>
                             setShippingAddress({
                               ...shippingAddress,
-                              city: e.target.value,
+                              line1: e.target.value,
                             })
                           }
-                          placeholder="القاهرة"
+                          placeholder="الشارع، رقم المبنى"
                           className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#32b0b0] focus:ring-2 focus:ring-[#32b0b0]/20 outline-none transition-all text-sm"
                         />
                       </div>
+
                       <div>
                         <label className="block text-sm font-semibold mb-2">
-                          المحافظة
+                          العنوان (سطر 2){" "}
+                          <span className="text-slate-300">(اختياري)</span>
                         </label>
                         <input
                           type="text"
-                          value={shippingAddress.state}
+                          value={shippingAddress.line2}
                           onChange={(e) =>
                             setShippingAddress({
                               ...shippingAddress,
-                              state: e.target.value,
+                              line2: e.target.value,
                             })
                           }
-                          placeholder="القاهرة"
+                          placeholder="الشقة، الدور"
                           className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#32b0b0] focus:ring-2 focus:ring-[#32b0b0]/20 outline-none transition-all text-sm"
                         />
                       </div>
-                    </div>
 
-                    <div>
-                      <label className="block text-sm font-semibold mb-2">
-                        الرمز البريدي{" "}
-                        <span className="text-slate-300">(اختياري)</span>
-                      </label>
-                      <input
-                        type="text"
-                        value={shippingAddress.zip}
-                        onChange={(e) =>
-                          setShippingAddress({
-                            ...shippingAddress,
-                            zip: e.target.value,
-                          })
-                        }
-                        placeholder="11511"
-                        className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#32b0b0] focus:ring-2 focus:ring-[#32b0b0]/20 outline-none transition-all text-sm"
-                        dir="ltr"
-                      />
+                      <div className="grid grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-sm font-semibold mb-2">
+                            المدينة <span className="text-red-400">*</span>
+                          </label>
+                          <input
+                            type="text"
+                            value={shippingAddress.city}
+                            onChange={(e) =>
+                              setShippingAddress({
+                                ...shippingAddress,
+                                city: e.target.value,
+                              })
+                            }
+                            placeholder="القاهرة"
+                            className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#32b0b0] focus:ring-2 focus:ring-[#32b0b0]/20 outline-none transition-all text-sm"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-semibold mb-2">
+                            المحافظة
+                          </label>
+                          <input
+                            type="text"
+                            value={shippingAddress.state}
+                            onChange={(e) =>
+                              setShippingAddress({
+                                ...shippingAddress,
+                                state: e.target.value,
+                              })
+                            }
+                            placeholder="القاهرة"
+                            className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#32b0b0] focus:ring-2 focus:ring-[#32b0b0]/20 outline-none transition-all text-sm"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-sm font-semibold mb-2">
+                          الرمز البريدي{" "}
+                          <span className="text-slate-300">(اختياري)</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={shippingAddress.zip}
+                          onChange={(e) =>
+                            setShippingAddress({
+                              ...shippingAddress,
+                              zip: e.target.value,
+                            })
+                          }
+                          placeholder="11511"
+                          className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#32b0b0] focus:ring-2 focus:ring-[#32b0b0]/20 outline-none transition-all text-sm"
+                          dir="ltr"
+                        />
+                      </div>
                     </div>
-                  </div>
+                  )}
                 </div>
               )}
 

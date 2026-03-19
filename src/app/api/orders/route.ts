@@ -1,13 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
 import { orderService } from "@/lib/services/order.service";
 import { cartService } from "@/lib/services/cart.service";
+import { auth } from "@/lib/auth";
 
 /**
  * POST /api/orders — Create an order from the current cart.
- * Body: { shippingAddress: {...}, paymentMethod: string }
+ * Requires authentication.
  */
 export async function POST(req: NextRequest) {
   try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      return NextResponse.json(
+        { error: "يجب تسجيل الدخول لإتمام الطلب" },
+        { status: 401 }
+      );
+    }
+
     const body = await req.json();
     const sessionId = req.cookies.get("cart-session")?.value;
 
@@ -18,9 +27,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // For guest checkout, we'll create a minimal user record or use a guest userId
-    // For now, we use the shipping info from the body and a placeholder userId
     const {
+      shippingAddressId,
       shippingAddress,
       paymentMethod = "cash_on_delivery",
       customerInfo,
@@ -44,13 +52,11 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Create the order
-    // Note: In a production app, userId would come from authenticated session.
-    // For now we support guest checkout by storing customer info in the order metadata.
+    // Create the order with authenticated user
     const order = await orderService.create({
-      userId: body.userId || "00000000-0000-0000-0000-000000000000", // Guest fallback
+      userId: session.user.id,
       cartId,
-      shippingAddressId: shippingAddress?.id,
+      shippingAddressId: shippingAddressId || shippingAddress?.id,
       paymentMethod,
     });
 
