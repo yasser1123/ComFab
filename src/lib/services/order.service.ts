@@ -178,10 +178,18 @@ export const orderService = {
   /**
    * Update order status (for admin).
    */
-  async updateStatus(id: string, status: OrderStatus) {
+  async updateStatus(id: string, status: OrderStatus, trackingNumber?: string) {
+    const updateData: Record<string, unknown> = {
+      status,
+      updatedAt: new Date(),
+    };
+    if (trackingNumber !== undefined) {
+      updateData.trackingNumber = trackingNumber;
+    }
+
     const [updated] = await db
       .update(orders)
-      .set({ status, updatedAt: new Date() })
+      .set(updateData)
       .where(eq(orders.id, id))
       .returning();
 
