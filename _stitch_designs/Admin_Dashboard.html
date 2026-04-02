@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Digital Apothecary Admin</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "primary-fixed-dim": "#d2bcff",
+              "surface-bright": "#f8f9fc",
+              "on-primary": "#ffffff",
+              "inverse-on-surface": "#f0f1f4",
+              "secondary-fixed": "#82f5f4",
+              "on-error": "#ffffff",
+              "error-container": "#ffdad6",
+              "on-surface-variant": "#4a4453",
+              "outline": "#7b7484",
+              "on-secondary-container": "#007070",
+              "background": "#f8f9fc",
+              "primary-container": "#865add",
+              "surface-container-highest": "#e1e2e5",
+              "surface-container": "#edeef1",
+              "surface": "#f8f9fc",
+              "tertiary": "#785600",
+              "primary-fixed": "#eaddff",
+              "on-tertiary-container": "#fffbff",
+              "on-secondary": "#ffffff",
+              "tertiary-container": "#986d00",
+              "surface-variant": "#e1e2e5",
+              "on-background": "#191c1e",
+              "inverse-surface": "#2e3133",
+              "on-error-container": "#93000a",
+              "surface-tint": "#6f42c4",
+              "error": "#ba1a1a",
+              "secondary-container": "#82f5f4",
+              "on-secondary-fixed-variant": "#004f50",
+              "tertiary-fixed-dim": "#f6be4c",
+              "surface-dim": "#d9dadd",
+              "surface-container-lowest": "#ffffff",
+              "on-tertiary-fixed-variant": "#5d4200",
+              "on-tertiary": "#ffffff",
+              "on-primary-fixed-variant": "#5625ab",
+              "on-primary-fixed": "#25005a",
+              "surface-container-low": "#f2f3f6",
+              "on-secondary-fixed": "#002020",
+              "secondary": "#006a6a",
+              "outline-variant": "#ccc3d5",
+              "primary": "#6c3fc2",
+              "on-primary-container": "#fffbff",
+              "secondary-fixed-dim": "#63d8d8",
+              "on-surface": "#191c1e",
+              "tertiary-fixed": "#ffdea6",
+              "inverse-primary": "#d2bcff",
+              "on-tertiary-fixed": "#271900",
+              "surface-container-high": "#e7e8eb"
+            },
+            fontFamily: {
+              "headline": ["Manrope"],
+              "body": ["Inter"],
+              "label": ["Inter"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+        .glass {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8f9fc;
+        }
+        h1, h2, h3, .font-headline {
+            font-family: 'Manrope', sans-serif;
+        }
+    </style>
+</head>
+<body class="text-on-surface antialiased overflow-x-hidden">
+<!-- SideNavBar -->
+<aside class="h-screen w-64 fixed left-0 top-0 z-50 bg-slate-50 dark:bg-slate-950 flex flex-col p-4 gap-2">
+<div class="mb-10 px-4">
+<h1 class="text-lg font-black text-purple-700 dark:text-purple-400">Apothecary CMS</h1>
+<p class="text-[10px] uppercase tracking-widest text-slate-500">Clinical Command Center</p>
+</div>
+<nav class="flex-grow space-y-1">
+<a class="flex items-center gap-3 px-4 py-3 text-purple-700 dark:text-purple-300 bg-white dark:bg-slate-900 rounded-xl shadow-sm hover:translate-x-1 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-semibold">Overview</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-500 dark:text-slate-400 hover:text-purple-500 hover:translate-x-1 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="category">category</span>
+<span>Categories</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-500 dark:text-slate-400 hover:text-purple-500 hover:translate-x-1 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="group">group</span>
+<span>Customers</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-500 dark:text-slate-400 hover:text-purple-500 hover:translate-x-1 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="shopping_cart">shopping_cart</span>
+<span>Orders</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-500 dark:text-slate-400 hover:text-purple-500 hover:translate-x-1 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="rate_review">rate_review</span>
+<span>Reviews</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-500 dark:text-slate-400 hover:text-purple-500 hover:translate-x-1 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="auto_awesome">auto_awesome</span>
+<span>Success Stories</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-500 dark:text-slate-400 hover:text-purple-500 hover:translate-x-1 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="play_circle">play_circle</span>
+<span>Educational Videos</span>
+</a>
+</nav>
+<div class="mt-auto pt-6 border-t border-slate-200 dark:border-slate-800 space-y-1">
+<a class="flex items-center gap-3 px-4 py-3 text-slate-500 dark:text-slate-400 hover:text-purple-500 hover:translate-x-1 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="help">help</span>
+<span>Support</span>
+</a>
+<a class="flex items-center gap-3 px-4 py-3 text-slate-500 dark:text-slate-400 hover:text-purple-500 hover:translate-x-1 transition-transform duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="logout">logout</span>
+<span>Logout</span>
+</a>
+</div>
+</aside>
+<!-- Main Content Canvas -->
+<main class="ml-64 min-h-screen bg-surface">
+<!-- TopAppBar -->
+<header class="bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl docked full-width top-0 sticky z-40 flex justify-between items-center w-full px-8 py-4 shadow-sm shadow-purple-500/5">
+<div class="flex items-center gap-4">
+<h2 class="text-xl font-bold tracking-tight text-purple-700 dark:text-purple-400">Digital Apothecary Admin</h2>
+</div>
+<div class="flex items-center gap-6">
+<div class="relative group">
+<input class="bg-surface-container-high border-none rounded-full px-6 py-2 text-sm w-64 focus:ring-2 focus:ring-purple-200 transition-all outline-none" placeholder="Search data points..." type="text"/>
+<span class="material-symbols-outlined absolute right-4 top-2 text-slate-400 text-lg" data-icon="search">search</span>
+</div>
+<div class="flex items-center gap-3">
+<button class="p-2 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/30 transition-colors relative">
+<span class="material-symbols-outlined text-slate-600" data-icon="notifications">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 bg-error rounded-full"></span>
+</button>
+<button class="p-2 rounded-full hover:bg-purple-50 dark:hover:bg-purple-900/30 transition-colors">
+<span class="material-symbols-outlined text-slate-600" data-icon="settings">settings</span>
+</button>
+<div class="h-8 w-8 rounded-full overflow-hidden ml-2 ring-2 ring-purple-100">
+<img alt="Administrator Profile" class="w-full h-full object-cover" data-alt="Professional portrait of a healthcare administrator" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDXfcuxNCWVonaPSwvWMic6waPt4a52-z8ucFBMJeJFGCifXapo-TUaymjKDZOnjEFCGG7ABbMNpBU66pJ5CollU6Z2gZmxEOymng-ZA4MJXVeeYpksfjPZZSZRxMCUhK9osPFNl51EiDO66oRSLLxLXsrmUqv9YvPOJEUx4AVXQXf3UZBpEvQ4_yAJ5Dluuj_bd84r-DPed9R7Ip8-QHZGWsAFEo_TcQ56nqGMTCDdm9qzMc-o08dHr_HMZ1QQJDGtUdpOKVlOUYNN"/>
+</div>
+</div>
+</div>
+</header>
+<div class="p-8 max-w-[1400px] mx-auto">
+<!-- Hero Stats Bento Grid -->
+<div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-10">
+<div class="md:col-span-2 bg-gradient-to-br from-primary to-primary-container p-8 rounded-3xl text-white shadow-xl shadow-purple-500/20 flex flex-col justify-between overflow-hidden relative min-h-[220px]">
+<div class="relative z-10">
+<span class="text-[10px] uppercase tracking-widest opacity-80 font-bold">Consolidated Revenue</span>
+<h3 class="text-4xl font-extrabold mt-2">$248,932.12</h3>
+<div class="flex items-center gap-2 mt-4 text-secondary-fixed text-sm font-semibold">
+<span class="material-symbols-outlined" data-icon="trending_up">trending_up</span>
+<span>+12.4% vs last period</span>
+</div>
+</div>
+<div class="absolute -right-10 -bottom-10 opacity-10">
+<span class="material-symbols-outlined text-[200px]" data-icon="payments">payments</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-6 rounded-3xl shadow-sm border border-outline-variant/10 flex flex-col justify-between">
+<div>
+<div class="flex justify-between items-start">
+<span class="p-2 bg-secondary-container/30 rounded-xl">
+<span class="material-symbols-outlined text-secondary" data-icon="shopping_bag">shopping_bag</span>
+</span>
+<span class="text-xs font-bold text-secondary">+8.1%</span>
+</div>
+<p class="mt-4 text-slate-500 text-sm font-medium">Active Orders</p>
+<h4 class="text-2xl font-bold text-on-surface">1,284</h4>
+</div>
+<div class="h-1.5 bg-surface-container-low rounded-full mt-4 overflow-hidden">
+<div class="h-full bg-secondary w-3/4 rounded-full"></div>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-6 rounded-3xl shadow-sm border border-outline-variant/10 flex flex-col justify-between">
+<div>
+<div class="flex justify-between items-start">
+<span class="p-2 bg-primary-fixed/30 rounded-xl">
+<span class="material-symbols-outlined text-primary" data-icon="person_add">person_add</span>
+</span>
+<span class="text-xs font-bold text-primary">+14.2%</span>
+</div>
+<p class="mt-4 text-slate-500 text-sm font-medium">New Patients</p>
+<h4 class="text-2xl font-bold text-on-surface">312</h4>
+</div>
+<div class="h-1.5 bg-surface-container-low rounded-full mt-4 overflow-hidden">
+<div class="h-full bg-primary w-1/2 rounded-full"></div>
+</div>
+</div>
+</div>
+<!-- Content Split: Orders & Analytics -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+<!-- Main Activity Table -->
+<div class="lg:col-span-2 space-y-6">
+<div class="flex items-center justify-between mb-2">
+<h3 class="text-xl font-bold text-on-surface">Recent Orders</h3>
+<button class="text-primary text-sm font-semibold hover:underline">View Dispatch Queue</button>
+</div>
+<div class="bg-surface-container-lowest rounded-3xl overflow-hidden shadow-sm border border-outline-variant/5">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="bg-surface-container-low/50">
+<th class="px-6 py-4 text-[10px] uppercase tracking-widest font-bold text-slate-500">Patient/Order</th>
+<th class="px-6 py-4 text-[10px] uppercase tracking-widest font-bold text-slate-500">Clinical Item</th>
+<th class="px-6 py-4 text-[10px] uppercase tracking-widest font-bold text-slate-500">Status</th>
+<th class="px-6 py-4 text-[10px] uppercase tracking-widest font-bold text-slate-500 text-right">Value</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-outline-variant/5">
+<tr class="hover:bg-surface-container-low transition-colors group">
+<td class="px-6 py-5">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-slate-200 overflow-hidden">
+<img alt="Customer" class="w-full h-full object-cover" data-alt="Customer profile headshot" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBUoZsW3Nu6moNU4MhKH_ktj2VfIKedr4Km55wQhIX4KHRVbyLs5hEIfJr00l7VRmSab2E4fdh0nKhkRmb7tksqOHvxsyCu6oLVhY25aPSnA1BV8jcc_pFvA3E9hcGWtHIwS1eisLsqHw5kvGSsQNs5LkusFn1AvRP5IJa1NL01dakDNskQCZ7z3st5hxmSHE71I-w5DeJzCNglBMEJR1hdV3dF7zY-zhHbur6Hp-2C9tkB2o-PuAPdMg7PleNX4tm9VgcJDDg6UQSq"/>
+</div>
+<div>
+<p class="text-sm font-bold text-on-surface">Marcus Thorne</p>
+<p class="text-[10px] text-slate-400">#ORD-9021</p>
+</div>
+</div>
+</td>
+<td class="px-6 py-5">
+<span class="text-sm text-on-surface-variant font-medium">Post-Op Compression Vest (L)</span>
+</td>
+<td class="px-6 py-5">
+<span class="px-3 py-1 bg-secondary-container/40 text-on-secondary-container text-[10px] font-bold rounded-full">SHIPPED</span>
+</td>
+<td class="px-6 py-5 text-right font-bold text-on-surface">$245.00</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="px-6 py-5">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-slate-200 overflow-hidden">
+<img alt="Customer" class="w-full h-full object-cover" data-alt="Customer profile headshot" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCfMuXG1Qm6IY_1bhGXJgcJ_GwpvEho8M7nHALuRyaAlY-ZeyMV2Sdx90hldivweWL-T1K64jlSQB-sYbxtRSvbW9twCa05ZOhYYpiLmKA1Tc4k3J9P47CDrf-KmPkekUZ-E5y3cPqEtEmyiPXhKMbHZ9frwrPPnXJ22Dqvgr0xqH-aW30n2PxDozvurFtW1DrwVkIkEENj--VsgrO43r_BC_hyAE2NVI1FaasRTmfetnWY-HETrXra4gaxqJFJvJGawFXdAeKI0ULC"/>
+</div>
+<div>
+<p class="text-sm font-bold text-on-surface">Elena Rodriguez</p>
+<p class="text-[10px] text-slate-400">#ORD-8854</p>
+</div>
+</div>
+</td>
+<td class="px-6 py-5">
+<span class="text-sm text-on-surface-variant font-medium">Lymphedema Sleeve - Teal</span>
+</td>
+<td class="px-6 py-5">
+<span class="px-3 py-1 bg-primary-fixed/40 text-primary-fixed-dim text-[10px] font-bold rounded-full bg-primary-container/20 text-primary">PROCESSING</span>
+</td>
+<td class="px-6 py-5 text-right font-bold text-on-surface">$112.50</td>
+</tr>
+<tr class="hover:bg-surface-container-low transition-colors">
+<td class="px-6 py-5">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-slate-200 overflow-hidden">
+<img alt="Customer" class="w-full h-full object-cover" data-alt="Customer profile headshot" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBoRXIuB0Tun-N19VCSZc5nVBiWjUiP-Ts0A69Fsohm-wxMvKgsS7__iv506gGslUTvNP5XphHrX-HJRmbwokkDmXsQziXhqMHus1TK40j61W8bPjE2Mm-PqKUxc4gEPWOCg-1ZylqpjcK7q-B7HQtZncHfRrUwzSdWKTTswy-KJf6v2h3FLtRuLuCD5oUzV5wgBwm4RPinofJ-i2nCVMbi0R0x1V6U3yxU0BhcQhIhwCSHN4rgaKFs-QEa1xUVbwsAHjax6KWFv3Bw"/>
+</div>
+<div>
+<p class="text-sm font-bold text-on-surface">Jordan Smith</p>
+<p class="text-[10px] text-slate-400">#ORD-8772</p>
+</div>
+</div>
+</td>
+<td class="px-6 py-5">
+<span class="text-sm text-on-surface-variant font-medium">Maternity Support Belt (XL)</span>
+</td>
+<td class="px-6 py-5">
+<span class="px-3 py-1 bg-secondary-container/40 text-on-secondary-container text-[10px] font-bold rounded-full">DELIVERED</span>
+</td>
+<td class="px-6 py-5 text-right font-bold text-on-surface">$89.00</td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<!-- Right Column: Sidebar Analytics -->
+<div class="space-y-8">
+<div class="bg-white p-8 rounded-3xl shadow-sm border border-outline-variant/10 relative overflow-hidden group">
+<div class="relative z-10">
+<h3 class="text-lg font-bold text-on-surface mb-6">Patient Satisfaction</h3>
+<div class="flex items-end justify-center gap-2 h-32 mb-6">
+<div class="w-8 bg-purple-100 rounded-t-lg h-3/4 group-hover:bg-primary transition-colors duration-500"></div>
+<div class="w-8 bg-purple-100 rounded-t-lg h-1/2 group-hover:bg-primary/60 transition-colors duration-500"></div>
+<div class="w-8 bg-purple-100 rounded-t-lg h-full group-hover:bg-primary transition-colors duration-500"></div>
+<div class="w-8 bg-purple-100 rounded-t-lg h-2/3 group-hover:bg-primary/40 transition-colors duration-500"></div>
+<div class="w-8 bg-purple-100 rounded-t-lg h-5/6 group-hover:bg-primary transition-colors duration-500"></div>
+</div>
+<div class="flex justify-between items-center text-sm font-medium text-slate-500">
+<span>Avg. 4.9 / 5.0</span>
+<span class="text-secondary font-bold">Excellent</span>
+</div>
+</div>
+</div>
+<!-- Success Stories Preview Card -->
+<div class="bg-secondary p-8 rounded-3xl text-white shadow-lg relative overflow-hidden">
+<div class="relative z-10">
+<span class="material-symbols-outlined mb-4" data-icon="auto_awesome">auto_awesome</span>
+<h3 class="text-xl font-bold mb-2">New Story Published</h3>
+<p class="text-secondary-fixed text-sm opacity-90 leading-relaxed mb-6">"How the Phase 2 recovery vest transformed my post-op mobility." — Sarah L.</p>
+<button class="bg-white text-secondary px-5 py-2 rounded-full text-xs font-bold hover:bg-opacity-90 transition-all">Review Story</button>
+</div>
+<div class="absolute right-[-10px] top-[-10px] w-32 h-32 bg-white/10 rounded-full blur-3xl"></div>
+</div>
+<!-- Quick Actions -->
+<div class="bg-surface-container-low p-6 rounded-3xl space-y-3">
+<h4 class="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">Apothecary Toolkit</h4>
+<button class="w-full flex items-center justify-between px-4 py-3 bg-white rounded-xl shadow-sm text-sm font-semibold text-on-surface hover:scale-[1.02] transition-transform">
+<span>Upload Education Video</span>
+<span class="material-symbols-outlined text-primary" data-icon="cloud_upload">cloud_upload</span>
+</button>
+<button class="w-full flex items-center justify-between px-4 py-3 bg-white rounded-xl shadow-sm text-sm font-semibold text-on-surface hover:scale-[1.02] transition-transform">
+<span>Generate Clinical Report</span>
+<span class="material-symbols-outlined text-secondary" data-icon="summarize">summarize</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Bottom Section: Category Insights (Asymmetric Layout) -->
+<div class="mt-12 grid grid-cols-1 md:grid-cols-12 gap-6">
+<div class="md:col-span-8">
+<div class="bg-surface-container-lowest p-8 rounded-3xl shadow-sm">
+<div class="flex justify-between items-center mb-8">
+<h3 class="text-xl font-bold">Category Distribution</h3>
+<div class="flex gap-2">
+<span class="px-3 py-1 bg-surface-container-low rounded-full text-[10px] font-bold text-slate-500">BY SALES</span>
+<span class="px-3 py-1 bg-primary text-white rounded-full text-[10px] font-bold">BY STOCK</span>
+</div>
+</div>
+<div class="space-y-6">
+<div class="space-y-2">
+<div class="flex justify-between text-xs font-bold">
+<span>Compression Wear</span>
+<span>62%</span>
+</div>
+<div class="h-2 bg-surface-container-low rounded-full">
+<div class="h-full bg-primary rounded-full w-[62%]"></div>
+</div>
+</div>
+<div class="space-y-2">
+<div class="flex justify-between text-xs font-bold">
+<span>Maternity Support</span>
+<span>24%</span>
+</div>
+<div class="h-2 bg-surface-container-low rounded-full">
+<div class="h-full bg-secondary rounded-full w-[24%]"></div>
+</div>
+</div>
+<div class="space-y-2">
+<div class="flex justify-between text-xs font-bold">
+<span>Post-Op Recovery</span>
+<span>14%</span>
+</div>
+<div class="h-2 bg-surface-container-low rounded-full">
+<div class="h-full bg-purple-300 rounded-full w-[14%]"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="md:col-span-4 bg-white p-8 rounded-3xl shadow-sm border border-outline-variant/10 flex flex-col items-center justify-center text-center">
+<div class="w-24 h-24 rounded-full bg-purple-50 flex items-center justify-center mb-6">
+<span class="material-symbols-outlined text-primary text-4xl" data-icon="medical_services">medical_services</span>
+</div>
+<h3 class="font-bold text-lg mb-2">Pending Certifications</h3>
+<p class="text-sm text-slate-500 mb-6">3 new products are awaiting FDA compliance documentation approval.</p>
+<button class="px-6 py-2 bg-primary text-white rounded-full text-sm font-bold shadow-md hover:bg-primary-container transition-colors">Review Docs</button>
+</div>
+</div>
+</div>
+</main>
+<!-- FAB for Quick Order -->
+<button class="fixed bottom-8 right-8 w-14 h-14 bg-gradient-to-br from-primary to-primary-container text-white rounded-full shadow-2xl flex items-center justify-center hover:scale-110 active:scale-95 transition-all z-50">
+<span class="material-symbols-outlined text-3xl" data-icon="add">add</span>
+</button>
+</body></html>

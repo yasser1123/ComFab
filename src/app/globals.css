@@ -1,49 +1,62 @@
 @import "tailwindcss";
 
-/* ─── Design Tokens ──────────────────────────────────────────────────────── */
+/* ─── Clinical Ethereal Narrative — Design Tokens ─────────────────────────── */
 :root {
-  /* --- Brand Gradient Colors --- */
-  --brand-teal: #32b0b0;
-  --brand-purple: #9469ec;
+  /* --- Brand Colors (Stitch: Digital Apothecary) --- */
+  --brand-purple: #6c3fc2;
+  --brand-purple-container: #865add;
+  --brand-teal: #006a6a;
 
-  /* --- Primary (Teal) --- */
-  --color-primary: 180 54% 45%;
+  /* --- Primary (Purple) --- */
+  --color-primary: 268 52% 50%;
   --color-primary-foreground: 0 0% 100%;
 
-  /* --- Secondary (Purple) --- */
-  --color-secondary: 264 77% 67%;
+  /* --- Secondary (Teal) --- */
+  --color-secondary: 180 100% 21%;
   --color-secondary-foreground: 0 0% 100%;
 
-  /* --- Semantic Colors --- */
-  --color-background: 0 0% 100%;
-  --color-foreground: 220 25% 10%;
+  /* --- Surface Hierarchy (Layered Luminosity) --- */
+  --color-background: 228 33% 98%;
+  --color-foreground: 210 13% 10%;
   --color-card: 0 0% 100%;
-  --color-card-foreground: 220 25% 10%;
+  --color-card-foreground: 210 13% 10%;
   --color-popover: 0 0% 100%;
-  --color-popover-foreground: 220 25% 10%;
-  --color-muted: 180 15% 96%;
-  --color-muted-foreground: 220 10% 45%;
-  --color-accent: 264 30% 96%;
-  --color-accent-foreground: 264 50% 25%;
-  --color-destructive: 0 72% 51%;
+  --color-popover-foreground: 210 13% 10%;
+  --color-muted: 228 17% 96%;
+  --color-muted-foreground: 260 6% 40%;
+  --color-accent: 268 30% 96%;
+  --color-accent-foreground: 268 50% 25%;
+  --color-destructive: 0 72% 41%;
   --color-destructive-foreground: 0 0% 100%;
 
   /* --- UI Colors --- */
-  --color-border: 180 15% 88%;
-  --color-input: 180 15% 88%;
-  --color-ring: 180 54% 45%;
+  --color-border: 264 16% 80%;
+  --color-input: 264 16% 80%;
+  --color-ring: 268 52% 50%;
 
   /* --- Status Colors --- */
-  --color-success: 142 71% 45%;
+  --color-success: 180 100% 21%;
   --color-warning: 38 92% 50%;
   --color-info: 199 89% 48%;
 
   /* --- Radius --- */
   --radius: 0.75rem;
 
-  /* --- Fonts --- */
-  --font-sans: "Inter", "Noto Sans Arabic", system-ui, -apple-system, sans-serif;
-  --font-heading: "Inter", "Noto Sans Arabic", system-ui, sans-serif;
+  /* --- Fonts (powered by next/font CSS variables) --- */
+  --font-sans: var(--font-sans, "Inter"), var(--font-arabic, "Noto Sans Arabic"), system-ui, -apple-system, sans-serif;
+  --font-heading: var(--font-heading, "Manrope"), var(--font-arabic, "Noto Sans Arabic"), system-ui, sans-serif;
+
+  /* --- Stitch Surface Tokens (raw hex for utility classes) --- */
+  --surface: #f8f9fc;
+  --surface-container-low: #f2f3f6;
+  --surface-container: #edeef1;
+  --surface-container-high: #e7e8eb;
+  --surface-container-highest: #e1e2e5;
+  --surface-container-lowest: #ffffff;
+  --on-surface: #191c1e;
+  --on-surface-variant: #4a4453;
+  --outline: #7b7484;
+  --outline-variant: #ccc3d5;
 }
 
 /* ─── Dark Mode ──────────────────────────────────────────────────────────── */
@@ -54,9 +67,9 @@
   --color-card-foreground: 210 20% 96%;
   --color-popover: 222 30% 12%;
   --color-popover-foreground: 210 20% 96%;
-  --color-primary: 180 54% 50%;
+  --color-primary: 268 52% 55%;
   --color-primary-foreground: 0 0% 100%;
-  --color-secondary: 264 77% 72%;
+  --color-secondary: 180 100% 26%;
   --color-secondary-foreground: 0 0% 100%;
   --color-muted: 222 25% 16%;
   --color-muted-foreground: 220 10% 60%;
@@ -66,7 +79,7 @@
   --color-destructive-foreground: 0 0% 100%;
   --color-border: 222 15% 20%;
   --color-input: 222 15% 20%;
-  --color-ring: 180 54% 50%;
+  --color-ring: 268 52% 55%;
 }
 
 /* ─── Base Styles ────────────────────────────────────────────────────────── */
@@ -76,8 +89,8 @@
   }
 
   body {
-    background-color: hsl(var(--color-background));
-    color: hsl(var(--color-foreground));
+    background-color: var(--surface);
+    color: var(--on-surface);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -90,6 +103,10 @@
 
   html {
     scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, .font-headline {
+    font-family: var(--font-heading);
   }
 
   :focus-visible {
@@ -105,46 +122,52 @@
     text-wrap: balance;
   }
 
-  /* Main brand gradient: teal → purple */
+  /* Main brand gradient: purple → purple-container */
   .gradient-primary {
-    background: linear-gradient(135deg, #32b0b0 0%, #9469ec 100%);
+    background: linear-gradient(135deg, #6c3fc2 0%, #865add 100%);
   }
 
   .gradient-primary-hover:hover {
-    background: linear-gradient(135deg, #2a9696 0%, #7d52d4 100%);
+    background: linear-gradient(135deg, #5a33a8 0%, #7248cc 100%);
   }
 
   /* Gradient text */
   .gradient-text {
-    background: linear-gradient(135deg, #32b0b0 0%, #9469ec 100%);
+    background: linear-gradient(135deg, #6c3fc2 0%, #865add 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
   }
 
-  /* Soft teal-to-purple bg for sections */
+  /* Soft purple bg for sections */
   .gradient-section {
-    background: linear-gradient(135deg, rgba(50, 176, 176, 0.06) 0%, rgba(148, 105, 236, 0.06) 100%);
+    background: linear-gradient(135deg, rgba(108, 63, 194, 0.04) 0%, rgba(0, 106, 106, 0.04) 100%);
   }
 
   /* Dark hero gradient */
   .gradient-hero {
-    background: linear-gradient(135deg, #0f2b2b 0%, #1a0f33 60%, #0f1a2b 100%);
+    background: linear-gradient(135deg, #1a0f33 0%, #0f2b2b 60%, #0f1a2b 100%);
   }
 
-  /* Glass card effect */
+  /* Glass card effect (Digital Apothecary) */
   .glass {
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.7);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+
+  .glass-card {
+    background: rgba(255, 255, 255, 0.4);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(204, 195, 213, 0.15);
   }
 
   .glass-teal {
-    background: rgba(50, 176, 176, 0.08);
+    background: rgba(0, 106, 106, 0.08);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(50, 176, 176, 0.2);
+    border: 1px solid rgba(0, 106, 106, 0.2);
   }
 
   /* Gradient border */
@@ -158,7 +181,7 @@
     inset: 0;
     border-radius: inherit;
     padding: 1.5px;
-    background: linear-gradient(135deg, #32b0b0, #9469ec);
+    background: linear-gradient(135deg, #6c3fc2, #006a6a);
     -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
     mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
     -webkit-mask-composite: xor;
@@ -174,9 +197,8 @@
     font-size: 0.75rem;
     font-weight: 600;
     border-radius: 9999px;
-    background: rgba(148, 105, 236, 0.12);
-    color: #9469ec;
-    border: 1px solid rgba(148, 105, 236, 0.25);
+    background: rgba(108, 63, 194, 0.12);
+    color: #6c3fc2;
   }
 
   /* Badge active */
@@ -187,9 +209,8 @@
     font-size: 0.7rem;
     font-weight: 600;
     border-radius: 9999px;
-    background: rgba(50, 176, 176, 0.12);
-    color: #1e9090;
-    border: 1px solid rgba(50, 176, 176, 0.25);
+    background: rgba(0, 106, 106, 0.12);
+    color: #006a6a;
   }
 
   /* Animate on scroll */
@@ -221,16 +242,25 @@
     100% { background-position: 200% 0; }
   }
 
-  /* Teal glow shadow */
-  .shadow-teal {
-    box-shadow: 0 4px 24px rgba(50, 176, 176, 0.2);
+  /* Ambient shadows (Clinical light) */
+  .shadow-ambient {
+    box-shadow: 0 0 40px rgba(25, 28, 30, 0.06);
   }
 
   .shadow-purple {
-    box-shadow: 0 4px 24px rgba(148, 105, 236, 0.2);
+    box-shadow: 0 4px 24px rgba(108, 63, 194, 0.15);
+  }
+
+  .shadow-teal {
+    box-shadow: 0 4px 24px rgba(0, 106, 106, 0.15);
   }
 
   .shadow-gradient {
-    box-shadow: 0 4px 32px rgba(50, 176, 176, 0.15), 0 2px 16px rgba(148, 105, 236, 0.1);
+    box-shadow: 0 4px 32px rgba(108, 63, 194, 0.15), 0 2px 16px rgba(0, 106, 106, 0.08);
+  }
+
+  /* Text glow */
+  .text-glow {
+    text-shadow: 0 0 20px rgba(108, 63, 194, 0.2);
   }
 }

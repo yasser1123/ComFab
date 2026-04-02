@@ -51,8 +51,8 @@ export function Header() {
   ];
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-[#32b0b0]/15 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 shadow-sm">
-      <div className="container mx-auto flex h-16 items-center justify-between px-4">
+    <header className="sticky top-0 z-50 w-full bg-white/70 backdrop-blur-xl shadow-[0_40px_60px_-15px_rgba(0,0,0,0.06)]">
+      <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-8">
         {/* Mobile Menu Toggle + Logo */}
         <div className="flex items-center gap-3 md:hidden">
           <Button
@@ -69,7 +69,7 @@ export function Header() {
           </Button>
           <Link
             href="/"
-            className="font-extrabold text-xl gradient-text tracking-tight"
+            className="text-xl font-black tracking-tighter text-[#6c3fc2]"
           >
             {t("common.appName")}
           </Link>
@@ -79,7 +79,7 @@ export function Header() {
         <div className="hidden md:flex items-center gap-8">
           <Link
             href="/"
-            className="font-extrabold text-2xl gradient-text tracking-tight"
+            className="text-2xl font-black tracking-tighter text-[#6c3fc2]"
           >
             {t("common.appName")}
           </Link>
@@ -89,7 +89,7 @@ export function Header() {
               <Link
                 key={link.href}
                 href={link.href}
-                className="px-3 py-2 rounded-lg transition-colors hover:bg-[#32b0b0]/8 hover:text-[#1e9090] text-slate-600"
+                className="px-3 py-2 rounded-lg transition-colors hover:text-[#006a6a] text-[#4a4453]"
               >
                 {link.label}
               </Link>
@@ -98,20 +98,31 @@ export function Header() {
         </div>
 
         {/* Actions */}
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-2">
+          {/* Search */}
+          <div className="hidden lg:flex items-center bg-[#e7e8eb] px-4 py-2 rounded-full">
+            <Search className="h-4 w-4 text-[#7b7484]" />
+            <input
+              className="bg-transparent border-none focus:ring-0 text-sm w-40 font-body ms-2 outline-none placeholder:text-[#7b7484]"
+              placeholder={t("common.search") + "..."}
+              type="text"
+            />
+          </div>
+
           <Button
             variant="ghost"
             size="icon"
             aria-label={t("common.search")}
+            className="lg:hidden"
           >
-            <Search className="h-5 w-5" />
+            <Search className="h-5 w-5 text-[#4a4453]" />
           </Button>
 
           {/* Wishlist */}
           {session?.user && (
             <Button variant="ghost" size="icon" asChild aria-label="المفضلة">
               <Link href="/account/wishlist">
-                <Heart className="h-5 w-5" />
+                <Heart className="h-5 w-5 text-[#4a4453]" />
               </Link>
             </Button>
           )}
@@ -121,13 +132,19 @@ export function Header() {
             <div className="relative" ref={dropdownRef}>
               <button
                 onClick={() => setDropdownOpen(!dropdownOpen)}
-                className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg hover:bg-slate-50 transition-colors"
+                className="flex items-center gap-1.5 px-2 py-1.5 rounded-full hover:bg-[#eaddff]/40 transition-colors"
               >
-                <div className="w-7 h-7 rounded-full gradient-primary flex items-center justify-center text-white text-xs font-bold">
-                  {session.user.name?.[0]?.toUpperCase() || "U"}
+                <div className="w-8 h-8 rounded-full overflow-hidden ring-2 ring-[#ccc3d5]/40">
+                  {session.user.image ? (
+                    <img src={session.user.image} className="w-full h-full object-cover rounded-full" alt="user" />
+                  ) : (
+                    <div className="w-full h-full gradient-primary flex items-center justify-center text-white text-xs font-bold">
+                      {session.user.name?.[0]?.toUpperCase() || "U"}
+                    </div>
+                  )}
                 </div>
                 <ChevronDown
-                  className={`h-3.5 w-3.5 text-slate-400 transition-transform hidden sm:block ${
+                  className={`h-3.5 w-3.5 text-[#7b7484] transition-transform hidden sm:block ${
                     dropdownOpen ? "rotate-180" : ""
                   }`}
                 />
@@ -135,13 +152,13 @@ export function Header() {
 
               {/* Dropdown */}
               {dropdownOpen && (
-                <div className="absolute end-0 top-full mt-2 w-56 bg-white rounded-xl border border-slate-100 shadow-lg py-2 z-50">
+                <div className="absolute end-0 top-full mt-2 w-56 bg-white/90 backdrop-blur-xl rounded-2xl shadow-ambient py-2 z-50">
                   {/* User Info */}
-                  <div className="px-4 py-2 border-b border-slate-50">
-                    <p className="font-semibold text-sm truncate">
+                  <div className="px-4 py-3">
+                    <p className="font-bold text-sm text-[#191c1e] truncate">
                       {session.user.name}
                     </p>
-                    <p className="text-xs text-slate-400 truncate">
+                    <p className="text-xs text-[#7b7484] truncate">
                       {session.user.email}
                     </p>
                   </div>
@@ -150,7 +167,7 @@ export function Header() {
                     <Link
                       href="/account"
                       onClick={() => setDropdownOpen(false)}
-                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50 hover:text-[#1e9090] transition-colors"
+                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#4a4453] hover:bg-[#f2f3f6] hover:text-[#6c3fc2] transition-colors"
                     >
                       <User className="h-4 w-4" />
                       الملف الشخصي
@@ -158,7 +175,7 @@ export function Header() {
                     <Link
                       href="/account/orders"
                       onClick={() => setDropdownOpen(false)}
-                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50 hover:text-[#1e9090] transition-colors"
+                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#4a4453] hover:bg-[#f2f3f6] hover:text-[#6c3fc2] transition-colors"
                     >
                       <Package className="h-4 w-4" />
                       طلباتي
@@ -166,7 +183,7 @@ export function Header() {
                     <Link
                       href="/account/addresses"
                       onClick={() => setDropdownOpen(false)}
-                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50 hover:text-[#1e9090] transition-colors"
+                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#4a4453] hover:bg-[#f2f3f6] hover:text-[#6c3fc2] transition-colors"
                     >
                       <MapPin className="h-4 w-4" />
                       عناوين الشحن
@@ -174,20 +191,20 @@ export function Header() {
                     <Link
                       href="/account/wishlist"
                       onClick={() => setDropdownOpen(false)}
-                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50 hover:text-[#1e9090] transition-colors"
+                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#4a4453] hover:bg-[#f2f3f6] hover:text-[#6c3fc2] transition-colors"
                     >
                       <Heart className="h-4 w-4" />
                       المفضلة
                     </Link>
                   </div>
 
-                  <div className="border-t border-slate-50 py-1">
+                  <div className="py-1">
                     <button
                       onClick={() => {
                         setDropdownOpen(false);
                         signOut({ callbackUrl: "/" });
                       }}
-                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-red-500 hover:bg-red-50 transition-colors w-full"
+                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-[#ba1a1a] hover:bg-[#ffdad6]/30 transition-colors w-full"
                     >
                       <LogOut className="h-4 w-4" />
                       تسجيل الخروج
@@ -202,6 +219,7 @@ export function Header() {
               size="icon"
               asChild
               aria-label={t("common.account")}
+              className="text-[#4a4453] hover:text-[#6c3fc2]"
             >
               <Link href="/auth/login">
                 <User className="h-5 w-5" />
@@ -213,13 +231,13 @@ export function Header() {
           <Button
             variant="ghost"
             size="icon"
-            className="relative"
+            className="relative text-[#4a4453] hover:text-[#6c3fc2]"
             aria-label={t("common.cart")}
             onClick={openDrawer}
           >
             <ShoppingCart className="h-5 w-5" />
             {count > 0 && (
-              <span className="absolute top-1.5 end-1.5 flex h-4 w-4 items-center justify-center rounded-full gradient-primary text-[10px] font-bold text-white ring-2 ring-white">
+              <span className="absolute top-1.5 end-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#006a6a] text-[10px] font-bold text-white ring-2 ring-white">
                 {count > 9 ? "9+" : count}
               </span>
             )}
@@ -229,13 +247,13 @@ export function Header() {
 
       {/* Mobile Nav Dropdown */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-[#32b0b0]/15 bg-white/98 px-4 py-3 space-y-1">
+        <div className="md:hidden bg-white/95 backdrop-blur-xl px-4 py-3 space-y-1">
           {navLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               onClick={() => setMobileOpen(false)}
-              className="flex items-center px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#32b0b0]/8 hover:text-[#1e9090] transition-colors"
+              className="flex items-center px-3 py-2.5 rounded-xl text-sm font-medium text-[#4a4453] hover:bg-[#f2f3f6] hover:text-[#6c3fc2] transition-colors"
             >
               {link.label}
             </Link>
@@ -244,11 +262,11 @@ export function Header() {
           {/* Mobile account links */}
           {session?.user ? (
             <>
-              <div className="h-px bg-slate-100 my-2" />
+              <div className="h-px bg-[#f2f3f6] my-2" />
               <Link
                 href="/account"
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#32b0b0]/8"
+                className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-[#4a4453] hover:bg-[#f2f3f6]"
               >
                 <User className="h-4 w-4" />
                 حسابي
@@ -256,7 +274,7 @@ export function Header() {
               <Link
                 href="/account/orders"
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-700 hover:bg-[#32b0b0]/8"
+                className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-[#4a4453] hover:bg-[#f2f3f6]"
               >
                 <Package className="h-4 w-4" />
                 طلباتي
@@ -266,7 +284,7 @@ export function Header() {
                   setMobileOpen(false);
                   signOut({ callbackUrl: "/" });
                 }}
-                className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-red-500 hover:bg-red-50 w-full"
+                className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-[#ba1a1a] hover:bg-[#ffdad6]/30 w-full"
               >
                 <LogOut className="h-4 w-4" />
                 تسجيل الخروج
@@ -274,11 +292,11 @@ export function Header() {
             </>
           ) : (
             <>
-              <div className="h-px bg-slate-100 my-2" />
+              <div className="h-px bg-[#f2f3f6] my-2" />
               <Link
                 href="/auth/login"
                 onClick={() => setMobileOpen(false)}
-                className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-[#32b0b0] hover:bg-[#32b0b0]/8"
+                className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-[#6c3fc2] hover:bg-[#eaddff]/30"
               >
                 <User className="h-4 w-4" />
                 تسجيل الدخول

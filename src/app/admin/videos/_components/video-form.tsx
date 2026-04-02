@@ -41,7 +41,7 @@ export function VideoForm({ initialData, isEdit }: VideoFormProps) {
     }));
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.SubmitEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
     setError(null);
@@ -188,7 +188,7 @@ export function VideoForm({ initialData, isEdit }: VideoFormProps) {
               <div className="space-y-4">
                 <div>
                   <label className="text-sm font-medium text-slate-700 mb-1.5 block">
-                    Video URL (YouTube/Vimeo) <span className="text-red-500">*</span>
+                    Video URL (YouTube) <span className="text-red-500">*</span>
                   </label>
                   <input
                     required
@@ -203,7 +203,7 @@ export function VideoForm({ initialData, isEdit }: VideoFormProps) {
 
                 <div>
                   <label className="text-sm font-medium text-slate-700 mb-1.5 block">
-                    Thumbnail URL (Optional)
+                    Thumbnail URL
                   </label>
                   <input
                     type="url"

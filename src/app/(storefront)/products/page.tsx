@@ -1,8 +1,15 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { useTranslations } from "next-intl";
 import { ProductCard, ProductCardSkeleton } from "@/components/storefront/ProductCard";
 import { productService } from "@/lib/services/product.service";
 import { SlidersHorizontal } from "lucide-react";
+
+export const metadata: Metadata = {
+  title: "جميع المنتجات — ملابس طبية ضاغطة | ComFab",
+  description:
+    "تصفح مجموعتنا الكاملة من الملابس الطبية الضاغطة: ملابس علاج الحروق، ملابس شفط الدهون، الجراحة التجميلية، جوارب دوالي الأوردة، ودعامات الرقبة.",
+};
 
 async function ProductGrid({ searchParams }: { searchParams: Record<string, string> }) {
   const result = await productService.list({

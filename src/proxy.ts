@@ -22,6 +22,15 @@ export default async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
+  // Redirect logged-in users away from auth pages
+  const authPaths = ["/auth/login", "/auth/register"];
+  const isAuthPage = authPaths.some(
+    (path) => pathname === path || pathname.startsWith(path + "/")
+  );
+  if (isAuthPage && session?.user) {
+    return NextResponse.redirect(new URL("/", request.url));
+  }
+
   return NextResponse.next();
 }
 

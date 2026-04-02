@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+
+<html class="scroll-smooth" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Homepage | Apothecary Digital</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&amp;family=Inter:wght@300;400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "error": "#ba1a1a",
+              "surface-container-highest": "#e1e2e5",
+              "on-error-container": "#93000a",
+              "on-secondary-fixed": "#002020",
+              "surface-container-lowest": "#ffffff",
+              "surface-container": "#edeef1",
+              "surface-container-low": "#f2f3f6",
+              "tertiary-fixed-dim": "#f6be4c",
+              "on-secondary-fixed-variant": "#004f50",
+              "secondary-fixed": "#82f5f4",
+              "on-secondary": "#ffffff",
+              "outline-variant": "#ccc3d5",
+              "on-background": "#191c1e",
+              "surface-dim": "#d9dadd",
+              "on-tertiary-fixed-variant": "#5d4200",
+              "background": "#f8f9fc",
+              "outline": "#7b7484",
+              "primary-fixed-dim": "#d2bcff",
+              "on-secondary-container": "#007070",
+              "surface-variant": "#e1e2e5",
+              "surface-bright": "#f8f9fc",
+              "surface-container-high": "#e7e8eb",
+              "on-surface-variant": "#4a4453",
+              "secondary": "#006a6a",
+              "on-primary-fixed": "#25005a",
+              "surface": "#f8f9fc",
+              "on-primary-fixed-variant": "#5625ab",
+              "secondary-fixed-dim": "#63d8d8",
+              "on-primary-container": "#fffbff",
+              "tertiary": "#785600",
+              "inverse-primary": "#d2bcff",
+              "inverse-surface": "#2e3133",
+              "surface-tint": "#6f42c4",
+              "tertiary-container": "#986d00",
+              "inverse-on-surface": "#f0f1f4",
+              "primary": "#6c3fc2",
+              "tertiary-fixed": "#ffdea6",
+              "primary-fixed": "#eaddff",
+              "on-primary": "#ffffff",
+              "on-tertiary-fixed": "#271900",
+              "on-error": "#ffffff",
+              "primary-container": "#865add",
+              "on-tertiary": "#ffffff",
+              "error-container": "#ffdad6",
+              "secondary-container": "#82f5f4",
+              "on-tertiary-container": "#fffbff",
+              "on-surface": "#191c1e"
+            },
+            fontFamily: {
+              "headline": ["Manrope"],
+              "body": ["Inter"],
+              "label": ["Inter"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+        .glass-card {
+            background: rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(204, 195, 213, 0.15);
+        }
+        .text-glow {
+            text-shadow: 0 0 20px rgba(108, 63, 194, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-background font-body text-on-background antialiased selection:bg-primary/20">
+<!-- TopNavBar -->
+<nav class="fixed top-0 w-full z-50 bg-white/70 backdrop-blur-xl shadow-[0_40px_60px_-15px_rgba(0,0,0,0.06)]">
+<div class="flex justify-between items-center w-full px-8 py-4 max-w-full">
+<div class="text-2xl font-black tracking-tighter text-purple-700">Apothecary Digital</div>
+<div class="hidden md:flex items-center gap-8">
+<a class="text-purple-700 font-bold border-b-2 border-teal-500 transition-colors" href="#">Garments</a>
+<a class="text-slate-600 font-medium hover:text-teal-600 transition-colors" href="#">Lab Coats</a>
+<a class="text-slate-600 font-medium hover:text-teal-600 transition-colors" href="#">Scrubs</a>
+<a class="text-slate-600 font-medium hover:text-teal-600 transition-colors" href="#">Equipment</a>
+</div>
+<div class="flex items-center gap-6">
+<div class="hidden lg:flex items-center bg-surface-container-high px-4 py-2 rounded-full">
+<span class="material-symbols-outlined text-outline text-sm">search</span>
+<input class="bg-transparent border-none focus:ring-0 text-sm w-48 font-body" placeholder="Search pharmacy tech..." type="text"/>
+</div>
+<div class="flex items-center gap-4">
+<button class="text-slate-600 hover:text-purple-600 transition-colors">
+<span class="material-symbols-outlined">person</span>
+</button>
+<button class="text-slate-600 hover:text-purple-600 transition-colors relative">
+<span class="material-symbols-outlined">shopping_cart</span>
+<span class="absolute -top-1 -right-1 bg-secondary text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">2</span>
+</button>
+</div>
+</div>
+</div>
+</nav>
+<main class="pt-24">
+<!-- Hero Section -->
+<section class="relative min-h-[921px] flex items-center px-8 md:px-24 overflow-hidden">
+<div class="absolute inset-0 z-0">
+<div class="absolute top-[-10%] right-[-5%] w-[600px] h-[600px] bg-primary/10 rounded-full blur-[120px]"></div>
+<div class="absolute bottom-[-10%] left-[-5%] w-[400px] h-[400px] bg-secondary/10 rounded-full blur-[100px]"></div>
+<img class="w-full h-full object-cover opacity-40 mix-blend-multiply grayscale" data-alt="Modern high-tech fabric textures with soft lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBXh3t15g-GlFfqo6zRz7jaJd0aT5qP0RWeB2W1rpEGEHSlxaNGyMGZGeLbtomWuUIhJcNUGPimnmliD-w4R2BopaR1D61SNtlYA7r4FRWYCdny4l_IeeBOcEct0_YNrnrdPIlotqNbpHorB5ks0O_1PyWcb6sKRvgkpCM5tNfhgjRWNaHVnu5R1SMJ6YkoCr5bRhU2NSLkUHCBwLzoQe-rUkXlRqQHMtC_fL-_LJrqMIzVzm1gGr4gdO8Wugagl8RNdbpSFIcvybsQ"/>
+</div>
+<div class="relative z-10 max-w-4xl space-y-8">
+<div class="inline-flex items-center gap-2 bg-secondary/10 border border-secondary/20 px-4 py-1.5 rounded-full">
+<span class="w-2 h-2 rounded-full bg-secondary animate-pulse"></span>
+<span class="text-secondary font-label text-xs font-bold tracking-widest uppercase">Digital Apothecary v2.0</span>
+</div>
+<h1 class="font-headline text-5xl md:text-8xl font-extrabold tracking-tighter leading-[0.9] text-on-surface">
+                    Clinical <span class="text-primary italic font-light">Precision</span><br/>
+                    Human Performance
+                </h1>
+<p class="font-body text-xl text-on-surface-variant max-w-xl leading-relaxed">
+                    Engineered for the modern clinician. We blend aerospace-grade textiles with ergonomic design to create garments that breathe, protect, and empower.
+                </p>
+<div class="flex flex-wrap gap-4 pt-4">
+<button class="bg-gradient-to-r from-primary to-primary-container text-white px-10 py-5 rounded-full font-bold text-lg shadow-xl shadow-primary/20 hover:scale-95 transition-transform">
+                        Shop Collections
+                    </button>
+<button class="glass-card px-10 py-5 rounded-full font-bold text-lg text-primary border border-primary/20 hover:bg-white/60 transition-colors">
+                        The Science
+                    </button>
+</div>
+</div>
+</section>
+<!-- Featured Medical Garments -->
+<section class="py-32 px-8 md:px-24 bg-surface-container-low">
+<div class="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
+<div class="max-w-xl space-y-4">
+<h2 class="font-headline text-4xl md:text-5xl font-bold tracking-tight text-on-surface">Precision Engineered</h2>
+<p class="text-on-surface-variant text-lg">Curated collections designed to exceed hospital sanitation standards while maintaining an editorial silhouette.</p>
+</div>
+<a class="text-primary font-bold flex items-center gap-2 group" href="#">
+                    View All Collections
+                    <span class="material-symbols-outlined group-hover:translate-x-1 transition-transform">arrow_forward</span>
+</a>
+</div>
+<!-- Bento-style Grid -->
+<div class="grid grid-cols-1 md:grid-cols-12 gap-6 h-auto md:h-[800px]">
+<div class="md:col-span-8 group relative overflow-hidden rounded-[2rem] bg-surface-container-lowest">
+<img class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" data-alt="Close up of high quality white lab coat fabric" src="https://lh3.googleusercontent.com/aida-public/AB6AXuD574NYGfqYsZ5R_uNyK-Waqw5zsWNAWcUSlvDx__TqnyIrZJaUPGCm-i7hD_wFKpC3BZ1NqChAw7kMzcVdrX2fF5z_fO5mbt-XwDbY9r9x5RF0e90GbIip2lcb6FvP1p7b-J0JPzjkPvYtd0jKizEJd2etzQpiGSgpldwVfo7r7YuNffsSn6jfMZ5G8h3iNyoR10ErKBjUcL30AXXsa2MqSrtKa5hpp0-RzgBSZjdGZS6xcwtgGTLFs-ERBw9BOSGD7_1raC-mJxST"/>
+<div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent"></div>
+<div class="absolute bottom-8 left-8 text-white">
+<span class="font-label text-xs bg-white/20 backdrop-blur-md px-3 py-1 rounded-full uppercase tracking-widest mb-4 inline-block">Best Seller</span>
+<h3 class="text-3xl font-headline font-bold">The Obsidian Lab Coat</h3>
+<p class="text-white/80 max-w-xs">Fluid-resistant nano-tech finish with 8 ergonomic pockets.</p>
+</div>
+</div>
+<div class="md:col-span-4 group relative overflow-hidden rounded-[2rem] bg-secondary-container">
+<img class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110" data-alt="Clinician in modern teal scrubs standing in bright room" src="https://lh3.googleusercontent.com/aida-public/AB6AXuA7Y85NnKshsVl3ZWh0ZU-jUbF4EsRfiM6COeul0p3fPgDdNLWGJTRfYCisl2_SZP0iYiXAzegjTPIm_UNqRPB77O9wMlCPiLogJSt-zuJFJZaK2FY-z7y-4rRVInKzVvNdDu_6k2PKATN1b4ZTotoynWiVEeaGjXfZ-SzU4odkr44UB6lUl5bnRUEaa2o5-23xdTjebADdpBdzekmBxgcza7CLw8ThYiq3_4AaiXfUibxmz_nJ-aHnvfgOctA9KB5Ufvntf91bbBKs"/>
+<div class="absolute inset-0 bg-gradient-to-t from-secondary/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+<div class="absolute bottom-8 left-8 text-on-secondary-container">
+<h3 class="text-2xl font-headline font-bold">Aero-Stretch Scrubs</h3>
+<p class="text-sm opacity-80">4-way stretch antimicrobial fabric.</p>
+</div>
+</div>
+<div class="md:col-span-4 group relative overflow-hidden rounded-[2rem] bg-surface-container-lowest shadow-sm">
+<div class="p-8 h-full flex flex-col justify-between">
+<div>
+<span class="text-secondary font-black text-4xl mb-4 block italic">99.9%</span>
+<h3 class="text-xl font-headline font-bold mb-2">Bacteria Resistance</h3>
+<p class="text-on-surface-variant text-sm">Silver-ion infused fibers woven into every garment.</p>
+</div>
+<img class="w-full h-40 object-cover rounded-xl mt-6" data-alt="Scientific macro of fabric fibers" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBCiP-0aLCyzsIerp2wyvz0cpjH82PgT2x1wLjU1z-XBy-M3zh0SUvkOzpC5w3U_dMqpyrF9ghQar_6vPu4rUq6K_qvh91mVt8clJu89EBRWhdGyzlQUtrzRNIeJOBx2OdEIKjGNB_w_s9QHQNLSzs7fiDv7Ncw5_SRF-4x1t6bTRUGO1opBJ5dKwNngBxxb2wLohgOfOenPFJvnzXBvFkfOv5sSCzW3N5fSN0gK_FkDxkPjbYARpzHs3ipCnLw1zPO6JCnKgdzfSoS"/>
+</div>
+</div>
+<div class="md:col-span-8 group relative overflow-hidden rounded-[2rem] bg-primary">
+<div class="absolute inset-0 flex items-center justify-center opacity-10">
+<span class="material-symbols-outlined text-[20rem]" style="font-variation-settings: 'FILL' 1;">medical_services</span>
+</div>
+<div class="relative z-10 p-12 h-full flex flex-col justify-center text-white">
+<h3 class="text-4xl font-headline font-bold mb-4">Foundation Equipment</h3>
+<p class="text-xl text-white/70 max-w-md mb-8">Clinical grade diagnostics meets minimalist aesthetic design. Stethoscopes and shears re-imagined.</p>
+<button class="w-fit border-2 border-white/30 hover:bg-white hover:text-primary transition-all px-8 py-3 rounded-full font-bold">Explore Gear</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Trusted By Professionals -->
+<section class="py-24 px-8 md:px-24 bg-surface">
+<div class="text-center mb-16">
+<span class="font-label text-xs text-primary font-bold uppercase tracking-widest block mb-4">Certified Excellence</span>
+<h2 class="font-headline text-3xl font-bold text-on-surface">Standard Equipment For World-Class Institutions</h2>
+</div>
+<div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-12 items-center opacity-40 grayscale hover:grayscale-0 transition-all">
+<div class="flex justify-center">
+<div class="h-12 w-32 bg-on-surface-variant/20 rounded-lg flex items-center justify-center font-black tracking-tighter text-lg">MAYO CLINIC</div>
+</div>
+<div class="flex justify-center">
+<div class="h-12 w-32 bg-on-surface-variant/20 rounded-lg flex items-center justify-center font-black tracking-tighter text-lg">JOHNS HOPKINS</div>
+</div>
+<div class="flex justify-center">
+<div class="h-12 w-32 bg-on-surface-variant/20 rounded-lg flex items-center justify-center font-black tracking-tighter text-lg">STANFORD</div>
+</div>
+<div class="flex justify-center">
+<div class="h-12 w-32 bg-on-surface-variant/20 rounded-lg flex items-center justify-center font-black tracking-tighter text-lg">CLEVELAND</div>
+</div>
+<div class="flex justify-center">
+<div class="h-12 w-32 bg-on-surface-variant/20 rounded-lg flex items-center justify-center font-black tracking-tighter text-lg">NYU LANGONE</div>
+</div>
+<div class="flex justify-center">
+<div class="h-12 w-32 bg-on-surface-variant/20 rounded-lg flex items-center justify-center font-black tracking-tighter text-lg">UCSF HEALTH</div>
+</div>
+</div>
+</section>
+<!-- Features Bento Grid -->
+<section class="px-8 md:px-24 py-32 bg-white">
+<div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+<div class="glass-card p-10 rounded-[2.5rem] bg-surface-container-low border-none shadow-sm">
+<div class="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center text-primary mb-6">
+<span class="material-symbols-outlined text-3xl">biotech</span>
+</div>
+<h4 class="font-headline text-2xl font-bold mb-4">Lab Certified</h4>
+<p class="text-on-surface-variant leading-relaxed">Each textile batch is tested for fluid-barrier efficiency and thread-density at our Swiss research facility.</p>
+</div>
+<div class="glass-card p-10 rounded-[2.5rem] bg-surface-container-low border-none shadow-sm">
+<div class="w-14 h-14 bg-secondary/10 rounded-2xl flex items-center justify-center text-secondary mb-6">
+<span class="material-symbols-outlined text-3xl">eco</span>
+</div>
+<h4 class="font-headline text-2xl font-bold mb-4">Eco-Precision</h4>
+<p class="text-on-surface-variant leading-relaxed">90% of our polyester is sourced from recycled ocean plastics, re-woven into ultra-fine medical grade yarn.</p>
+</div>
+<div class="glass-card p-10 rounded-[2.5rem] bg-surface-container-low border-none shadow-sm">
+<div class="w-14 h-14 bg-primary/10 rounded-2xl flex items-center justify-center text-primary mb-6">
+<span class="material-symbols-outlined text-3xl">verified_user</span>
+</div>
+<h4 class="font-headline text-2xl font-bold mb-4">Lifetime Promise</h4>
+<p class="text-on-surface-variant leading-relaxed">Our clinical garments are guaranteed for 200 high-heat industrial wash cycles without losing structural integrity.</p>
+</div>
+</div>
+</section>
+</main>
+<!-- Footer -->
+<footer class="bg-slate-50 border-t-0 tonal-shift bg-surface-container-low">
+<div class="grid grid-cols-1 md:grid-cols-4 gap-12 px-12 py-16 w-full">
+<div class="space-y-6">
+<div class="text-lg font-bold text-slate-900">Apothecary Digital</div>
+<p class="text-slate-500 text-sm leading-relaxed">Precision-engineered medical apparel for the 21st-century clinician. Clinical performance, ethereal design.</p>
+<div class="flex gap-4">
+<div class="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-slate-600 hover:bg-primary hover:text-white transition-colors cursor-pointer"><span class="material-symbols-outlined text-sm">public</span></div>
+<div class="w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center text-slate-600 hover:bg-primary hover:text-white transition-colors cursor-pointer"><span class="material-symbols-outlined text-sm">share</span></div>
+</div>
+</div>
+<div>
+<h5 class="font-label uppercase text-xs font-bold tracking-widest mb-6 text-teal-600">Product</h5>
+<ul class="space-y-4 text-sm font-body">
+<li><a class="text-slate-500 hover:text-purple-500 transition-colors" href="#">Garments</a></li>
+<li><a class="text-slate-500 hover:text-purple-500 transition-colors" href="#">Lab Coats</a></li>
+<li><a class="text-slate-500 hover:text-purple-500 transition-colors" href="#">Scrubs</a></li>
+<li><a class="text-slate-500 hover:text-purple-500 transition-colors" href="#">Equipment</a></li>
+</ul>
+</div>
+<div>
+<h5 class="font-label uppercase text-xs font-bold tracking-widest mb-6 text-teal-600">Support</h5>
+<ul class="space-y-4 text-sm font-body">
+<li><a class="text-slate-500 hover:text-purple-500 transition-colors" href="#">Help Center</a></li>
+<li><a class="text-slate-500 hover:text-purple-500 transition-colors" href="#">Shipping &amp; Returns</a></li>
+<li><a class="text-slate-500 hover:text-purple-500 transition-colors" href="#">Medical Certifications</a></li>
+<li><a class="text-slate-500 hover:text-purple-500 transition-colors" href="#">Privacy Policy</a></li>
+</ul>
+</div>
+<div>
+<h5 class="font-label uppercase text-xs font-bold tracking-widest mb-6 text-teal-600">Newsletter</h5>
+<p class="text-sm text-slate-500 mb-4">Join the Lab for exclusive product drops.</p>
+<div class="flex bg-white rounded-full p-1 shadow-sm focus-within:ring-2 ring-purple-500/20">
+<input class="bg-transparent border-none focus:ring-0 text-sm flex-grow px-4" placeholder="Email address" type="email"/>
+<button class="bg-primary text-white p-2 rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+<div class="px-12 py-8 border-t border-slate-200 text-center">
+<p class="text-slate-500 text-sm font-body uppercase tracking-[0.2em]">© 2024 The Digital Apothecary. Clinical Precision.</p>
+</div>
+</footer>
+</body></html>

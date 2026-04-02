@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&amp;family=Inter:wght@400;500;600&amp;family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "error": "#ba1a1a",
+              "surface-container-highest": "#e1e2e5",
+              "on-error-container": "#93000a",
+              "on-secondary-fixed": "#002020",
+              "surface-container-lowest": "#ffffff",
+              "surface-container": "#edeef1",
+              "surface-container-low": "#f2f3f6",
+              "tertiary-fixed-dim": "#f6be4c",
+              "on-secondary-fixed-variant": "#004f50",
+              "secondary-fixed": "#82f5f4",
+              "on-secondary": "#ffffff",
+              "outline-variant": "#ccc3d5",
+              "on-background": "#191c1e",
+              "surface-dim": "#d9dadd",
+              "on-tertiary-fixed-variant": "#5d4200",
+              "background": "#f8f9fc",
+              "outline": "#7b7484",
+              "primary-fixed-dim": "#d2bcff",
+              "on-secondary-container": "#007070",
+              "surface-variant": "#e1e2e5",
+              "surface-bright": "#f8f9fc",
+              "surface-container-high": "#e7e8eb",
+              "on-surface-variant": "#4a4453",
+              "secondary": "#006a6a",
+              "on-primary-fixed": "#25005a",
+              "surface": "#f8f9fc",
+              "on-primary-fixed-variant": "#5625ab",
+              "secondary-fixed-dim": "#63d8d8",
+              "on-primary-container": "#fffbff",
+              "tertiary": "#785600",
+              "inverse-primary": "#d2bcff",
+              "inverse-surface": "#2e3133",
+              "surface-tint": "#6f42c4",
+              "tertiary-container": "#986d00",
+              "inverse-on-surface": "#f0f1f4",
+              "primary": "#6c3fc2",
+              "tertiary-fixed": "#ffdea6",
+              "primary-fixed": "#eaddff",
+              "on-primary": "#ffffff",
+              "on-tertiary-fixed": "#271900",
+              "on-error": "#ffffff",
+              "primary-container": "#865add",
+              "on-tertiary": "#ffffff",
+              "error-container": "#ffdad6",
+              "secondary-container": "#82f5f4",
+              "on-tertiary-container": "#fffbff",
+              "on-surface": "#191c1e"
+            },
+            fontFamily: {
+              "headline": ["Manrope"],
+              "body": ["Inter"],
+              "label": ["Inter"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+    </style>
+</head>
+<body class="bg-background font-body text-on-background selection:bg-secondary-container selection:text-on-secondary-container">
+<!-- Top Navigation Bar -->
+<nav class="fixed top-0 w-full z-50 bg-white/70 backdrop-blur-xl shadow-[0_40px_60px_-15px_rgba(0,0,0,0.06)] flex justify-between items-center px-8 py-4">
+<div class="text-2xl font-black tracking-tighter text-purple-700">Apothecary Digital</div>
+<div class="hidden md:flex gap-8">
+<a class="text-slate-600 font-medium hover:text-teal-600 transition-colors" href="#">Garments</a>
+<a class="text-slate-600 font-medium hover:text-teal-600 transition-colors" href="#">Lab Coats</a>
+<a class="text-slate-600 font-medium hover:text-teal-600 transition-colors" href="#">Scrubs</a>
+<a class="text-slate-600 font-medium hover:text-teal-600 transition-colors" href="#">Equipment</a>
+</div>
+<div class="flex items-center gap-6">
+<button class="material-symbols-outlined text-slate-600 hover:text-purple-600 transition-colors">person</button>
+<div class="relative group">
+<button class="material-symbols-outlined text-purple-700 font-bold">shopping_cart</button>
+<span class="absolute -top-2 -right-2 bg-secondary text-white text-[10px] w-4 h-4 rounded-full flex items-center justify-center font-bold">3</span>
+</div>
+</div>
+</nav>
+<main class="pt-32 pb-24 px-6 md:px-12 max-w-7xl mx-auto">
+<!-- Title & Editorial Header -->
+<header class="mb-16">
+<h1 class="font-headline font-extrabold text-5xl md:text-6xl tracking-tighter text-on-background mb-4">
+                Shopping <span class="text-primary italic">Cart</span>
+</h1>
+<p class="font-label uppercase tracking-widest text-slate-500 text-xs">Review your clinical selection (3 items)</p>
+</header>
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+<!-- Items Column -->
+<div class="lg:col-span-8 space-y-8">
+<!-- Product Card 1 -->
+<div class="glass-panel rounded-xl overflow-hidden flex flex-col md:flex-row items-center p-6 border border-white/20 transition-all hover:translate-y-[-4px] hover:shadow-xl">
+<div class="w-full md:w-32 h-32 bg-surface-container rounded-lg overflow-hidden flex-shrink-0">
+<img alt="White Lab Coat" class="w-full h-full object-cover" data-alt="High quality white designer lab coat" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBRqaW0wFb8_8qdSgQV_VUI9A8UjEq36VGo3Khiuq_cxHzSRs2zHGbSnnFLoV6GOGTTNaG9IWe7tI8I2zZxXpCSrBqrCIkZxa5lu8xkSGFT5wXm4NRsEnFbyl0ckRpEsD3SuWmS812oTfTyLUyCH408yBaDebnTFB16drb65QnhBWyJPcSl1NKHR-7PMOiQDQAk0KnZ3pwdHBCKR5f67d6Jp5SqiCYJGsvDi1SbhVjSJUEuvzhwwcR1KytEhe1PtB7z1iDAqNXkGF6n"/>
+</div>
+<div class="md:ml-8 mt-6 md:mt-0 flex-grow">
+<div class="flex justify-between items-start">
+<div>
+<span class="font-label text-[10px] uppercase tracking-widest text-secondary font-bold mb-1 block">Clinical Grade</span>
+<h3 class="font-headline font-bold text-xl text-on-surface mb-1">Apothecary Elite Lab Coat</h3>
+<p class="text-sm text-slate-500 font-medium">Size: M • Fluid Resistant</p>
+</div>
+<button class="material-symbols-outlined text-slate-400 hover:text-error transition-colors">delete_outline</button>
+</div>
+<div class="mt-6 flex justify-between items-center">
+<div class="flex items-center bg-surface-container-high rounded-full px-3 py-1">
+<button class="material-symbols-outlined text-sm hover:text-primary transition-colors">remove</button>
+<span class="mx-4 font-bold text-sm">1</span>
+<button class="material-symbols-outlined text-sm hover:text-primary transition-colors">add</button>
+</div>
+<span class="font-headline font-bold text-lg text-primary">$185.00</span>
+</div>
+</div>
+</div>
+<!-- Product Card 2 -->
+<div class="glass-panel rounded-xl overflow-hidden flex flex-col md:flex-row items-center p-6 border border-white/20 transition-all hover:translate-y-[-4px] hover:shadow-xl">
+<div class="w-full md:w-32 h-32 bg-surface-container rounded-lg overflow-hidden flex-shrink-0">
+<img alt="Surgical Scrubs" class="w-full h-full object-cover" data-alt="Premium teal colored surgical scrubs top" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBGirDRVYejICaiT_YKQbscZFlFR6Wu4q7fr4baCwmd7nxwxK0ZRLW9WPtKlF51rsK-77i5oeHpRPvWK5OQgKhqBGZEgRHYkBWAebeuFPwofR5Xw2zOXbausLI4DG-f2zPRthyqeh3u_7LmDBMLYK9GIl1jyRE1R2WhyLUQyW1y8thc7jGn3k9ErpgWTwgsBKBgY2z5x9533lFCFdyMbRC7PMwW1gz2S-hB-7d_qGMjhIIAmihIyU0yLC_7fAZblCOxcCDxgpkx1ma7"/>
+</div>
+<div class="md:ml-8 mt-6 md:mt-0 flex-grow">
+<div class="flex justify-between items-start">
+<div>
+<span class="font-label text-[10px] uppercase tracking-widest text-secondary font-bold mb-1 block">Anti-Microbial</span>
+<h3 class="font-headline font-bold text-xl text-on-surface mb-1">Pro-Flex Scrubs Top</h3>
+<p class="text-sm text-slate-500 font-medium">Color: Teal • Antimicrobial Ion</p>
+</div>
+<button class="material-symbols-outlined text-slate-400 hover:text-error transition-colors">delete_outline</button>
+</div>
+<div class="mt-6 flex justify-between items-center">
+<div class="flex items-center bg-surface-container-high rounded-full px-3 py-1">
+<button class="material-symbols-outlined text-sm hover:text-primary transition-colors">remove</button>
+<span class="mx-4 font-bold text-sm">2</span>
+<button class="material-symbols-outlined text-sm hover:text-primary transition-colors">add</button>
+</div>
+<span class="font-headline font-bold text-lg text-primary">$138.00</span>
+</div>
+</div>
+</div>
+<!-- Product Card 3 -->
+<div class="glass-panel rounded-xl overflow-hidden flex flex-col md:flex-row items-center p-6 border border-white/20 transition-all hover:translate-y-[-4px] hover:shadow-xl">
+<div class="w-full md:w-32 h-32 bg-surface-container rounded-lg overflow-hidden flex-shrink-0">
+<img alt="Stethoscope" class="w-full h-full object-cover" data-alt="Modern clinical stethoscope on neutral background" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBgm5gdP3p7YWEMDay-lX4ixOsg4aZvWFde3-JjG-r_eMkNZlLYjRagtzRtBetwY54Cn1dWBtLqiy9Zehkk1TYEs6Uk1ayMYprY-B3qGrf5OTJu6VIqzQIkz7KLjGqzWThW967oRTlUw5uXDmP8L70TyVHP8DGe1IPyGpKF8QblGT6fjt9hnDAG2SoskGRa3aWM8LPzCRCRBUlflhUxZtGH_TBp_tOM5_bhBwDZButjLC0-sx_Olnj8DydirmfLGjFkKAVUKCU0n4jd"/>
+</div>
+<div class="md:ml-8 mt-6 md:mt-0 flex-grow">
+<div class="flex justify-between items-start">
+<div>
+<span class="font-label text-[10px] uppercase tracking-widest text-secondary font-bold mb-1 block">Instrumentation</span>
+<h3 class="font-headline font-bold text-xl text-on-surface mb-1">Acoustica MK-III Stethoscope</h3>
+<p class="text-sm text-slate-500 font-medium">Titanium Head • Precision Audio</p>
+</div>
+<button class="material-symbols-outlined text-slate-400 hover:text-error transition-colors">delete_outline</button>
+</div>
+<div class="mt-6 flex justify-between items-center">
+<div class="flex items-center bg-surface-container-high rounded-full px-3 py-1">
+<button class="material-symbols-outlined text-sm hover:text-primary transition-colors">remove</button>
+<span class="mx-4 font-bold text-sm">1</span>
+<button class="material-symbols-outlined text-sm hover:text-primary transition-colors">add</button>
+</div>
+<span class="font-headline font-bold text-lg text-primary">$295.00</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Summary Column -->
+<div class="lg:col-span-4 sticky top-32">
+<div class="glass-panel rounded-xl p-8 border border-white/30 shadow-[0_40px_80px_-20px_rgba(108,63,194,0.12)] relative overflow-hidden">
+<!-- Subtle Gradient Background Hint -->
+<div class="absolute -top-12 -right-12 w-48 h-48 bg-primary/5 blur-[60px] rounded-full"></div>
+<div class="absolute -bottom-12 -left-12 w-48 h-48 bg-secondary/5 blur-[60px] rounded-full"></div>
+<h2 class="font-headline font-extrabold text-2xl text-on-surface mb-8">Cart Summary</h2>
+<div class="space-y-4 mb-8">
+<div class="flex justify-between items-center">
+<span class="text-slate-600 font-medium">Subtotal</span>
+<span class="font-headline font-bold text-on-surface">$618.00</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-slate-600 font-medium">Clinical Shipping</span>
+<span class="font-label text-secondary font-bold text-xs uppercase tracking-wider">Free</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="text-slate-600 font-medium">Estimated Tax</span>
+<span class="font-headline font-bold text-on-surface">$54.20</span>
+</div>
+</div>
+<div class="border-t border-slate-200/50 pt-6 mb-8">
+<div class="flex justify-between items-end">
+<span class="font-headline font-bold text-xl text-on-surface">Total</span>
+<div class="text-right">
+<p class="text-[10px] text-slate-400 font-label uppercase tracking-widest leading-none mb-1">Secure Transaction</p>
+<span class="font-headline font-black text-3xl text-primary">$672.20</span>
+</div>
+</div>
+</div>
+<div class="space-y-4">
+<button class="w-full bg-gradient-to-br from-primary to-primary-container text-white py-4 rounded-full font-headline font-bold text-lg shadow-lg hover:shadow-primary/25 hover:translate-y-[-2px] transition-all flex items-center justify-center gap-2">
+<span>Checkout</span>
+<span class="material-symbols-outlined text-xl">arrow_forward</span>
+</button>
+<p class="text-center text-[10px] text-slate-400 font-label uppercase tracking-widest px-4">
+                            By proceeding you agree to Apothecary's Clinical Terms of Service
+                        </p>
+</div>
+<div class="mt-8 grid grid-cols-3 gap-4 opacity-50">
+<div class="h-8 bg-surface-container rounded flex items-center justify-center">
+<span class="material-symbols-outlined text-slate-500 scale-75">security</span>
+</div>
+<div class="h-8 bg-surface-container rounded flex items-center justify-center">
+<span class="material-symbols-outlined text-slate-500 scale-75">verified</span>
+</div>
+<div class="h-8 bg-surface-container rounded flex items-center justify-center">
+<span class="material-symbols-outlined text-slate-500 scale-75">shield</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Footer -->
+<footer class="bg-slate-50 border-t-0 tonal-shift bg-surface-container-low">
+<div class="grid grid-cols-1 md:grid-cols-4 gap-12 px-12 py-16 w-full max-w-7xl mx-auto">
+<div class="space-y-4">
+<div class="text-lg font-bold text-slate-900">Apothecary Digital</div>
+<p class="text-slate-500 text-sm leading-relaxed">Precision-engineered garments for the modern medical practitioner. Merging science with silhouette.</p>
+</div>
+<div>
+<h4 class="font-label uppercase text-xs font-bold tracking-widest text-teal-600 mb-6">Service</h4>
+<ul class="space-y-4">
+<li><a class="text-sm text-slate-500 hover:text-purple-600 transition-colors" href="#">Help Center</a></li>
+<li><a class="text-sm text-slate-500 hover:text-purple-600 transition-colors" href="#">Shipping &amp; Returns</a></li>
+<li><a class="text-sm text-slate-500 hover:text-purple-600 transition-colors" href="#">Track Order</a></li>
+</ul>
+</div>
+<div>
+<h4 class="font-label uppercase text-xs font-bold tracking-widest text-teal-600 mb-6">Compliance</h4>
+<ul class="space-y-4">
+<li><a class="text-sm text-slate-500 hover:text-purple-600 transition-colors" href="#">Medical Certifications</a></li>
+<li><a class="text-sm text-slate-500 hover:text-purple-600 transition-colors" href="#">Ethical Sourcing</a></li>
+<li><a class="text-sm text-slate-500 hover:text-purple-600 transition-colors" href="#">Privacy Policy</a></li>
+</ul>
+</div>
+<div>
+<h4 class="font-label uppercase text-xs font-bold tracking-widest text-teal-600 mb-6">Newsletter</h4>
+<div class="flex flex-col gap-4">
+<p class="text-sm text-slate-500">Clinical updates and new releases.</p>
+<div class="flex gap-2">
+<input class="bg-surface-container-high rounded-lg px-4 py-2 text-sm flex-grow border-none focus:ring-2 focus:ring-purple-500/20" placeholder="email@hospital.com" type="email"/>
+<button class="material-symbols-outlined bg-primary text-white p-2 rounded-lg">send</button>
+</div>
+</div>
+</div>
+</div>
+<div class="px-12 py-8 border-t border-slate-200/50 text-center">
+<p class="text-slate-400 text-[10px] font-label uppercase tracking-widest">© 2024 The Digital Apothecary. Clinical Precision.</p>
+</div>
+</footer>
+</body></html>

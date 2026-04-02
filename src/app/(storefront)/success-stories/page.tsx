@@ -1,9 +1,16 @@
+import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { successStories, categories } from "@/lib/db/schema";
 import { eq, desc, and } from "drizzle-orm";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
+
+export const metadata: Metadata = {
+  title: "قصص نجاح عملائنا | ComFab",
+  description:
+    "اكتشف كيف ساعدت منتجات كومفاب الطبية الضاغطة في تحسين حياة مرضانا وتسريع رحلة تعافيهم. قصص حقيقية من عملاء راضين.",
+};
 
 async function getPublishedStories(categoryId?: string) {
   try {
