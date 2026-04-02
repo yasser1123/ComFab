@@ -1,46 +1,65 @@
 @import "tailwindcss";
 
-/* ─── Design Tokens ──────────────────────────────────────────────────────── */
+/* ─── Clinical Ethereal Narrative — Design Tokens ─────────────────────────── */
 :root {
-  /* --- Brand Colors --- */
-  --color-primary: 220 90% 45%;
-  --color-primary-foreground: 0 0% 100%;
-  --color-secondary: 200 25% 92%;
-  --color-secondary-foreground: 220 30% 15%;
+  /* --- Brand Colors (Stitch: Digital Apothecary) --- */
+  --brand-purple: #6c3fc2;
+  --brand-purple-container: #865add;
+  --brand-teal: #006a6a;
 
-  /* --- Semantic Colors --- */
-  --color-background: 0 0% 100%;
-  --color-foreground: 220 30% 10%;
+  /* --- Primary (Purple) --- */
+  --color-primary: 268 52% 50%;
+  --color-primary-foreground: 0 0% 100%;
+
+  /* --- Secondary (Teal) --- */
+  --color-secondary: 180 100% 21%;
+  --color-secondary-foreground: 0 0% 100%;
+
+  /* --- Surface Hierarchy (Layered Luminosity) --- */
+  --color-background: 228 33% 98%;
+  --color-foreground: 210 13% 10%;
   --color-card: 0 0% 100%;
-  --color-card-foreground: 220 30% 10%;
+  --color-card-foreground: 210 13% 10%;
   --color-popover: 0 0% 100%;
-  --color-popover-foreground: 220 30% 10%;
-  --color-muted: 210 20% 96%;
-  --color-muted-foreground: 220 10% 45%;
-  --color-accent: 210 20% 96%;
-  --color-accent-foreground: 220 30% 15%;
-  --color-destructive: 0 72% 51%;
+  --color-popover-foreground: 210 13% 10%;
+  --color-muted: 228 17% 96%;
+  --color-muted-foreground: 260 6% 40%;
+  --color-accent: 268 30% 96%;
+  --color-accent-foreground: 268 50% 25%;
+  --color-destructive: 0 72% 41%;
   --color-destructive-foreground: 0 0% 100%;
 
   /* --- UI Colors --- */
-  --color-border: 220 13% 91%;
-  --color-input: 220 13% 91%;
-  --color-ring: 220 90% 45%;
+  --color-border: 264 16% 80%;
+  --color-input: 264 16% 80%;
+  --color-ring: 268 52% 50%;
 
   /* --- Status Colors --- */
-  --color-success: 142 71% 45%;
+  --color-success: 180 100% 21%;
   --color-warning: 38 92% 50%;
   --color-info: 199 89% 48%;
 
   /* --- Radius --- */
-  --radius: 0.625rem;
+  --radius: 0.75rem;
 
-  /* --- Fonts --- */
-  --font-sans: "Inter", "Noto Sans Arabic", system-ui, -apple-system, sans-serif;
-  --font-heading: "Inter", "Noto Sans Arabic", system-ui, sans-serif;
+  /* --- Fonts (powered by next/font CSS variables) --- */
+  --font-sans: var(--font-sans, "Inter"), var(--font-arabic, "Noto Sans Arabic"), system-ui, -apple-system, sans-serif;
+  --font-heading: var(--font-heading, "Manrope"), var(--font-arabic, "Noto Sans Arabic"), system-ui, sans-serif;
+
+  /* --- Stitch Surface Tokens (raw hex for utility classes) --- */
+  --surface: #f8f9fc;
+  --surface-container-low: #f2f3f6;
+  --surface-container: #edeef1;
+  --surface-container-high: #e7e8eb;
+  --surface-container-highest: #e1e2e5;
+  --surface-container-lowest: #ffffff;
+  --on-surface: #191c1e;
+  --on-surface-variant: #4a4453;
+  --outline: #7b7484;
+  --outline-variant: #ccc3d5;
 }
 
-/* ─── Dark Mode (future) ─────────────────────────────────────────────────── */
+/* ─── Dark Mode ──────────────────────────────────────────────────────────── */
 .dark {
   --color-background: 222 35% 8%;
   --color-foreground: 210 20% 96%;
@@ -48,19 +67,19 @@
   --color-card-foreground: 210 20% 96%;
   --color-popover: 222 30% 12%;
   --color-popover-foreground: 210 20% 96%;
-  --color-primary: 220 90% 55%;
+  --color-primary: 268 52% 55%;
   --color-primary-foreground: 0 0% 100%;
-  --color-secondary: 222 25% 18%;
-  --color-secondary-foreground: 210 20% 96%;
+  --color-secondary: 180 100% 26%;
+  --color-secondary-foreground: 0 0% 100%;
   --color-muted: 222 25% 16%;
   --color-muted-foreground: 220 10% 60%;
-  --color-accent: 222 25% 18%;
-  --color-accent-foreground: 210 20% 96%;
+  --color-accent: 264 25% 20%;
+  --color-accent-foreground: 264 50% 85%;
   --color-destructive: 0 62% 55%;
   --color-destructive-foreground: 0 0% 100%;
   --color-border: 222 15% 20%;
   --color-input: 222 15% 20%;
-  --color-ring: 220 90% 55%;
+  --color-ring: 268 52% 55%;
 }
 
 /* ─── Base Styles ────────────────────────────────────────────────────────── */
@@ -70,25 +89,26 @@
   }
 
   body {
-    background-color: hsl(var(--color-background));
-    color: hsl(var(--color-foreground));
+    background-color: var(--surface);
+    color: var(--on-surface);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* RTL Support */
   html[dir="rtl"] {
     direction: rtl;
     text-align: right;
   }
 
-  /* Smooth scrolling */
   html {
     scroll-behavior: smooth;
   }
 
-  /* Focus visible ring */
+  h1, h2, h3, .font-headline {
+    font-family: var(--font-heading);
+  }
+
   :focus-visible {
     outline: 2px solid hsl(var(--color-ring));
     outline-offset: 2px;
@@ -102,22 +122,71 @@
     text-wrap: balance;
   }
 
-  .glass {
-    background: rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-  }
-
+  /* Main brand gradient: purple → purple-container */
   .gradient-primary {
-    background: linear-gradient(135deg, hsl(220, 90%, 45%), hsl(250, 80%, 55%));
+    background: linear-gradient(135deg, #6c3fc2 0%, #865add 100%);
   }
 
+  .gradient-primary-hover:hover {
+    background: linear-gradient(135deg, #5a33a8 0%, #7248cc 100%);
+  }
+
+  /* Gradient text */
   .gradient-text {
-    background: linear-gradient(135deg, hsl(220, 90%, 45%), hsl(250, 80%, 55%));
+    background: linear-gradient(135deg, #6c3fc2 0%, #865add 100%);
     -webkit-background-clip: text;
     -webkit-text-fill-color: transparent;
     background-clip: text;
+  }
+
+  /* Soft purple bg for sections */
+  .gradient-section {
+    background: linear-gradient(135deg, rgba(108, 63, 194, 0.04) 0%, rgba(0, 106, 106, 0.04) 100%);
+  }
+
+  /* Dark hero gradient */
+  .gradient-hero {
+    background: linear-gradient(135deg, #1a0f33 0%, #0f2b2b 60%, #0f1a2b 100%);
+  }
+
+  /* Glass card effect (Digital Apothecary) */
+  .glass {
+    background: rgba(255, 255, 255, 0.7);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+
+  .glass-card {
+    background: rgba(255, 255, 255, 0.4);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(204, 195, 213, 0.15);
+  }
+
+  .glass-teal {
+    background: rgba(0, 106, 106, 0.08);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(0, 106, 106, 0.2);
+  }
+
+  /* Gradient border */
+  .gradient-border {
+    position: relative;
+    background: white;
+  }
+  .gradient-border::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1.5px;
+    background: linear-gradient(135deg, #6c3fc2, #006a6a);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
   }
 
   /* Badge for "Coming Soon" */
@@ -128,9 +197,20 @@
     font-size: 0.75rem;
     font-weight: 600;
     border-radius: 9999px;
-    background: hsl(var(--color-warning) / 0.15);
-    color: hsl(var(--color-warning));
-    border: 1px solid hsl(var(--color-warning) / 0.3);
+    background: rgba(108, 63, 194, 0.12);
+    color: #6c3fc2;
+  }
+
+  /* Badge active */
+  .badge-active {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.65rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    border-radius: 9999px;
+    background: rgba(0, 106, 106, 0.12);
+    color: #006a6a;
   }
 
   /* Animate on scroll */
@@ -148,5 +228,39 @@
       opacity: 1;
       transform: translateY(0);
     }
+  }
+
+  /* Shimmer loading */
+  .shimmer {
+    background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+  }
+
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+
+  /* Ambient shadows (Clinical light) */
+  .shadow-ambient {
+    box-shadow: 0 0 40px rgba(25, 28, 30, 0.06);
+  }
+
+  .shadow-purple {
+    box-shadow: 0 4px 24px rgba(108, 63, 194, 0.15);
+  }
+
+  .shadow-teal {
+    box-shadow: 0 4px 24px rgba(0, 106, 106, 0.15);
+  }
+
+  .shadow-gradient {
+    box-shadow: 0 4px 32px rgba(108, 63, 194, 0.15), 0 2px 16px rgba(0, 106, 106, 0.08);
+  }
+
+  /* Text glow */
+  .text-glow {
+    text-shadow: 0 0 20px rgba(108, 63, 194, 0.2);
   }
 }

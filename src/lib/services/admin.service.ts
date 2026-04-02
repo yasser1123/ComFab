@@ -1,0 +1,239 @@
+import { db } from "@/lib/db";
+import {
+  users,
+  orders,
+  orderItems,
+  products,
+  categories,
+  productReviews,
+} from "@/lib/db/schema";
+import { eq, count, sum, sql, desc, and, gte } from "drizzle-orm";
+
+export const adminService = {
+  /**
+   * Get dashboard KPI stats.
+   */
+  async getDashboardStats() {
+    const now = new Date();
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+
+    // Total revenue
+    const [revenueResult] = await db
+      .select({ total: sum(orders.total) })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.paymentStatus, "paid"),
+        )
+      );
+
+    // Total orders
+    const [ordersResult] = await db
+      .select({ count: count() })
+      .from(orders);
+
+    // Pending orders
+    const [pendingResult] = await db
+      .select({ count: count() })
+      .from(orders)
+      .where(eq(orders.status, "pending"));
+
+    // Total customers
+    const [customersResult] = await db
+      .select({ count: count() })
+      .from(users)
+      .where(eq(users.role, "customer"));
+
+    // Active products
+    const [productsResult] = await db
+      .select({ count: count() })
+      .from(products)
+      .where(eq(products.isActive, true));
+
+    // Active categories
+    const [categoriesResult] = await db
+      .select({ count: count() })
+      .from(categories)
+      .where(eq(categories.status, "active"));
+
+    // Pending reviews
+    const [pendingReviewsResult] = await db
+      .select({ count: count() })
+      .from(productReviews)
+      .where(eq(productReviews.isApproved, false));
+
+    // Recent orders (last 30 days)
+    const [recentOrdersResult] = await db
+      .select({ count: count() })
+      .from(orders)
+      .where(gte(orders.createdAt, thirtyDaysAgo));
+
+    // Revenue last 30 days
+    const [recentRevenueResult] = await db
+      .select({ total: sum(orders.total) })
+      .from(orders)
+      .where(
+        and(
+          gte(orders.createdAt, thirtyDaysAgo),
+        )
+      );
+
+    return {
+      totalRevenue: parseFloat(revenueResult?.total || "0"),
+      totalOrders: ordersResult?.count || 0,
+      pendingOrders: pendingResult?.count || 0,
+      totalCustomers: customersResult?.count || 0,
+      activeProducts: productsResult?.count || 0,
+      activeCategories: categoriesResult?.count || 0,
+      pendingReviews: pendingReviewsResult?.count || 0,
+      recentOrders: recentOrdersResult?.count || 0,
+      recentRevenue: parseFloat(recentRevenueResult?.total || "0"),
+    };
+  },
+
+  /**
+   * Get recent orders for dashboard.
+   */
+  async getRecentOrders(limit = 10) {
+    return db
+      .select({
+        id: orders.id,
+        orderNumber: orders.orderNumber,
+        status: orders.status,
+        total: orders.total,
+        paymentStatus: orders.paymentStatus,
+        createdAt: orders.createdAt,
+        customerName: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
+        customerEmail: users.email,
+      })
+      .from(orders)
+      .innerJoin(users, eq(orders.userId, users.id))
+      .orderBy(desc(orders.createdAt))
+      .limit(limit);
+  },
+
+  /**
+   * Get all orders with filtering for admin.
+   */
+  async getAllOrders(status?: string) {
+    let query = db
+      .select({
+        id: orders.id,
+        orderNumber: orders.orderNumber,
+        status: orders.status,
+        total: orders.total,
+        subtotal: orders.subtotal,
+        shippingCost: orders.shippingCost,
+        paymentMethod: orders.paymentMethod,
+        paymentStatus: orders.paymentStatus,
+        trackingNumber: orders.trackingNumber,
+        createdAt: orders.createdAt,
+        updatedAt: orders.updatedAt,
+        customerName: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
+        customerEmail: users.email,
+        customerPhone: users.phone,
+      })
+      .from(orders)
+      .innerJoin(users, eq(orders.userId, users.id))
+      .orderBy(desc(orders.createdAt))
+      .$dynamic();
+
+    if (status && status !== "all") {
+      query = query.where(eq(orders.status, status as any));
+    }
+
+    return query;
+  },
+
+  /**
+   * Get all customers for admin.
+   */
+  async getAllCustomers() {
+    return db
+      .select({
+        id: users.id,
+        email: users.email,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        phone: users.phone,
+        role: users.role,
+        isActive: users.isActive,
+        createdAt: users.createdAt,
+        orderCount: sql<number>`(SELECT COUNT(*) FROM orders WHERE orders.user_id = ${users.id})`,
+        totalSpent: sql<number>`COALESCE((SELECT SUM(total::numeric) FROM orders WHERE orders.user_id = ${users.id}), 0)`,
+      })
+      .from(users)
+      .where(eq(users.role, "customer"))
+      .orderBy(desc(users.createdAt));
+  },
+
+  /**
+   * Get all reviews for moderation.
+   */
+  async getAllReviews() {
+    return db
+      .select({
+        id: productReviews.id,
+        rating: productReviews.rating,
+        comment: productReviews.comment,
+        isApproved: productReviews.isApproved,
+        createdAt: productReviews.createdAt,
+        customerName: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
+        productName: products.name,
+        productNameAr: products.nameAr,
+      })
+      .from(productReviews)
+      .innerJoin(users, eq(productReviews.userId, users.id))
+      .innerJoin(products, eq(productReviews.productId, products.id))
+      .orderBy(desc(productReviews.createdAt));
+  },
+
+  /**
+   * Approve or reject a review.
+   */
+  async updateReviewStatus(reviewId: string, isApproved: boolean) {
+    const [updated] = await db
+      .update(productReviews)
+      .set({ isApproved })
+      .where(eq(productReviews.id, reviewId))
+      .returning();
+
+    return updated ?? null;
+  },
+
+  /**
+   * Get all categories for management.
+   */
+  async getAllCategories() {
+    return db
+      .select({
+        id: categories.id,
+        name: categories.name,
+        nameAr: categories.nameAr,
+        slug: categories.slug,
+        status: categories.status,
+        sortOrder: categories.sortOrder,
+        imageUrl: categories.imageUrl,
+        productCount: sql<number>`(SELECT COUNT(*) FROM products WHERE products.category_id = ${categories.id})`,
+        createdAt: categories.createdAt,
+      })
+      .from(categories)
+      .orderBy(categories.sortOrder);
+  },
+
+  /**
+   * Update category status.
+   */
+  async updateCategoryStatus(
+    categoryId: string,
+    status: "active" | "under_development" | "inactive"
+  ) {
+    const [updated] = await db
+      .update(categories)
+      .set({ status, updatedAt: new Date() })
+      .where(eq(categories.id, categoryId))
+      .returning();
+
+    return updated ?? null;
+  },
+};

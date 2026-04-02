@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Education | Apothecary</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&amp;family=Inter:wght@300;400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+      tailwind.config = {
+        darkMode: "class",
+        theme: {
+          extend: {
+            colors: {
+              "surface-tint": "#6f42c4",
+              "background": "#f8f9fc",
+              "outline": "#7b7484",
+              "error": "#ba1a1a",
+              "primary-container": "#865add",
+              "inverse-primary": "#d2bcff",
+              "on-background": "#191c1e",
+              "on-error": "#ffffff",
+              "on-primary": "#ffffff",
+              "on-tertiary-fixed-variant": "#5d4200",
+              "secondary-fixed-dim": "#63d8d8",
+              "on-primary-container": "#fffbff",
+              "primary": "#6c3fc2",
+              "primary-fixed": "#eaddff",
+              "surface-variant": "#e1e2e5",
+              "surface-container-highest": "#e1e2e5",
+              "tertiary": "#785600",
+              "on-secondary-fixed-variant": "#004f50",
+              "inverse-on-surface": "#f0f1f4",
+              "tertiary-fixed": "#ffdea6",
+              "on-primary-fixed": "#25005a",
+              "secondary-fixed": "#82f5f4",
+              "surface-bright": "#f8f9fc",
+              "on-secondary-container": "#007070",
+              "on-tertiary": "#ffffff",
+              "on-primary-fixed-variant": "#5625ab",
+              "outline-variant": "#ccc3d5",
+              "secondary": "#006a6a",
+              "surface-container-low": "#f2f3f6",
+              "surface-container": "#edeef1",
+              "secondary-container": "#82f5f4",
+              "on-tertiary-fixed": "#271900",
+              "tertiary-container": "#986d00",
+              "surface-container-high": "#e7e8eb",
+              "on-secondary": "#ffffff",
+              "error-container": "#ffdad6",
+              "on-error-container": "#93000a",
+              "on-surface-variant": "#4a4453",
+              "surface-dim": "#d9dadd",
+              "surface-container-lowest": "#ffffff",
+              "on-surface": "#191c1e",
+              "on-secondary-fixed": "#002020",
+              "on-tertiary-container": "#fffbff",
+              "primary-fixed-dim": "#d2bcff",
+              "tertiary-fixed-dim": "#f6be4c",
+              "surface": "#f8f9fc",
+              "inverse-surface": "#2e3133"
+            },
+            fontFamily: {
+              "headline": ["Manrope"],
+              "body": ["Inter"],
+              "label": ["Inter"]
+            },
+            borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+          },
+        },
+      }
+    </script>
+<style>
+      .material-symbols-outlined {
+        font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      }
+      .glass-panel {
+        background: rgba(255, 255, 255, 0.7);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+      }
+      .editorial-grid {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        gap: 2rem;
+      }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+<!-- TopAppBar Shell -->
+<nav class="fixed top-0 w-full z-50 bg-white/70 backdrop-blur-xl shadow-xl shadow-slate-900/5 transition-all">
+<div class="flex justify-between items-center w-full px-8 py-4 max-w-screen-2xl mx-auto">
+<div class="text-2xl font-bold tracking-tight text-slate-900 font-headline">Apothecary</div>
+<div class="hidden md:flex items-center space-x-8">
+<a class="text-slate-600 hover:text-purple-500 transition-colors uppercase tracking-wider text-xs font-medium" href="#">Catalog</a>
+<a class="text-slate-600 hover:text-purple-500 transition-colors uppercase tracking-wider text-xs font-medium" href="#">Categories</a>
+<a class="text-slate-600 hover:text-purple-500 transition-colors uppercase tracking-wider text-xs font-medium" href="#">Stories</a>
+<a class="text-purple-600 font-semibold border-b-2 border-purple-500 uppercase tracking-wider text-xs font-medium" href="#">Education</a>
+</div>
+<div class="flex items-center space-x-6">
+<button class="text-slate-600 hover:text-purple-500 transition-all active:scale-95">
+<span class="material-symbols-outlined" data-icon="shopping_cart">shopping_cart</span>
+</button>
+<button class="text-slate-600 hover:text-purple-500 transition-all active:scale-95">
+<span class="material-symbols-outlined" data-icon="account_circle">account_circle</span>
+</button>
+</div>
+</div>
+</nav>
+<main class="pt-32 pb-24 px-8 max-w-screen-2xl mx-auto">
+<!-- Hero Section: Featured Player -->
+<header class="mb-20">
+<div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
+<div class="max-w-2xl">
+<span class="text-secondary font-headline font-bold uppercase tracking-[0.2em] text-xs mb-4 block">Masterclass Series</span>
+<h1 class="text-5xl md:text-7xl font-headline font-extrabold text-on-background tracking-tight leading-[1.1]">
+                        The Science of <br/><span class="text-primary">Advanced Textile</span>
+</h1>
+</div>
+<div class="md:text-right">
+<p class="text-on-surface-variant max-w-xs md:ml-auto leading-relaxed">
+                        Deep dives into the clinical engineering and ergonomic precision behind every Apothecary garment.
+                    </p>
+</div>
+</div>
+<!-- Featured Glass Player -->
+<div class="relative aspect-video w-full rounded-[2rem] overflow-hidden bg-surface-container shadow-2xl group">
+<img alt="Laboratory professional examining high-tech fabric" class="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" data-alt="Professional scientist examining textile fibers under laboratory lighting" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCWax-8QwW3MAGNGSLI2YLK5C5OMrOcPFlLChHUFICtrvXAyRbxZobi02RZ9ysJDT-8RwRbA4cILqP6XqzPwHmMUSoyfV4Jw9K709B1X5vMAyiqxWmtpH7Px9-xQMBzFxSHrc2dYVfiGysj3PVICYY2VSsxVIbyYSxBhLQHnrL3-2C_wlaJ8ftqv_KL_ZniL3HNbYrVOQ9hVDiWODEHLfCufK3P6ASmN4MgDSHh_RPQ4-NNjMGFsF2WZczj---SPIjBEQb2AApbAbre"/>
+<!-- Video Overlay / Glass Controls -->
+<div class="absolute inset-0 bg-gradient-to-t from-on-background/60 via-transparent to-transparent flex flex-col justify-end p-8 md:p-12">
+<div class="glass-panel rounded-3xl p-6 md:p-8 flex flex-col md:flex-row items-center gap-6 border border-white/20">
+<button class="w-16 h-16 rounded-full bg-primary flex items-center justify-center text-white shadow-lg hover:scale-110 transition-transform">
+<span class="material-symbols-outlined text-3xl" data-icon="play_arrow" data-weight="fill" style="font-variation-settings: 'FILL' 1;">play_arrow</span>
+</button>
+<div class="flex-1 text-center md:text-left">
+<h3 class="font-headline text-xl font-bold text-on-surface">Fabric Technology: Antimicrobial Longevity</h3>
+<p class="text-on-surface-variant text-sm mt-1">Season 1 • Episode 4 • 12:45 min</p>
+</div>
+<div class="flex items-center gap-4">
+<div class="h-1 w-32 bg-surface-variant rounded-full overflow-hidden hidden lg:block">
+<div class="h-full w-1/3 bg-secondary rounded-full"></div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-colors" data-icon="fullscreen">fullscreen</span>
+<span class="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-colors" data-icon="settings">settings</span>
+</div>
+</div>
+</div>
+</div>
+</header>
+<!-- Education Content Grid -->
+<section class="space-y-12">
+<div class="flex items-center justify-between border-b border-outline-variant/30 pb-6">
+<h2 class="font-headline text-3xl font-bold">Curated Learning</h2>
+<div class="flex gap-2">
+<span class="bg-secondary-container text-on-secondary-container px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider">All Topics</span>
+<span class="bg-surface-container-high text-on-surface-variant px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider cursor-pointer hover:bg-surface-variant">Sizing</span>
+<span class="bg-surface-container-high text-on-surface-variant px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider cursor-pointer hover:bg-surface-variant">Maintenance</span>
+</div>
+</div>
+<!-- Bento-style Grid -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+<!-- Large Card 1 -->
+<div class="md:col-span-2 group">
+<div class="bg-surface-container-lowest rounded-[1.5rem] overflow-hidden flex flex-col md:flex-row h-full shadow-sm hover:shadow-xl transition-all border border-outline-variant/10">
+<div class="md:w-1/2 relative overflow-hidden">
+<img alt="Person measuring a white lab coat" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="Close up of tailor measuring a medical lab coat with tape" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBk4NeB7O7ii1VFa3YaNM-z_4BJMGVq2zhgxR0JBBRT8BNR26MFmYo8Tz8nZXSE2Mc1Ou9m3kZpKUmfPUCL9f0DBlQp2LR46iqORgIUa3uU-aR5rw9XYmGrUpvDfMeSTNZEmbTCh36WekBWK-xArEhOr6ShZYCr1xL-1cfaQ3KIpqIUVZP6-sMinu_8AV2X4Avtu__p9sQLvc8rc8XYZmlBNV2o_7PC-KhXUZq9sVhJtP-Z617dUUdAlV7TyDhlqpQf4tF1l0xHYMVd"/>
+<div class="absolute top-4 left-4 bg-white/90 backdrop-blur-md px-3 py-1 rounded-full text-[10px] font-bold tracking-widest uppercase text-primary shadow-sm">Fundamental</div>
+</div>
+<div class="md:w-1/2 p-8 flex flex-col justify-center bg-surface-container-low">
+<h3 class="font-headline text-2xl font-bold mb-4">Precision Sizing: How to measure for lab coats</h3>
+<p class="text-on-surface-variant mb-6 text-sm leading-relaxed">A comprehensive guide to finding your perfect fit. We cover chest, sleeve length, and torso mobility measurements for medical professionals.</p>
+<div class="flex items-center gap-4 mt-auto">
+<span class="bg-secondary/10 text-secondary p-2 rounded-lg">
+<span class="material-symbols-outlined" data-icon="timer">timer</span>
+</span>
+<span class="text-xs font-bold text-on-surface">08:20 MIN</span>
+<button class="ml-auto text-primary font-bold text-sm flex items-center gap-1 group/btn">
+                                    Watch Now 
+                                    <span class="material-symbols-outlined text-sm group-hover/btn:translate-x-1 transition-transform" data-icon="arrow_forward">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Vertical Card -->
+<div class="group h-full">
+<div class="bg-surface-container-lowest rounded-[1.5rem] overflow-hidden flex flex-col h-full shadow-sm hover:shadow-xl transition-all border border-outline-variant/10">
+<div class="aspect-[4/3] relative overflow-hidden">
+<img alt="Microscopic view of fabric fibers" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110" data-alt="Macro photography of high tech textile fiber structures" src="https://lh3.googleusercontent.com/aida-public/AB6AXuB-AIEbBRJ3W6LfenoNcvwOY6K_ewi14QHiiHL60koKCF89gQL9QTbzjh_TsQeYk-_iIij9vseSfY8ZbeWriOJuuKQXTytsMsHbvO96zDnOgwT20rSFW41JT9YeRubMASgTJrNIqHgljeX8HjsFiG1WqTWvbEKKEWPXfXy5XUJj0R6ksL-tpiwkbM2SAwz0_xufoMJ0OWjawN6XghmikWKyGo4Na4C4F3qzZqTRzUo7Smno4BE5uTy2M9AXlieLQ-QGhJyNXifjstjR"/>
+</div>
+<div class="p-8 bg-surface-container-low flex-1 flex flex-col">
+<h3 class="font-headline text-xl font-bold mb-4">Silver-Ion Tech: The Shield Layer</h3>
+<p class="text-on-surface-variant text-sm mb-6">Explore the molecular engineering that provides permanent odor protection and fluid resistance.</p>
+<div class="flex items-center justify-between mt-auto pt-4 border-t border-outline-variant/20">
+<span class="text-xs font-medium text-on-surface-variant">Advanced Series</span>
+<span class="material-symbols-outlined text-primary" data-icon="play_circle">play_circle</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Grid Row 2 -->
+<div class="group">
+<div class="bg-surface-container-lowest rounded-[1.5rem] overflow-hidden flex flex-col shadow-sm hover:shadow-xl transition-all border border-outline-variant/10">
+<div class="aspect-video relative">
+<img alt="Care instructions tag" class="w-full h-full object-cover" data-alt="Stylized medical textile care label close up" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAozkYUPFcjq-A7erQPHxZX8TYIonHO-AxZrskdZjE6PYDFrsavQTec-iw3gsOCEGsK1_8osD5wf3AAeKg7VCoPW7JwY3PVSXJqxjvG5YGM6dVcmmWO9OpkqCZCLcmm-e-IBcWUdBNmkDFxlfZZjtglfVHyMlbIUQqvaygBE5XoEcJ7siPufG-I5SXu0ARm88C6xU7cB_8spSZkOWGEJX8-0LtcsmlIyKLLIw7L1I_JlBJUWs38BwlB5yjbq-BaEqGU_Y3OAwA8kj4R"/>
+<div class="absolute inset-0 bg-primary/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+<span class="material-symbols-outlined text-white text-4xl" data-icon="play_arrow">play_arrow</span>
+</div>
+</div>
+<div class="p-6">
+<h4 class="font-headline font-bold text-lg mb-2">Wash &amp; Wear Maintenance</h4>
+<p class="text-on-surface-variant text-xs">Retaining garment integrity over 100+ industrial washes.</p>
+</div>
+</div>
+</div>
+<div class="group">
+<div class="bg-surface-container-lowest rounded-[1.5rem] overflow-hidden flex flex-col shadow-sm hover:shadow-xl transition-all border border-outline-variant/10">
+<div class="aspect-video relative">
+<img alt="Designer at work" class="w-full h-full object-cover" data-alt="Fashion designer working on ergonomic medical patterns" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDIV3SzrdihxGyUEQRlk44uCj4h4lIx7rnKKmJtnHaseBiLhO7TMCXKegT-VbjcdXpuitUra_ocAjgNQDlChWBazEattPrZ9lyqGuW7jNI502b08hl4YUbOyfIvm_-uJH1XyOz3M_hLEbr7PsB8MUi8dYallHgOoa8tcv0-cERAb0HWTGfbDosRhhxKhGNzBefWV1izZsDF6VGR8yFyLOiZ4azEhA9EkRHIA4gvjm640LQ5vifzMxscCTqG642h3_hQ8yAwm0CVu9NN"/>
+<div class="absolute inset-0 bg-primary/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+<span class="material-symbols-outlined text-white text-4xl" data-icon="play_arrow">play_arrow</span>
+</div>
+</div>
+<div class="p-6">
+<h4 class="font-headline font-bold text-lg mb-2">Ergonomics in Motion</h4>
+<p class="text-on-surface-variant text-xs">How we design for the dynamic movements of surgery and triage.</p>
+</div>
+</div>
+</div>
+<div class="group">
+<div class="bg-surface-container-lowest rounded-[1.5rem] overflow-hidden flex flex-col shadow-sm hover:shadow-xl transition-all border border-outline-variant/10">
+<div class="aspect-video relative">
+<img alt="Recycling bin" class="w-full h-full object-cover" data-alt="Abstract imagery representing textile sustainability and recycling" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDiMlI-tAoHB2XI_QVW7CF-BBdfrLro7NjnZYqK5qCv-GDRUNTYil25dlAtlNNKGRJUJ2lj8C-4K1aY1TtJU8ZLngNDDKh7LVi5sglUp_B2sa88g5l8XDYNZqSokXkAQQFdpMRp4dxaao_X_0HYJJfgq2bSDNXHoipWQe5uowRT2O2mTsTXNlNEhHfDs9msTsentl5V3goxqt8QkVEF9m7a7M6rHp1RzC3SYQ9ga5XgnxvnkN53YZchetzzo89q1spPqxJ1JX4KUJBS"/>
+<div class="absolute inset-0 bg-primary/20 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+<span class="material-symbols-outlined text-white text-4xl" data-icon="play_arrow">play_arrow</span>
+</div>
+</div>
+<div class="p-6">
+<h4 class="font-headline font-bold text-lg mb-2">Sustainability Loop</h4>
+<p class="text-on-surface-variant text-xs">The lifecycle of an Apothecary scrub from resin to reclamation.</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Newsletter / Engagement CTA -->
+<section class="mt-32 relative overflow-hidden rounded-[3rem] bg-on-background py-20 px-8 text-white text-center">
+<div class="absolute top-0 right-0 w-96 h-96 bg-primary opacity-20 blur-[120px] -mr-48 -mt-48"></div>
+<div class="absolute bottom-0 left-0 w-96 h-96 bg-secondary opacity-20 blur-[120px] -ml-48 -mb-48"></div>
+<div class="relative z-10 max-w-2xl mx-auto">
+<span class="material-symbols-outlined text-secondary text-5xl mb-6" data-icon="school">school</span>
+<h2 class="font-headline text-4xl font-extrabold mb-6 tracking-tight">Stay Informed, Stay Precise.</h2>
+<p class="text-slate-400 mb-10 text-lg">Receive monthly technical bulletins and advanced garment maintenance techniques directly from our lab.</p>
+<form class="flex flex-col sm:flex-row gap-4 max-w-md mx-auto">
+<input class="flex-1 bg-white/10 border-0 rounded-full px-6 py-4 text-white focus:ring-2 focus:ring-secondary text-sm backdrop-blur-sm" placeholder="Medical Email Address" type="email"/>
+<button class="bg-primary hover:bg-primary-container text-white px-8 py-4 rounded-full font-bold transition-all shadow-lg shadow-primary/25 whitespace-nowrap">
+                        Subscribe
+                    </button>
+</form>
+</div>
+</section>
+</main>
+<!-- Footer Shell -->
+<footer class="bg-slate-50 dark:bg-slate-950 w-full border-t border-slate-200/20">
+<div class="grid grid-cols-1 md:grid-cols-2 gap-8 px-12 py-16 w-full max-w-screen-2xl mx-auto">
+<div>
+<div class="font-manrope font-bold text-lg text-slate-900 dark:text-slate-100 mb-4">Digital Apothecary</div>
+<p class="text-slate-500 dark:text-slate-400 text-sm max-w-xs leading-relaxed">
+                    © 2024 Digital Apothecary. Clinical Precision, Human Touch.
+                </p>
+</div>
+<div class="grid grid-cols-2 gap-4">
+<div class="flex flex-col space-y-3">
+<a class="text-slate-500 dark:text-slate-400 hover:text-teal-500 transition-colors duration-300 text-sm" href="#">Privacy Policy</a>
+<a class="text-slate-500 dark:text-slate-400 hover:text-teal-500 transition-colors duration-300 text-sm" href="#">Terms of Service</a>
+</div>
+<div class="flex flex-col space-y-3">
+<a class="text-slate-500 dark:text-slate-400 hover:text-teal-500 transition-colors duration-300 text-sm" href="#">Medical Disclaimer</a>
+<a class="text-slate-500 dark:text-slate-400 hover:text-teal-500 transition-colors duration-300 text-sm font-bold text-teal-600 underline" href="#">Contact Support</a>
+</div>
+</div>
+</div>
+</footer>
+</body></html>

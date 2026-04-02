@@ -1,0 +1,26 @@
+import { NextRequest, NextResponse } from "next/server";
+import { videoService } from "@/lib/services/video.service";
+
+/**
+ * POST /api/videos/[id]/view
+ * Increment the view count for a video.
+ */
+export async function POST(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params;
+  try {
+    const video = await videoService.incrementViewCount(id);
+    if (!video) {
+        return NextResponse.json({ error: "Video not found" }, { status: 404 });
+    }
+    return NextResponse.json({ success: true, viewCount: video.viewCount });
+  } catch (error) {
+    console.error("POST /api/videos/[id]/view error:", error);
+    return NextResponse.json(
+      { error: "Failed to increment view count" },
+      { status: 500 }
+    );
+  }
+}
