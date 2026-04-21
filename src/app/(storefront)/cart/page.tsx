@@ -1,22 +1,16 @@
 "use client";
 
 import { useCartStore } from "@/lib/stores/cart.store";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/atoms/Button";
+import { Heading } from "@/components/atoms/Heading";
+import { EmptyState } from "@/components/atoms/EmptyState";
+import { CartItemRow } from "@/components/molecules/CartItemRow";
+import { CartSummary } from "@/components/organisms/CartSummary";
 import Link from "next/link";
-import {
-  ShoppingBag,
-  Minus,
-  Plus,
-  Trash2,
-  ArrowLeft,
-  ShieldCheck,
-  Truck,
-  RotateCcw,
-} from "lucide-react";
+import { ArrowLeft, Trash2, ShieldCheck, Truck, RotateCcw, ShoppingBag } from "lucide-react";
 
 export default function CartPage() {
-  const { items, updateQuantity, removeItem, clearCart, totalItems, subtotal } =
-    useCartStore();
+  const { items, updateQuantity, removeItem, clearCart, totalItems, subtotal } = useCartStore();
 
   const count = totalItems();
   const total = subtotal();
@@ -25,248 +19,121 @@ export default function CartPage() {
 
   if (items.length === 0) {
     return (
-      <main className="min-h-screen">
-        <div className="container mx-auto px-4 py-20">
-          <div className="max-w-md mx-auto text-center">
-            <div className="w-24 h-24 rounded-full gradient-section flex items-center justify-center mx-auto mb-8">
-              <ShoppingBag className="h-12 w-12 text-[#32b0b0]/40" />
-            </div>
-            <h1 className="text-2xl font-extrabold mb-3">سلة التسوق فارغة</h1>
-            <p className="text-slate-500 mb-8 leading-relaxed">
-              لم تقم بإضافة أي منتجات إلى سلة التسوق بعد.
-              <br />
-              تصفح منتجاتنا واختر ما يناسبك!
-            </p>
-            <Button size="lg" asChild>
-              <Link href="/products">تصفح المنتجات</Link>
-            </Button>
-          </div>
-        </div>
-      </main>
+      <div className="min-h-[70vh] flex items-center justify-center p-4">
+        <EmptyState
+          icon={ShoppingBag}
+          title="سلة التسوق فارغة"
+          description="لم تقم بإضافة أي منتجات إلى سلة التسوق بعد. تصفح منتجاتنا واختر ما يناسبك!"
+          actionLabel="تصفح المنتجات"
+          actionHref="/products"
+        />
+      </div>
     );
   }
 
   return (
-    <main className="min-h-screen bg-slate-50/50">
+    <div className="flex-1 bg-mesh">
       {/* Header */}
-      <div className="gradient-hero text-white py-10">
-        <div className="container mx-auto px-4">
-          <div className="flex items-center gap-3 mb-2">
+      <div className="bg-[var(--surface-container-low)]/80 backdrop-blur-xl border-b border-[var(--outline-variant)]/10 py-10 relative overflow-hidden">
+        <div className="absolute top-[-50%] right-[-10%] w-[400px] h-[400px] bg-[var(--primary)]/10 rounded-full blur-[100px] pointer-events-none" />
+        
+        <div className="container mx-auto px-4 md:px-8 relative z-10 flex items-center justify-between">
+          <div className="flex items-center gap-4">
             <Link
               href="/products"
-              className="text-white/60 hover:text-white transition-colors"
+              className="w-10 h-10 rounded-full flex items-center justify-center bg-[var(--surface-container-high)] text-[var(--on-surface-variant)] hover:bg-[var(--primary)] hover:text-white transition-colors"
             >
               <ArrowLeft className="h-5 w-5 rotate-180 rtl:rotate-0" />
             </Link>
-            <h1 className="text-2xl md:text-3xl font-extrabold">سلة التسوق</h1>
+            <div>
+              <Heading level={2}>سلة التسوق</Heading>
+              <p className="text-[var(--outline)] text-sm">{count} منتج في السلة</p>
+            </div>
           </div>
-          <p className="text-white/60 text-sm">{count} منتج في السلة</p>
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="container mx-auto px-4 md:px-8 py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
           {/* Cart Items */}
-          <div className="lg:col-span-2 space-y-4">
-            {/* Clear all button */}
-            <div className="flex items-center justify-between mb-2">
-              <h2 className="font-bold text-lg">المنتجات ({count})</h2>
+          <div className="lg:col-span-8 space-y-6">
+            <div className="flex items-center justify-between">
+              <Heading level={4}>المنتجات ({count})</Heading>
               <button
                 onClick={clearCart}
-                className="text-sm text-red-400 hover:text-red-500 font-medium transition-colors flex items-center gap-1"
+                className="text-sm font-bold text-[var(--error)] flex items-center gap-1 hover:text-[var(--error)]/80 transition-colors"
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <Trash2 className="h-4 w-4" />
                 مسح الكل
               </button>
             </div>
 
-            {items.map((item) => (
-              <div
-                key={item.sizeId}
-                className="bg-white rounded-2xl border border-slate-100 p-5 flex gap-5 hover:shadow-md hover:shadow-[#32b0b0]/5 transition-all group"
-              >
-                {/* Image */}
-                <div className="w-24 h-24 md:w-28 md:h-28 rounded-xl overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-100 shrink-0 flex items-center justify-center">
-                  {item.productImage ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={item.productImage}
-                      alt={item.productNameAr}
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <span className="text-4xl opacity-20">🏥</span>
-                  )}
-                </div>
-
-                {/* Details */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-4">
-                    <div>
-                      <Link
-                        href={`/products/${item.productSlug}`}
-                        className="font-bold text-slate-800 hover:text-[#1e9090] transition-colors line-clamp-1"
-                      >
-                        {item.productNameAr || item.productName}
-                      </Link>
-                      <div className="flex items-center gap-2 mt-1">
-                        <span className="text-xs px-2.5 py-1 rounded-lg bg-[#32b0b0]/10 text-[#1e9090] font-semibold">
-                          {item.sizeLabel}
-                        </span>
-                        <span className="text-xs text-slate-400">
-                          {item.unitPrice.toLocaleString("ar-EG")} ج.م / قطعة
-                        </span>
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() => removeItem(item.sizeId)}
-                      className="w-9 h-9 rounded-lg flex items-center justify-center text-slate-300 hover:text-red-400 hover:bg-red-50 transition-all"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-
-                  <div className="flex items-center justify-between mt-4">
-                    {/* Quantity */}
-                    <div className="flex items-center gap-1 bg-slate-50 rounded-xl border border-slate-200">
-                      <button
-                        className="w-9 h-9 flex items-center justify-center hover:text-[#32b0b0] transition-colors disabled:opacity-30"
-                        onClick={() =>
-                          updateQuantity(item.sizeId, item.quantity - 1)
-                        }
-                        disabled={item.quantity <= 1}
-                      >
-                        <Minus className="h-3.5 w-3.5" />
-                      </button>
-                      <span className="w-9 text-center font-bold text-sm">
-                        {item.quantity}
-                      </span>
-                      <button
-                        className="w-9 h-9 flex items-center justify-center hover:text-[#32b0b0] transition-colors disabled:opacity-30"
-                        onClick={() =>
-                          updateQuantity(item.sizeId, item.quantity + 1)
-                        }
-                        disabled={item.quantity >= item.stock}
-                      >
-                        <Plus className="h-3.5 w-3.5" />
-                      </button>
-                    </div>
-
-                    {/* Line Total */}
-                    <span className="font-extrabold gradient-text text-lg">
-                      {(item.unitPrice * item.quantity).toLocaleString("ar-EG")}{" "}
-                      ج.م
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ))}
+            <div className="space-y-4">
+              {items.map((item) => (
+                <CartItemRow
+                  key={item.sizeId}
+                  name={item.productNameAr || item.productName}
+                  meta={item.sizeLabel}
+                  price={item.unitPrice}
+                  quantity={item.quantity}
+                  image={item.productImage}
+                  onQuantityChange={(q: number) => updateQuantity(item.sizeId, q)}
+                  onRemove={() => removeItem(item.sizeId)}
+                />
+              ))}
+            </div>
           </div>
 
           {/* Summary Sidebar */}
-          <div className="lg:col-span-1">
-            <div className="sticky top-24 space-y-5">
-              {/* Order Summary Card */}
-              <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm">
-                <h3 className="font-bold text-lg mb-5">ملخص الطلب</h3>
+          <div className="lg:col-span-4 space-y-6">
+            <CartSummary
+              subtotal={total}
+              shipping={shippingCost === 0 ? "free" : shippingCost}
+              total={grandTotal}
+              onCheckout={() => window.location.href = "/checkout"}
+            />
 
-                <div className="space-y-3 mb-5">
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-slate-500">
-                      المجموع الفرعي ({count} منتج)
-                    </span>
-                    <span className="font-semibold">
-                      {total.toLocaleString("ar-EG")} ج.م
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between text-sm">
-                    <span className="text-slate-500">الشحن</span>
-                    <span
-                      className={`font-semibold ${
-                        shippingCost === 0 ? "text-green-500" : ""
-                      }`}
-                    >
-                      {shippingCost === 0
-                        ? "مجاني 🎉"
-                        : `${shippingCost.toLocaleString("ar-EG")} ج.م`}
-                    </span>
-                  </div>
-
-                  <div className="h-px bg-slate-100" />
-
-                  <div className="flex items-center justify-between">
-                    <span className="font-bold">الإجمالي</span>
-                    <span className="text-xl font-extrabold gradient-text">
-                      {grandTotal.toLocaleString("ar-EG")} ج.م
-                    </span>
-                  </div>
-                </div>
-
-                {/* Free Shipping Progress */}
-                {total < 1000 && (
-                  <div className="mb-5 p-3 rounded-xl bg-[#32b0b0]/5 border border-[#32b0b0]/10">
-                    <p className="text-xs text-[#1e9090] font-medium mb-2">
-                      أضف{" "}
-                      <span className="font-bold">
-                        {(1000 - total).toLocaleString("ar-EG")} ج.م
-                      </span>{" "}
-                      للحصول على شحن مجاني 🚚
-                    </p>
-                    <div className="w-full bg-[#32b0b0]/10 rounded-full h-2">
-                      <div
-                        className="gradient-primary h-2 rounded-full transition-all duration-500"
-                        style={{ width: `${Math.min((total / 1000) * 100, 100)}%` }}
-                      />
-                    </div>
-                  </div>
-                )}
-
-                <Button size="lg" className="w-full gap-2" asChild>
-                  <Link href="/checkout">إتمام الطلب</Link>
-                </Button>
-
-                <Button
-                  variant="ghost"
-                  className="w-full mt-2"
-                  asChild
-                >
-                  <Link href="/products">متابعة التسوق</Link>
-                </Button>
-              </div>
-
-              {/* Trust Badges */}
-              <div className="grid grid-cols-3 gap-3">
-                {[
-                  {
-                    icon: ShieldCheck,
-                    label: "دفع آمن",
-                  },
-                  {
-                    icon: Truck,
-                    label: "شحن سريع",
-                  },
-                  {
-                    icon: RotateCcw,
-                    label: "إرجاع مجاني",
-                  },
-                ].map((badge) => (
+            {/* Free Shipping Progress */}
+            {total < 1000 && (
+              <div className="glass-card rounded-2xl p-6 shadow-sm border border-[var(--outline-variant)]/10 text-center">
+                <p className="text-sm font-medium text-[var(--on-surface-variant)] mb-3 flex items-center justify-center gap-2">
+                  <span>أضف</span>
+                  <span className="font-bold text-[var(--primary)] text-lg">
+                    {(1000 - total).toLocaleString("ar-EG")} ج.م
+                  </span>
+                  <span>للحصول على شحن مجاني 🚚</span>
+                </p>
+                <div className="w-full bg-[var(--surface-container-highest)] rounded-full h-1.5 overflow-hidden">
                   <div
-                    key={badge.label}
-                    className="flex flex-col items-center gap-2 p-3 rounded-xl bg-white border border-slate-100 text-center"
-                  >
-                    <badge.icon className="h-5 w-5 text-[#32b0b0]" />
-                    <span className="text-xs font-medium text-slate-500">
-                      {badge.label}
-                    </span>
-                  </div>
-                ))}
+                    className="gradient-primary h-full rounded-full transition-all duration-1000 ease-out"
+                    style={{ width: `${Math.min((total / 1000) * 100, 100)}%` }}
+                  />
+                </div>
               </div>
+            )}
+
+            <Button variant="outline" size="xl" className="w-full" asChild>
+              <Link href="/products">متابعة التسوق</Link>
+            </Button>
+
+            {/* Trust Badges */}
+            <div className="grid grid-cols-3 gap-4 pt-4">
+              {[
+                { icon: ShieldCheck, label: "دفع آمن" },
+                { icon: Truck, label: "شحن سريع" },
+                { icon: RotateCcw, label: "إرجاع مجاني" },
+              ].map((badge) => (
+                <div key={badge.label} className="flex flex-col items-center gap-2 text-center opacity-70">
+                  <badge.icon className="h-5 w-5 text-[var(--outline)]" />
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-[var(--outline)]">
+                    {badge.label}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

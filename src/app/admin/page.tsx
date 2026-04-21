@@ -8,16 +8,14 @@ import {
   Users,
   Package,
   Clock,
-  Loader2,
-  TrendingUp,
   Star,
-  ArrowUpRight,
   Eye,
-  CheckCircle,
-  Truck,
-  XCircle,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/atoms/Button";
+import { Heading } from "@/components/atoms/Heading";
+import { StatCard } from "@/components/molecules/StatCard";
+import { DataTable, StatusCell, AvatarCell } from "@/components/organisms/DataTable";
+import { EmptyState } from "@/components/atoms/EmptyState";
 
 interface Stats {
   totalRevenue: number;
@@ -42,15 +40,6 @@ interface RecentOrder {
   customerEmail: string;
 }
 
-const statusConfig: Record<string, { label: string; color: string; icon: React.ElementType }> = {
-  pending: { label: "Pending", color: "bg-amber-50 text-amber-600", icon: Clock },
-  confirmed: { label: "Confirmed", color: "bg-blue-50 text-blue-600", icon: CheckCircle },
-  processing: { label: "Processing", color: "bg-purple-50 text-purple-600", icon: Package },
-  shipped: { label: "Shipped", color: "bg-cyan-50 text-cyan-600", icon: Truck },
-  delivered: { label: "Delivered", color: "bg-green-50 text-green-600", icon: CheckCircle },
-  cancelled: { label: "Cancelled", color: "bg-red-50 text-red-600", icon: XCircle },
-};
-
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState<Stats | null>(null);
   const [recentOrders, setRecentOrders] = useState<RecentOrder[]>([]);
@@ -69,8 +58,8 @@ export default function AdminDashboardPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-32">
-        <Loader2 className="h-8 w-8 animate-spin text-[#32b0b0]" />
+      <div className="flex-1 flex items-center justify-center py-32">
+        <div className="w-12 h-12 border-4 border-[var(--primary)] border-t-transparent rounded-full animate-spin"></div>
       </div>
     );
   }
@@ -80,212 +69,120 @@ export default function AdminDashboardPage() {
       label: "Total Revenue",
       value: `${(stats?.totalRevenue || 0).toLocaleString("en-US")} EGP`,
       icon: DollarSign,
-      gradient: "from-emerald-500 to-teal-500",
-      sub: `${(stats?.recentRevenue || 0).toLocaleString("en-US")} EGP last 30d`,
+      trend: "+12.5%",
     },
     {
       label: "Total Orders",
-      value: stats?.totalOrders || 0,
+      value: (stats?.totalOrders || 0).toLocaleString("en-US"),
       icon: ShoppingCart,
-      gradient: "from-blue-500 to-indigo-500",
-      sub: `${stats?.recentOrders || 0} last 30 days`,
+      trend: "+5.2%",
     },
     {
       label: "Pending Orders",
-      value: stats?.pendingOrders || 0,
+      value: (stats?.pendingOrders || 0).toLocaleString("en-US"),
       icon: Clock,
-      gradient: "from-amber-500 to-orange-500",
-      sub: "Awaiting action",
-      link: "/admin/orders?status=pending",
+      href: "/admin/orders?status=pending",
     },
     {
       label: "Customers",
-      value: stats?.totalCustomers || 0,
+      value: (stats?.totalCustomers || 0).toLocaleString("en-US"),
       icon: Users,
-      gradient: "from-violet-500 to-purple-500",
-      sub: "Registered users",
-      link: "/admin/customers",
+      href: "/admin/customers",
     },
     {
       label: "Active Products",
-      value: stats?.activeProducts || 0,
+      value: (stats?.activeProducts || 0).toLocaleString("en-US"),
       icon: Package,
-      gradient: "from-cyan-500 to-blue-500",
-      sub: `${stats?.activeCategories || 0} categories`,
     },
     {
       label: "Pending Reviews",
-      value: stats?.pendingReviews || 0,
+      value: (stats?.pendingReviews || 0).toLocaleString("en-US"),
       icon: Star,
-      gradient: "from-pink-500 to-rose-500",
-      sub: "Awaiting moderation",
-      link: "/admin/reviews",
+      href: "/admin/reviews",
     },
   ];
 
+  // Map to DataTable format
+  const columns = [
+    { key: "order", header: "Order ID" },
+    { key: "customer", header: "Customer" },
+    { key: "status", header: "Status" },
+    { key: "payment", header: "Payment" },
+    { key: "total", header: "Total", align: "right" as const },
+    { key: "date", header: "Date" },
+    { key: "actions", header: "" },
+  ];
+
+  const rows = recentOrders.map((order) => ({
+    id: order.id,
+    cells: {
+      order: <span className="font-mono text-sm font-bold text-[var(--on-surface)]">{order.orderNumber}</span>,
+      customer: <AvatarCell name={order.customerName} subtitle={order.customerEmail} />,
+      status: <StatusCell status={order.status.toUpperCase()} />,
+      payment: (
+        <span className={`text-xs font-bold ${order.paymentStatus === 'paid' ? 'text-[#32b0b0]' : order.paymentStatus === 'failed' ? 'text-[var(--error)]' : 'text-amber-500'}`}>
+          {order.paymentStatus === "paid" ? "Paid" : order.paymentStatus === "failed" ? "Failed" : "Pending"}
+        </span>
+      ),
+      total: `${parseFloat(order.total).toLocaleString("en-US")} EGP`,
+      date: <span className="text-xs font-medium text-[var(--outline)]">{new Date(order.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>,
+      actions: (
+        <Button variant="ghost" size="icon" asChild>
+           <Link href={`/admin/orders/${order.id}`}>
+             <Eye className="h-4 w-4" />
+           </Link>
+        </Button>
+      ),
+    },
+  }));
+
   return (
-    <div className="space-y-8">
-      {/* Header */}
+    <div className="space-y-10">
       <div>
-        <h1 className="text-2xl font-bold text-slate-800">Dashboard</h1>
-        <p className="text-sm text-slate-500 mt-1">
-          Overview of your store performance
+        <Heading level={2} className="mb-2">Overview</Heading>
+        <p className="text-[var(--outline)] text-sm uppercase tracking-widest font-bold">
+          Store Performance Metrics
         </p>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {kpiCards.map((kpi, i) => {
-          const Icon = kpi.icon;
-          return (
-            <div
+          const card = (
+            <StatCard
               key={i}
-              className="bg-white rounded-2xl border border-slate-100 p-6 shadow-sm hover:shadow-md transition-shadow group"
-            >
-              <div className="flex items-start justify-between mb-4">
-                <div
-                  className={`w-11 h-11 rounded-xl bg-gradient-to-br ${kpi.gradient} flex items-center justify-center shadow-lg`}
-                >
-                  <Icon className="h-5 w-5 text-white" />
-                </div>
-                {kpi.link && (
-                  <Link
-                    href={kpi.link}
-                    className="text-slate-400 hover:text-[#32b0b0] transition-colors"
-                  >
-                    <ArrowUpRight className="h-4 w-4" />
-                  </Link>
-                )}
-              </div>
-              <p className="text-2xl font-bold text-slate-800">{kpi.value}</p>
-              <p className="text-sm font-medium text-slate-500 mt-1">
-                {kpi.label}
-              </p>
-              <p className="text-xs text-slate-400 mt-1">{kpi.sub}</p>
-            </div>
+              label={kpi.label}
+              value={kpi.value}
+              icon={kpi.icon}
+              trend={kpi.trend}
+            />
           );
+          if (kpi.href) {
+            return (
+              <Link href={kpi.href} key={i} className="block transition-transform hover:-translate-y-1">
+                {card}
+              </Link>
+            );
+          }
+          return card;
         })}
       </div>
 
-      {/* Recent Orders */}
-      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm">
-        <div className="p-6 flex items-center justify-between border-b border-slate-50">
-          <div className="flex items-center gap-3">
-            <div className="w-2 h-6 rounded-full bg-gradient-to-b from-[#32b0b0] to-[#2a9090]" />
-            <h2 className="text-lg font-bold text-slate-800">Recent Orders</h2>
-          </div>
-          <Button variant="ghost" size="sm" asChild>
-            <Link href="/admin/orders" className="text-[#32b0b0]">
-              View All →
-            </Link>
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <Heading level={4}>Recent Orders</Heading>
+          <Button variant="outline" asChild>
+            <Link href="/admin/orders">View All</Link>
           </Button>
         </div>
 
         {recentOrders.length === 0 ? (
-          <div className="p-12 text-center text-slate-400">
-            <ShoppingCart className="h-10 w-10 mx-auto mb-3 opacity-30" />
-            <p>No orders yet</p>
-          </div>
+          <EmptyState
+            icon={Package}
+            title="No recent orders"
+            description="Your recent orders will appear here once customers start purchasing."
+          />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                  <th className="text-left px-6 py-3">Order</th>
-                  <th className="text-left px-6 py-3">Customer</th>
-                  <th className="text-left px-6 py-3">Status</th>
-                  <th className="text-left px-6 py-3">Payment</th>
-                  <th className="text-right px-6 py-3">Total</th>
-                  <th className="text-left px-6 py-3">Date</th>
-                  <th className="px-6 py-3"></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-50">
-                {recentOrders.map((order) => {
-                  const config = statusConfig[order.status] || statusConfig.pending;
-                  const StatusIcon = config.icon;
-
-                  return (
-                    <tr
-                      key={order.id}
-                      className="hover:bg-slate-50/50 transition-colors"
-                    >
-                      <td className="px-6 py-4">
-                        <span className="font-mono text-sm font-semibold text-slate-700">
-                          {order.orderNumber}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div>
-                          <p className="text-sm font-medium text-slate-700">
-                            {order.customerName}
-                          </p>
-                          <p className="text-xs text-slate-400">
-                            {order.customerEmail}
-                          </p>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span
-                          className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ${config.color}`}
-                        >
-                          <StatusIcon className="h-3 w-3" />
-                          {config.label}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span
-                          className={`text-xs font-semibold ${
-                            order.paymentStatus === "paid"
-                              ? "text-green-600"
-                              : order.paymentStatus === "failed"
-                              ? "text-red-600"
-                              : "text-amber-600"
-                          }`}
-                        >
-                          {order.paymentStatus === "paid"
-                            ? "✅ Paid"
-                            : order.paymentStatus === "failed"
-                            ? "❌ Failed"
-                            : "⏳ Pending"}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-right">
-                        <span className="font-semibold text-sm">
-                          {parseFloat(order.total).toLocaleString("en-US")} EGP
-                        </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="text-xs text-slate-400">
-                          {new Date(order.createdAt).toLocaleDateString(
-                            "en-US",
-                            {
-                              month: "short",
-                              day: "numeric",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            }
-                          )}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8"
-                          asChild
-                        >
-                          <Link href={`/admin/orders`}>
-                            <Eye className="h-4 w-4 text-slate-400" />
-                          </Link>
-                        </Button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <DataTable columns={columns} rows={rows} />
         )}
       </div>
     </div>

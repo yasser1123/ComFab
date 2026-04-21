@@ -1,80 +1,113 @@
-# Design System Document: The Clinical Ethereal Narrative
+# Clinical Ethereal Design System
 
-## 1. Overview & Creative North Star
-**Creative North Star: "The Digital Apothecary"**
 
-This design system moves away from the sterile, rigid grids of traditional medical e-commerce. Instead, it adopts a "Digital Apothecary" aesthetic—a high-tech, editorial approach that blends clinical precision with human accessibility. We achieve this through **Layered Luminosity**: using glassmorphism, depth-based hierarchy, and intentional asymmetry to create a space that feels advanced yet calming.
 
-The goal is to move beyond the "template" look. We break the layout with overlapping elements, oversized display typography, and a "floating" interface that suggests the lightness of the garments themselves.
+### 1. Overview & Creative North Star
 
----
+**Creative North Star: The Laboratory Editorial.**
 
-### 2. Colors & Surface Architecture
-The palette transitions from a deep, authoritative Primary Purple (`#6c3fc2`) to a sterile, breathable Secondary Teal (`#006a6a`).
+Clinical Ethereal is a design system that marries the sterile precision of medical science with the high-contrast, airy aesthetic of premium fashion editorial. It is defined by "Clinical Precision, Human Performance." We break the "template" look by using exaggerated typographic scales (20rem decorative icons), intentional white space, and a mix of hyper-functional layouts (Bento grids) and organic, floating elements.
 
-* **The "No-Line" Rule:** 1px solid borders are strictly prohibited for sectioning. Boundaries must be defined through background color shifts. For instance, a `surface-container-low` section should sit directly on a `surface` background to create a soft, natural edge.
-* **Surface Hierarchy & Nesting:** Treat the UI as physical layers of frosted glass.
-* **Level 0 (Base):** `surface` (#f8f9fc)
-* **Level 1 (Sections):** `surface-container-low` (#f2f3f6)
-* **Level 2 (Cards):** `surface-container-lowest` (#ffffff)
-* **The "Glass & Gradient" Rule:** Floating elements (Modals, Navigation Bars) must utilize backdrop-blur (12px–20px) with a semi-transparent `surface-container-lowest` fill at 70% opacity.
-* **Signature Textures:** Main CTAs and Hero sections should utilize a subtle linear gradient (135°) from `primary` (#6c3fc2) to `primary-container` (#865add) to provide a "pulsing" high-tech soul.
 
----
 
-### 3. Typography: Editorial Precision
-We utilize a dual-typeface system to balance clinical authority with modern tech.
+The system relies on "The Ethereal Drift"—subtle, slow-moving background gradients and blurs that prevent the interface from feeling cold or static, despite its clean, clinical white base.
 
-* **Display & Headlines (Manrope):** Chosen for its geometric purity and modern "tech" feel. Use `display-lg` (3.5rem) for hero statements to create a high-end editorial impact.
-* **Body & UI (Inter):** Chosen for its exceptional legibility in medical contexts.
-* **The Hierarchy Strategy:**
-* **Clinical Authority:** Headlines use `headline-lg` with tight letter-spacing (-0.02em).
-* **Product Clarity:** Titles use `title-md` in semi-bold to highlight product names.
-* **Technical Data:** Labels (`label-md`) should be used for material specs or medical certifications, often in all-caps with increased letter-spacing (0.05em) for a "lab-certified" look.
 
----
+
+### 2. Colors
+
+Our palette utilizes a high-fidelity Lavender (`Primary`) and Deep Teal (`Secondary`) set against a pristine, clinical white backdrop.
+
+
+
+* **Primary (#9469ec):** Used for brand-critical actions and editorial emphasis (e.g., italicized headlines).
+
+* **Secondary (#32b0b0):** Used for success states, secondary highlights, and technical certifications.
+
+* **The "No-Line" Rule:** Sectioning is strictly prohibited from using 1px solid borders. Boundaries must be defined by shifts between `surface_container_low` (#f8f9fc) and `surface` (#ffffff).
+
+* **Surface Hierarchy & Nesting:** Use `surface_container_low` for large section backgrounds and `surface_container_lowest` (pure white) for cards to create a subtle "lift" without shadows.
+
+* **The "Glass & Gradient" Rule:** Use `rgba(255, 255, 255, 0.4)` with a `12px` backdrop blur for floating info-cards and secondary buttons.
+
+* **Signature Textures:** Apply a 5% opacity primary or secondary glow to large, rounded background circles to create depth.
+
+
+
+### 3. Typography
+
+The system uses a pairing of **Manrope** (Headlines) and **Inter** (Body/Labels) to balance technological character with universal readability.
+
+
+
+**Extracted Scale & Rhythm:**
+
+* **Display (Decorative):** 20rem (Used for watermarked background icons).
+
+* **Hero Headline:** 3rem to 4.5rem (approx. 72px-112px). Use `font-extrabold` and `tracking-tighter`.
+
+* **Editorial Headline:** 2.25rem (36px).
+
+* **Section Header:** 1.875rem (30px).
+
+* **Body Content:** 1.125rem (18px) for readability.
+
+* **Utility/Labels:** 0.875rem (14px) and 0.75rem (12px).
+
+* **Micro-data:** 10px (Used for cart badges).
+
+
+
+*Typography Instruction:* Headlines should frequently mix weights—use `font-light` and `italic` for specific words to create an editorial "signature" effect.
+
+
 
 ### 4. Elevation & Depth
-In this system, depth is a functional tool, not a decoration.
 
-* **The Layering Principle:** Avoid shadows where color shifts can work. A `surface-container-highest` element placed on a `surface-dim` background creates sufficient contrast without visual clutter.
-* **Ambient Shadows:** If an element must "float" (e.g., a cart drawer), use a shadow with a 40px blur, 0px spread, and 6% opacity using the `on-surface` color. It should feel like a soft glow, not a dark drop.
-* **The "Ghost Border" Fallback:** For interactive states or accessibility, use a "Ghost Border." Apply `outline-variant` at 15% opacity. Never use 100% opaque lines.
-* **Glassmorphism Depth:** To signify "active" states, increase the backdrop-blur value rather than darkening the color. This maintains the "clinical light" of the interface.
+Hierarchy is achieved through **Tonal Layering** and specific shadow casting rather than structural lines.
 
----
+
+
+* **The Layering Principle:** Stack `surface_container` tiers to create depth. A `surface_container_low` section may contain `surface_container_lowest` cards.
+
+* **Ambient Shadows:**
+
+* `shadow-sm`: Used for standard interactive cards.
+
+* `shadow-xl`: 0 20px 25px -5px rgba(148, 105, 236, 0.2) (Primary tinted shadow for main CTAs).
+
+* `shadow-2xl`: Used for large image containers to create significant separation from the background.
+
+* **Glassmorphism:** Navigation bars and floating "lab-test" cards must use `backdrop-filter: blur(12px)` and a white semi-transparent background to maintain the "Ethereal" feel.
+
+
 
 ### 5. Components
 
-#### Buttons
-* **Primary:** Gradient fill (`primary` to `primary-container`), `round-full` (9999px), white text.
-* **Secondary:** Glassmorphism style. `surface-container-lowest` at 40% opacity, 12px blur, and a 15% `outline-variant` ghost border.
-* **Tertiary:** Text-only in `primary`, using `1.5` (0.5rem) padding-x for a clean look.
+* **Buttons:**
 
-#### Cards & Product Grids
-* **Rule:** Forbid divider lines.
-* **Structure:** Use `spacing-6` (2rem) between cards. Content within cards is separated by a shift from `surface-container-lowest` (top/image area) to `surface-container-low` (bottom/info area).
-* **Corners:** Use `xl` (1.5rem) for product cards to emphasize softness and accessibility.
+* *Primary:* Pill-shaped, Primary background, white text, with a large tinted shadow.
 
-#### Input Fields
-* **Style:** Minimalist. No bottom line. Use `surface-container-high` as a subtle background fill with `md` (0.75rem) roundedness.
-* **Focus State:** A 2px "Ghost Border" using `secondary` at 40% opacity.
+* *Science/Secondary:* Pill-shaped, Glass-card effect with a 1px border at 20% opacity.
 
-#### Contextual Components (Medical Specifics)
-* **Spec-Chips:** Small, semi-transparent `secondary-container` tags used for product attributes (e.g., "Latex-Free," "Grade 2 Compression").
-* **The "Anatomy" Overlay:** Glassmorphism pop-overs used on product images to explain medical benefits at specific body points.
+* **The Bento Card:** Large-radius containers (2.5rem / 40px) with either `surface_container_low` backgrounds or high-quality imagery.
 
----
+* **Badges:** Tiny, uppercase, tracked-out text (0.75rem) inside a pill container with 10% opacity fills.
+
+* **Inputs:** Borderless, hosted within `surface-container-high` pill-shaped wrappers.
+
+
 
 ### 6. Do's and Don'ts
 
-**Do:**
-* **Do** use asymmetrical white space (e.g., `spacing-24` on one side of a hero image) to create a premium editorial feel.
-* **Do** overlap text onto images using high-contrast `display-sm` typography and glassmorphic backing.
-* **Do** maintain a "high-tech" feel by using `secondary` (Teal) for all success states and clinical callouts.
+* **Do:** Use extreme roundedness (pill-shapes) for all interactive elements.
 
-**Don't:**
-* **Don't** use 1px solid black or grey dividers. It kills the "ethereal" medical aesthetic.
-* **Don't** use standard "Material Design" shadows. They are too heavy for this clinical look.
-* **Don't** crowd the interface. If in doubt, increase the spacing by one tier on the scale (e.g., move from `8` to `10`).
-* **Don't** use pure black (#000000). Always use `on-surface` (#191c1e) to keep the contrast sophisticated.
+* **Do:** Use high-contrast font weights within the same sentence.
+
+* **Do:** Use "gentle-drift" animations for background blobs to add life to clinical layouts.
+
+* **Don't:** Use standard grey borders for any reason.
+
+* **Don't:** Use sharp corners (roundedness < 12px) unless it's a technical chart.
+
+* **Don't:** Crowd the layout; if a section feels full, increase the spacing to `3` (Spacious).

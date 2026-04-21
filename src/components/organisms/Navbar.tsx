@@ -1,0 +1,234 @@
+"use client";
+
+import Link from "next/link";
+import { useTranslations } from "next-intl";
+import {
+  ShoppingCart,
+  Search,
+  User,
+  Menu,
+  X,
+  Heart,
+  LogOut,
+  Package,
+  MapPin,
+  ChevronDown,
+} from "lucide-react";
+import { Button } from "@/components/atoms/Button";
+import { Input } from "@/components/atoms/Input";
+import { useState, useRef, useEffect } from "react";
+import { useCartStore } from "@/lib/stores/cart.store";
+import { useSession, signOut } from "next-auth/react";
+
+/**
+ * Navbar — Organism
+ *
+ * Glassmorphism top navigation bar.
+ * Migrated from storefront/Header.tsx with Clinical Ethereal tokens.
+ */
+export function Navbar() {
+  const t = useTranslations();
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const { totalItems, openDrawer } = useCartStore();
+  const { data: session } = useSession();
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const count = totalItems();
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const navLinks = [
+    { href: "/", label: t("common.home") },
+    { href: "/products", label: t("common.products") },
+    { href: "/categories", label: t("common.categories") },
+    { href: "/success-stories", label: t("successStories.title") },
+  ];
+
+  return (
+    <header className="sticky top-0 z-50 w-full bg-white/70 backdrop-blur-xl shadow-[0_40px_60px_-15px_rgba(0,0,0,0.06)]">
+      <div className="container mx-auto flex h-16 items-center justify-around px-4 md:px-8">
+        {/* Mobile Menu Toggle + Logo */}
+        <div className="flex items-center gap-3 md:hidden">
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Menu"
+            onClick={() => setMobileOpen(!mobileOpen)}
+          >
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </Button>
+          <Link href="/" className="text-xl font-black tracking-tighter text-[var(--primary)]">
+            <img src="../public/Logo.png" alt="Logo" />
+          </Link>
+        </div>
+
+        {/* Desktop Logo & Nav */}
+        <div className="hidden md:flex items-center gap-50">
+          <Link href="/" className="text-2xl font-black tracking-tighter text-[var(--primary)]">
+            <img src="/Logo.png" alt="Logo" width={80} height={80} />
+          </Link>
+          <nav className="flex items-center gap-1 text-sm font-medium">
+            {navLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="px-3 py-2 rounded-lg transition-colors hover:text-[var(--secondary)] text-[var(--on-surface-variant)]"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+        </div>
+
+        {/* Actions */}
+        <div className="flex items-center gap-2">
+          {/* Search (desktop) */}
+          <div className="hidden lg:block">
+            <Input
+              pill
+              icon={<Search className="h-4 w-4" />}
+              placeholder={t("common.search") + "..."}
+              className="w-40"
+            />
+          </div>
+
+          <Button variant="ghost" size="icon" aria-label={t("common.search")} className="lg:hidden">
+            <Search className="h-5 w-5 text-[var(--on-surface-variant)]" />
+          </Button>
+
+          {/* Wishlist */}
+          {session?.user && (
+            <Button variant="ghost" size="icon" asChild aria-label="المفضلة">
+              <Link href="/account/wishlist">
+                <Heart className="h-5 w-5 text-[var(--on-surface-variant)]" />
+              </Link>
+            </Button>
+          )}
+
+          {/* User / Account */}
+          {session?.user ? (
+            <div className="relative" ref={dropdownRef}>
+              <button
+                onClick={() => setDropdownOpen(!dropdownOpen)}
+                className="flex items-center gap-1.5 px-2 py-1.5 rounded-full hover:bg-[var(--primary-fixed)]/40 transition-colors"
+              >
+                <div className="w-8 h-8 rounded-full overflow-hidden ring-2 ring-[var(--outline-variant)]/40">
+                  {session.user.image ? (
+                    <img src={session.user.image} className="w-full h-full object-cover rounded-full" alt="user" />
+                  ) : (
+                    <div className="w-full h-full gradient-primary flex items-center justify-center text-white text-xs font-bold">
+                      {session.user.name?.[0]?.toUpperCase() || "U"}
+                    </div>
+                  )}
+                </div>
+                <ChevronDown className={`h-3.5 w-3.5 text-[var(--outline)] transition-transform hidden sm:block ${dropdownOpen ? "rotate-180" : ""}`} />
+              </button>
+
+              {dropdownOpen && (
+                <div className="absolute end-0 top-full mt-2 w-56 bg-white/90 backdrop-blur-xl rounded-2xl shadow-ambient py-2 z-50">
+                  <div className="px-4 py-3">
+                    <p className="font-bold text-sm text-[var(--on-surface)] truncate">{session.user.name}</p>
+                    <p className="text-xs text-[var(--outline)] truncate">{session.user.email}</p>
+                  </div>
+                  <div className="py-1">
+                    {[
+                      { href: "/account", icon: User, label: "الملف الشخصي" },
+                      { href: "/account/orders", icon: Package, label: "طلباتي" },
+                      { href: "/account/addresses", icon: MapPin, label: "عناوين الشحن" },
+                      { href: "/account/wishlist", icon: Heart, label: "المفضلة" },
+                    ].map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setDropdownOpen(false)}
+                        className="flex items-center gap-3 px-4 py-2.5 text-sm text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)] hover:text-[var(--primary)] transition-colors"
+                      >
+                        <item.icon className="h-4 w-4" />
+                        {item.label}
+                      </Link>
+                    ))}
+                  </div>
+                  <div className="py-1">
+                    <button
+                      onClick={() => { setDropdownOpen(false); signOut({ callbackUrl: "/" }); }}
+                      className="flex items-center gap-3 px-4 py-2.5 text-sm text-[var(--error)] hover:bg-[var(--error-container)]/30 transition-colors w-full"
+                    >
+                      <LogOut className="h-4 w-4" />
+                      تسجيل الخروج
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          ) : (
+            <Button variant="ghost" size="icon" asChild aria-label={t("common.account")} className="text-[var(--on-surface-variant)] hover:text-[var(--primary)]">
+              <Link href="/auth/login"><User className="h-5 w-5" /></Link>
+            </Button>
+          )}
+
+          {/* Cart */}
+          <Button
+            variant="ghost"
+            size="icon"
+            className="relative text-[var(--on-surface-variant)] hover:text-[var(--primary)]"
+            aria-label={t("common.cart")}
+            onClick={openDrawer}
+          >
+            <ShoppingCart className="h-5 w-5" />
+            {count > 0 && (
+              <span className="absolute top-1.5 end-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[var(--secondary)] text-[10px] font-bold text-white ring-2 ring-white">
+                {count > 9 ? "9+" : count}
+              </span>
+            )}
+          </Button>
+        </div>
+      </div>
+
+      {/* Mobile Nav */}
+      {mobileOpen && (
+        <div className="md:hidden bg-white/95 backdrop-blur-xl px-4 py-3 space-y-1">
+          {navLinks.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              onClick={() => setMobileOpen(false)}
+              className="flex items-center px-3 py-2.5 rounded-xl text-sm font-medium text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)] hover:text-[var(--primary)] transition-colors"
+            >
+              {link.label}
+            </Link>
+          ))}
+          {session?.user ? (
+            <>
+              <div className="h-px bg-[var(--surface-container-low)] my-2" />
+              <Link href="/account" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)]">
+                <User className="h-4 w-4" /> حسابي
+              </Link>
+              <button
+                onClick={() => { setMobileOpen(false); signOut({ callbackUrl: "/" }); }}
+                className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-[var(--error)] hover:bg-[var(--error-container)]/30 w-full"
+              >
+                <LogOut className="h-4 w-4" /> تسجيل الخروج
+              </button>
+            </>
+          ) : (
+            <>
+              <div className="h-px bg-[var(--surface-container-low)] my-2" />
+              <Link href="/auth/login" onClick={() => setMobileOpen(false)} className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-[var(--primary)] hover:bg-[var(--primary-fixed)]/30">
+                <User className="h-4 w-4" /> تسجيل الدخول
+              </Link>
+            </>
+          )}
+        </div>
+      )}
+    </header>
+  );
+}
