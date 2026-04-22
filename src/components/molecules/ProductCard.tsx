@@ -1,8 +1,8 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Badge } from "@/components/atoms/Badge";
+import { AddToWishlist } from "@/components/storefront/AddToWishlist";
 
 /**
  * ProductCard — Molecule
@@ -27,6 +27,7 @@ export interface ProductCardProps {
 }
 
 export function ProductCard({
+  id,
   name,
   nameAr,
   slug,
@@ -81,9 +82,9 @@ export function ProductCard({
         )}
 
         {/* Wishlist */}
-        <button className="absolute top-3 end-3 w-8 h-8 rounded-full bg-white/80 backdrop-blur flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity hover:bg-white shadow-sm">
-          <Heart className="h-4 w-4 text-[var(--outline)] hover:text-red-400 transition-colors" />
-        </button>
+        <div className="absolute top-3 end-3 opacity-0 group-hover:opacity-100 transition-opacity">
+          <AddToWishlist productId={id} variant="icon" />
+        </div>
       </div>
 
       {/* Info */}

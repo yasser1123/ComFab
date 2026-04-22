@@ -3,5 +3,14 @@
 import { SessionProvider } from "next-auth/react";
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  return <SessionProvider>{children}</SessionProvider>;
+  return (
+    <SessionProvider
+      // Don't refetch session on every tab switch (reduces network noise)
+      refetchOnWindowFocus={false}
+      // Instead, check session validity every 5 minutes
+      refetchInterval={5 * 60}
+    >
+      {children}
+    </SessionProvider>
+  );
 }

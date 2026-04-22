@@ -3,8 +3,9 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { productService } from "@/lib/services/product.service";
-import { ChevronRight, Heart, AlertCircle } from "lucide-react";
+import { ChevronRight, AlertCircle } from "lucide-react";
 import { AddToCartButton } from "@/components/storefront/AddToCartButton";
+import { AddToWishlist } from "@/components/storefront/AddToWishlist";
 import {
   ProductJsonLd,
   BreadcrumbJsonLd,
@@ -157,9 +158,7 @@ export default async function ProductDetailPage({
               <h1 className="text-2xl md:text-3xl font-extrabold text-slate-900 leading-tight">
                 {product.nameAr || product.name}
               </h1>
-              <button className="shrink-0 w-10 h-10 rounded-xl border border-slate-200 flex items-center justify-center hover:border-red-300 hover:text-red-400 transition-colors">
-                <Heart className="h-5 w-5" />
-              </button>
+              <AddToWishlist productId={product.id} variant="button" />
             </div>
 
             <div className="flex items-baseline gap-2 mb-6">
