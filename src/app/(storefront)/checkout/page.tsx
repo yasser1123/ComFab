@@ -4,7 +4,9 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useCartStore } from "@/lib/stores/cart.store";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/atoms/Button";
+import { Heading } from "@/components/atoms/Heading";
+import { Icon } from "@/components/atoms/Icon";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -14,10 +16,8 @@ import {
   CreditCard,
   Check,
   Loader2,
-  ShoppingBag,
   ShieldCheck,
   Truck,
-  Phone,
   Home,
 } from "lucide-react";
 
@@ -108,13 +108,13 @@ export default function CheckoutPage() {
   // Empty cart guard
   if (items.length === 0) {
     return (
-      <main className="min-h-screen">
+      <main className="min-h-screen bg-mesh">
         <div className="container mx-auto px-4 py-20 text-center">
           <div className="w-24 h-24 rounded-full gradient-section flex items-center justify-center mx-auto mb-8">
-            <ShoppingBag className="h-12 w-12 text-[#32b0b0]/40" />
+             <Icon name="shopping_bag" className="text-[var(--primary)] text-5xl" />
           </div>
-          <h1 className="text-2xl font-extrabold mb-3">السلة فارغة</h1>
-          <p className="text-slate-500 mb-8">
+          <Heading level={2} className="mb-3">السلة فارغة</Heading>
+          <p className="text-[var(--on-surface-variant)] mb-8">
             لا يمكنك إتمام الطلب بدون منتجات في السلة
           </p>
           <Button size="lg" asChild>
@@ -192,19 +192,19 @@ export default function CheckoutPage() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-50/50">
+    <main className="min-h-screen bg-mesh">
       {/* Header */}
-      <div className="gradient-hero text-white py-8">
-        <div className="container mx-auto px-4">
-          <div className="flex items-center gap-3 mb-4">
-            <Link href="/cart" className="text-white/60 hover:text-white transition-colors">
+      <div className="bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)]/10 py-10">
+        <div className="container mx-auto px-4 md:px-8">
+          <div className="flex items-center gap-4 mb-8">
+            <Link href="/cart" className="w-10 h-10 rounded-full flex items-center justify-center bg-white text-[var(--on-surface-variant)] hover:bg-[var(--primary)] hover:text-white transition-colors border border-[var(--outline-variant)]/10">
               <ArrowLeft className="h-5 w-5 rotate-180 rtl:rotate-0" />
             </Link>
-            <h1 className="text-2xl font-extrabold">إتمام الطلب</h1>
+            <Heading level={2}>إتمام الطلب</Heading>
           </div>
 
           {/* Steps Indicator */}
-          <div className="flex items-center gap-2 max-w-lg">
+          <div className="flex items-center gap-2 w-full">
             {STEPS.map((step, i) => {
               const isActive = currentStep === step.id;
               const isCompleted = i < currentStepIndex;
@@ -214,21 +214,21 @@ export default function CheckoutPage() {
                 <div key={step.id} className="flex items-center gap-2 flex-1">
                   <button
                     onClick={() => i <= currentStepIndex && setCurrentStep(step.id)}
-                    className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+                    className={`flex items-center gap-3 px-4 py-2.5 rounded-full text-sm font-bold transition-all ${
                       isActive
-                        ? "bg-white/20 text-white"
+                        ? "bg-[var(--primary)] text-white shadow-md"
                         : isCompleted
-                        ? "text-white/80 hover:bg-white/10 cursor-pointer"
-                        : "text-white/30 cursor-default"
+                        ? "bg-white text-[var(--on-surface)] border border-[var(--outline-variant)]/20 hover:bg-[var(--surface-container-low)] cursor-pointer"
+                        : "bg-white/50 text-[var(--outline)] border border-[var(--outline-variant)]/10 cursor-default"
                     }`}
                   >
                     <div
-                      className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] ${
+                      className={`w-6 h-6 rounded-full flex items-center justify-center shrink-0 ${
                         isCompleted
-                          ? "bg-green-400 text-white"
+                          ? "bg-[var(--secondary)] text-white"
                           : isActive
-                          ? "bg-white text-[#1e9090]"
-                          : "bg-white/20 text-white/50"
+                          ? "bg-white/20 text-white"
+                          : "bg-[var(--surface-container-highest)] text-[var(--outline)]"
                       }`}
                     >
                       {isCompleted ? (
@@ -237,12 +237,12 @@ export default function CheckoutPage() {
                         <StepIcon className="h-3.5 w-3.5" />
                       )}
                     </div>
-                    <span className="hidden sm:inline">{step.label}</span>
+                    <span className="hidden md:inline">{step.label}</span>
                   </button>
                   {i < STEPS.length - 1 && (
                     <div
-                      className={`h-px flex-1 ${
-                        i < currentStepIndex ? "bg-green-400/50" : "bg-white/15"
+                      className={`h-1 flex-1 rounded-full ${
+                        i < currentStepIndex ? "bg-[var(--secondary)]" : "bg-[var(--outline-variant)]/20"
                       }`}
                     />
                   )}
@@ -253,25 +253,25 @@ export default function CheckoutPage() {
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div className="container mx-auto px-4 md:px-8 py-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
           {/* Form Area */}
-          <div className="lg:col-span-2">
-            <div className="bg-white rounded-2xl border border-slate-100 p-6 md:p-8 shadow-sm">
+          <div className="lg:col-span-8">
+            <div className="glass-card rounded-[2rem] p-6 md:p-10 shadow-sm">
               {/* Step 1: Customer Info */}
               {currentStep === "info" && (
-                <div className="space-y-6">
+                <div className="space-y-8 animate-in fade-in zoom-in-95 duration-300">
                   <div>
-                    <h2 className="text-xl font-bold mb-1">معلومات العميل</h2>
-                    <p className="text-sm text-slate-400">
+                    <Heading level={4} className="mb-2">معلومات العميل</Heading>
+                    <p className="text-sm text-[var(--on-surface-variant)]">
                       أدخل بياناتك الشخصية للتواصل
                     </p>
                   </div>
 
-                  <div className="space-y-4">
+                  <div className="space-y-5">
                     <div>
-                      <label className="block text-sm font-semibold mb-2">
-                        الاسم الكامل <span className="text-red-400">*</span>
+                      <label className="block text-sm font-bold mb-2">
+                        الاسم الكامل <span className="text-[var(--error)]">*</span>
                       </label>
                       <input
                         type="text"
@@ -280,13 +280,13 @@ export default function CheckoutPage() {
                           setCustomerInfo({ ...customerInfo, name: e.target.value })
                         }
                         placeholder="محمد أحمد"
-                        className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#32b0b0] focus:ring-2 focus:ring-[#32b0b0]/20 outline-none transition-all text-sm"
+                        className="w-full px-5 py-3.5 rounded-xl border border-[var(--outline-variant)]/20 focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 outline-none transition-all text-sm bg-white"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-sm font-semibold mb-2">
-                        رقم الهاتف <span className="text-red-400">*</span>
+                      <label className="block text-sm font-bold mb-2">
+                        رقم الهاتف <span className="text-[var(--error)]">*</span>
                       </label>
                       <input
                         type="tel"
@@ -295,15 +295,15 @@ export default function CheckoutPage() {
                           setCustomerInfo({ ...customerInfo, phone: e.target.value })
                         }
                         placeholder="01xxxxxxxxx"
-                        className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#32b0b0] focus:ring-2 focus:ring-[#32b0b0]/20 outline-none transition-all text-sm"
+                        className="w-full px-5 py-3.5 rounded-xl border border-[var(--outline-variant)]/20 focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 outline-none transition-all text-sm bg-white"
                         dir="ltr"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-sm font-semibold mb-2">
+                      <label className="block text-sm font-bold mb-2">
                         البريد الإلكتروني{" "}
-                        <span className="text-slate-300">(اختياري)</span>
+                        <span className="text-[var(--outline)] font-normal">(اختياري)</span>
                       </label>
                       <input
                         type="email"
@@ -312,7 +312,7 @@ export default function CheckoutPage() {
                           setCustomerInfo({ ...customerInfo, email: e.target.value })
                         }
                         placeholder="example@email.com"
-                        className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#32b0b0] focus:ring-2 focus:ring-[#32b0b0]/20 outline-none transition-all text-sm"
+                        className="w-full px-5 py-3.5 rounded-xl border border-[var(--outline-variant)]/20 focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 outline-none transition-all text-sm bg-white"
                         dir="ltr"
                       />
                     </div>
@@ -322,17 +322,17 @@ export default function CheckoutPage() {
 
               {/* Step 2: Shipping Address */}
               {currentStep === "shipping" && (
-                <div className="space-y-6">
+                <div className="space-y-8 animate-in fade-in zoom-in-95 duration-300">
                   <div>
-                    <h2 className="text-xl font-bold mb-1">عنوان الشحن</h2>
-                    <p className="text-sm text-slate-400">
+                    <Heading level={4} className="mb-2">عنوان الشحن</Heading>
+                    <p className="text-sm text-[var(--on-surface-variant)]">
                       اختر عنوان شحن محفوظ أو أدخل عنوان جديد
                     </p>
                   </div>
 
                   {/* Saved Addresses */}
                   {savedAddresses.length > 0 && (
-                    <div className="space-y-3">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {savedAddresses.map((addr) => (
                         <button
                           key={addr.id}
@@ -341,34 +341,34 @@ export default function CheckoutPage() {
                             setSelectedAddressId(addr.id);
                             setUseNewAddress(false);
                           }}
-                          className={`w-full flex items-start gap-3 p-4 rounded-xl border-2 text-start transition-all ${
+                          className={`flex items-start gap-3 p-5 rounded-2xl border-2 text-start transition-all ${
                             !useNewAddress && selectedAddressId === addr.id
-                              ? "border-[#32b0b0] bg-[#32b0b0]/5"
-                              : "border-slate-200 hover:border-slate-300"
+                              ? "border-[var(--primary)] bg-[var(--primary)]/5 shadow-sm"
+                              : "border-[var(--outline-variant)]/20 bg-white hover:border-[var(--outline)]"
                           }`}
                         >
-                          <Home className="h-5 w-5 text-slate-400 shrink-0 mt-0.5" />
+                          <Home className={`h-5 w-5 shrink-0 mt-0.5 ${!useNewAddress && selectedAddressId === addr.id ? 'text-[var(--primary)]' : 'text-[var(--outline)]'}`} />
                           <div className="flex-1">
-                            <div className="flex items-center gap-2 mb-1">
-                              <span className="font-semibold text-sm">
+                            <div className="flex items-center gap-2 mb-2">
+                              <span className="font-bold text-sm text-[var(--on-surface)]">
                                 {addr.label === "home" ? "المنزل" : addr.label === "work" ? "العمل" : "آخر"}
                               </span>
                               {addr.isDefault && (
-                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#32b0b0]/10 text-[#1e9090]">
+                                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[var(--secondary)]/10 text-[var(--secondary)]">
                                   افتراضي
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs text-slate-500">
+                            <p className="text-xs text-[var(--on-surface-variant)] leading-relaxed">
                               {addr.line1}{addr.line2 ? `, ${addr.line2}` : ""}
                             </p>
-                            <p className="text-xs text-slate-400">
+                            <p className="text-xs text-[var(--outline)] mt-1">
                               {addr.city}{addr.state ? `, ${addr.state}` : ""}
                             </p>
                           </div>
                           {!useNewAddress && selectedAddressId === addr.id && (
-                            <div className="w-6 h-6 rounded-full gradient-primary flex items-center justify-center shrink-0">
-                              <Check className="h-3.5 w-3.5 text-white" />
+                            <div className="w-5 h-5 rounded-full gradient-primary flex items-center justify-center shrink-0">
+                              <Check className="h-3 w-3 text-white" />
                             </div>
                           )}
                         </button>
@@ -381,24 +381,24 @@ export default function CheckoutPage() {
                           setUseNewAddress(true);
                           setSelectedAddressId(null);
                         }}
-                        className={`w-full flex items-center gap-3 p-4 rounded-xl border-2 text-start transition-all ${
+                        className={`flex items-center justify-center gap-3 p-5 rounded-2xl border-2 border-dashed text-center transition-all ${
                           useNewAddress
-                            ? "border-[#32b0b0] bg-[#32b0b0]/5"
-                            : "border-dashed border-slate-200 hover:border-slate-300"
+                            ? "border-[var(--primary)] bg-[var(--primary)]/5 text-[var(--primary)]"
+                            : "border-[var(--outline-variant)]/40 hover:border-[var(--primary)] hover:bg-white text-[var(--outline)] hover:text-[var(--primary)]"
                         }`}
                       >
-                        <MapPin className="h-5 w-5 text-slate-400" />
-                        <span className="text-sm font-medium">إدخال عنوان جديد</span>
+                        <MapPin className="h-5 w-5" />
+                        <span className="text-sm font-bold">إدخال عنوان جديد</span>
                       </button>
                     </div>
                   )}
 
                   {/* New Address Form */}
                   {(useNewAddress || savedAddresses.length === 0) && (
-                    <div className="space-y-4">
+                    <div className="space-y-5 bg-[var(--surface-container-lowest)] p-6 rounded-2xl border border-[var(--outline-variant)]/10">
                       <div>
-                        <label className="block text-sm font-semibold mb-2">
-                          العنوان (سطر 1) <span className="text-red-400">*</span>
+                        <label className="block text-sm font-bold mb-2">
+                          العنوان (سطر 1) <span className="text-[var(--error)]">*</span>
                         </label>
                         <input
                           type="text"
@@ -410,14 +410,14 @@ export default function CheckoutPage() {
                             })
                           }
                           placeholder="الشارع، رقم المبنى"
-                          className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#32b0b0] focus:ring-2 focus:ring-[#32b0b0]/20 outline-none transition-all text-sm"
+                          className="w-full px-5 py-3.5 rounded-xl border border-[var(--outline-variant)]/20 focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 outline-none transition-all text-sm bg-white"
                         />
                       </div>
 
                       <div>
-                        <label className="block text-sm font-semibold mb-2">
+                        <label className="block text-sm font-bold mb-2">
                           العنوان (سطر 2){" "}
-                          <span className="text-slate-300">(اختياري)</span>
+                          <span className="text-[var(--outline)] font-normal">(اختياري)</span>
                         </label>
                         <input
                           type="text"
@@ -429,14 +429,14 @@ export default function CheckoutPage() {
                             })
                           }
                           placeholder="الشقة، الدور"
-                          className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#32b0b0] focus:ring-2 focus:ring-[#32b0b0]/20 outline-none transition-all text-sm"
+                          className="w-full px-5 py-3.5 rounded-xl border border-[var(--outline-variant)]/20 focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 outline-none transition-all text-sm bg-white"
                         />
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-sm font-semibold mb-2">
-                            المدينة <span className="text-red-400">*</span>
+                          <label className="block text-sm font-bold mb-2">
+                            المدينة <span className="text-[var(--error)]">*</span>
                           </label>
                           <input
                             type="text"
@@ -448,11 +448,11 @@ export default function CheckoutPage() {
                               })
                             }
                             placeholder="القاهرة"
-                            className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#32b0b0] focus:ring-2 focus:ring-[#32b0b0]/20 outline-none transition-all text-sm"
+                            className="w-full px-5 py-3.5 rounded-xl border border-[var(--outline-variant)]/20 focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 outline-none transition-all text-sm bg-white"
                           />
                         </div>
                         <div>
-                          <label className="block text-sm font-semibold mb-2">
+                          <label className="block text-sm font-bold mb-2">
                             المحافظة
                           </label>
                           <input
@@ -465,29 +465,9 @@ export default function CheckoutPage() {
                               })
                             }
                             placeholder="القاهرة"
-                            className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#32b0b0] focus:ring-2 focus:ring-[#32b0b0]/20 outline-none transition-all text-sm"
+                            className="w-full px-5 py-3.5 rounded-xl border border-[var(--outline-variant)]/20 focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 outline-none transition-all text-sm bg-white"
                           />
                         </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-semibold mb-2">
-                          الرمز البريدي{" "}
-                          <span className="text-slate-300">(اختياري)</span>
-                        </label>
-                        <input
-                          type="text"
-                          value={shippingAddress.zip}
-                          onChange={(e) =>
-                            setShippingAddress({
-                              ...shippingAddress,
-                              zip: e.target.value,
-                            })
-                          }
-                          placeholder="11511"
-                          className="w-full px-4 py-3 rounded-xl border border-slate-200 focus:border-[#32b0b0] focus:ring-2 focus:ring-[#32b0b0]/20 outline-none transition-all text-sm"
-                          dir="ltr"
-                        />
                       </div>
                     </div>
                   )}
@@ -496,15 +476,15 @@ export default function CheckoutPage() {
 
               {/* Step 3: Payment */}
               {currentStep === "payment" && (
-                <div className="space-y-6">
+                <div className="space-y-8 animate-in fade-in zoom-in-95 duration-300">
                   <div>
-                    <h2 className="text-xl font-bold mb-1">طريقة الدفع</h2>
-                    <p className="text-sm text-slate-400">
+                    <Heading level={4} className="mb-2">طريقة الدفع</Heading>
+                    <p className="text-sm text-[var(--on-surface-variant)]">
                       اختر طريقة الدفع المفضلة لديك
                     </p>
                   </div>
 
-                  <div className="space-y-3">
+                  <div className="space-y-4">
                     {[
                       {
                         id: "cash_on_delivery",
@@ -532,30 +512,34 @@ export default function CheckoutPage() {
                         key={method.id}
                         disabled={!method.active}
                         onClick={() => setPaymentMethod(method.id)}
-                        className={`w-full flex items-center gap-4 p-4 rounded-xl border-2 text-start transition-all ${
+                        className={`w-full flex items-center gap-4 p-5 rounded-2xl border-2 text-start transition-all ${
                           paymentMethod === method.id
-                            ? "border-[#32b0b0] bg-[#32b0b0]/5"
+                            ? "border-[var(--primary)] bg-[var(--primary)]/5 shadow-sm"
                             : method.active
-                            ? "border-slate-200 hover:border-slate-300"
-                            : "border-slate-100 opacity-50 cursor-not-allowed"
+                            ? "border-[var(--outline-variant)]/20 bg-white hover:border-[var(--outline)]"
+                            : "border-[var(--outline-variant)]/10 bg-[var(--surface-container-low)] opacity-60 cursor-not-allowed"
                         }`}
                       >
-                        <span className="text-2xl">{method.icon}</span>
+                        <div className="w-12 h-12 rounded-xl bg-white flex items-center justify-center text-2xl shadow-sm border border-[var(--outline-variant)]/10 shrink-0">
+                           {method.icon}
+                        </div>
                         <div className="flex-1">
-                          <span className="font-semibold text-sm block">
+                          <span className="font-bold text-sm block text-[var(--on-surface)] mb-0.5">
                             {method.label}
                           </span>
-                          <span className="text-xs text-slate-400">
+                          <span className="text-xs text-[var(--outline)]">
                             {method.desc}
                           </span>
                         </div>
                         {paymentMethod === method.id && (
-                          <div className="w-6 h-6 rounded-full gradient-primary flex items-center justify-center">
+                          <div className="w-6 h-6 rounded-full gradient-primary flex items-center justify-center shrink-0">
                             <Check className="h-3.5 w-3.5 text-white" />
                           </div>
                         )}
                         {!method.active && (
-                          <span className="badge-coming-soon text-[10px]">قريباً</span>
+                          <span className="text-[10px] font-bold px-2 py-1 rounded-md bg-[var(--surface-container-highest)] text-[var(--outline)] uppercase tracking-wider">
+                            قريباً
+                          </span>
                         )}
                       </button>
                     ))}
@@ -565,128 +549,119 @@ export default function CheckoutPage() {
 
               {/* Step 4: Review */}
               {currentStep === "review" && (
-                <div className="space-y-6">
+                <div className="space-y-8 animate-in fade-in zoom-in-95 duration-300">
                   <div>
-                    <h2 className="text-xl font-bold mb-1">مراجعة الطلب</h2>
-                    <p className="text-sm text-slate-400">
+                    <Heading level={4} className="mb-2">مراجعة الطلب</Heading>
+                    <p className="text-sm text-[var(--on-surface-variant)]">
                       تأكد من جميع البيانات قبل تأكيد الطلب
                     </p>
                   </div>
 
-                  {/* Customer Info Summary */}
-                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
-                    <div className="flex items-center gap-2 mb-3">
-                      <User className="h-4 w-4 text-[#32b0b0]" />
-                      <span className="font-semibold text-sm">معلومات العميل</span>
-                      <button
-                        onClick={() => setCurrentStep("info")}
-                        className="ms-auto text-xs text-[#32b0b0] hover:underline"
-                      >
-                        تعديل
-                      </button>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Customer Info Summary */}
+                    <div className="p-5 rounded-2xl bg-white border border-[var(--outline-variant)]/10 shadow-sm">
+                      <div className="flex items-center justify-between mb-4 pb-4 border-b border-[var(--outline-variant)]/5">
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 rounded-full bg-[var(--primary)]/10 flex items-center justify-center">
+                            <User className="h-4 w-4 text-[var(--primary)]" />
+                          </div>
+                          <span className="font-bold text-sm">معلومات العميل</span>
+                        </div>
+                        <button
+                          onClick={() => setCurrentStep("info")}
+                          className="text-xs font-bold text-[var(--primary)] hover:underline"
+                        >
+                          تعديل
+                        </button>
+                      </div>
+                      <div className="text-sm space-y-2 text-[var(--on-surface-variant)]">
+                        <p className="font-medium text-[var(--on-surface)]">{customerInfo.name}</p>
+                        <p dir="ltr" className="text-start">{customerInfo.phone}</p>
+                        {customerInfo.email && <p>{customerInfo.email}</p>}
+                      </div>
                     </div>
-                    <div className="text-sm space-y-1 text-slate-600">
-                      <p>{customerInfo.name}</p>
-                      <p dir="ltr" className="text-start">
-                        <Phone className="h-3.5 w-3.5 inline me-1" />
-                        {customerInfo.phone}
-                      </p>
-                      {customerInfo.email && <p>{customerInfo.email}</p>}
-                    </div>
-                  </div>
 
-                  {/* Shipping Summary */}
-                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
-                    <div className="flex items-center gap-2 mb-3">
-                      <MapPin className="h-4 w-4 text-[#32b0b0]" />
-                      <span className="font-semibold text-sm">عنوان الشحن</span>
-                      <button
-                        onClick={() => setCurrentStep("shipping")}
-                        className="ms-auto text-xs text-[#32b0b0] hover:underline"
-                      >
-                        تعديل
-                      </button>
-                    </div>
-                    <div className="text-sm text-slate-600">
-                      <p>{shippingAddress.line1}</p>
-                      {shippingAddress.line2 && <p>{shippingAddress.line2}</p>}
-                      <p>
-                        {shippingAddress.city}
-                        {shippingAddress.state && `, ${shippingAddress.state}`}
-                        {shippingAddress.zip && ` ${shippingAddress.zip}`}
-                      </p>
+                    {/* Shipping Summary */}
+                    <div className="p-5 rounded-2xl bg-white border border-[var(--outline-variant)]/10 shadow-sm">
+                      <div className="flex items-center justify-between mb-4 pb-4 border-b border-[var(--outline-variant)]/5">
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 rounded-full bg-[var(--secondary)]/10 flex items-center justify-center">
+                            <MapPin className="h-4 w-4 text-[var(--secondary)]" />
+                          </div>
+                          <span className="font-bold text-sm">عنوان الشحن</span>
+                        </div>
+                        <button
+                          onClick={() => setCurrentStep("shipping")}
+                          className="text-xs font-bold text-[var(--primary)] hover:underline"
+                        >
+                          تعديل
+                        </button>
+                      </div>
+                      <div className="text-sm text-[var(--on-surface-variant)] space-y-1">
+                        <p>{shippingAddress.line1}</p>
+                        {shippingAddress.line2 && <p>{shippingAddress.line2}</p>}
+                        <p>
+                          {shippingAddress.city}
+                          {shippingAddress.state && `, ${shippingAddress.state}`}
+                          {shippingAddress.zip && ` ${shippingAddress.zip}`}
+                        </p>
+                      </div>
                     </div>
                   </div>
 
                   {/* Payment Summary */}
-                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
-                    <div className="flex items-center gap-2 mb-3">
-                      <CreditCard className="h-4 w-4 text-[#32b0b0]" />
-                      <span className="font-semibold text-sm">طريقة الدفع</span>
+                  <div className="p-5 rounded-2xl bg-white border border-[var(--outline-variant)]/10 shadow-sm">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-xl">
+                          {paymentMethod === "cash_on_delivery" ? "💵" : "💳"}
+                        </div>
+                        <div>
+                          <span className="font-bold text-sm block">طريقة الدفع</span>
+                          <p className="text-xs text-[var(--on-surface-variant)]">
+                            {paymentMethod === "cash_on_delivery" ? "الدفع عند الاستلام" : paymentMethod}
+                          </p>
+                        </div>
+                      </div>
                       <button
                         onClick={() => setCurrentStep("payment")}
-                        className="ms-auto text-xs text-[#32b0b0] hover:underline"
+                        className="text-xs font-bold text-[var(--primary)] hover:underline"
                       >
                         تعديل
                       </button>
                     </div>
-                    <p className="text-sm text-slate-600">
-                      {paymentMethod === "cash_on_delivery"
-                        ? "💵 الدفع عند الاستلام"
-                        : paymentMethod}
-                    </p>
                   </div>
 
-                  {/* Items */}
-                  <div className="p-4 rounded-xl bg-slate-50 border border-slate-100">
-                    <div className="flex items-center gap-2 mb-3">
-                      <ShoppingBag className="h-4 w-4 text-[#32b0b0]" />
-                      <span className="font-semibold text-sm">
-                        المنتجات ({count})
-                      </span>
-                    </div>
-                    <div className="space-y-3">
+                  {/* Items Summary Inline List */}
+                  <div className="p-5 rounded-2xl bg-white border border-[var(--outline-variant)]/10 shadow-sm">
+                    <Heading level={5} className="mb-4">قائمة المنتجات ({count})</Heading>
+                    <div className="space-y-4">
                       {items.map((item) => (
-                        <div
-                          key={item.sizeId}
-                          className="flex items-center justify-between text-sm"
-                        >
-                          <div className="flex items-center gap-2">
-                            <span className="text-slate-700 font-medium">
-                              {item.productNameAr || item.productName}
-                            </span>
-                            <span className="text-xs text-slate-400">
-                              ({item.sizeLabel}) × {item.quantity}
-                            </span>
-                          </div>
-                          <span className="font-semibold">
-                            {(item.unitPrice * item.quantity).toLocaleString(
-                              "ar-EG"
-                            )}{" "}
-                            ج.م
-                          </span>
+                        <div key={item.sizeId} className="flex justify-between items-center text-sm border-b border-[var(--outline-variant)]/5 pb-3 last:border-0 last:pb-0">
+                          <span className="font-medium text-[var(--on-surface)] line-clamp-1">{item.productNameAr || item.productName} <span className="text-[var(--outline)] font-normal text-xs mx-1">× {item.quantity} ({item.sizeLabel})</span></span>
+                          <span className="font-bold whitespace-nowrap">{(item.unitPrice * item.quantity).toLocaleString("ar-EG")} ج.م</span>
                         </div>
                       ))}
                     </div>
                   </div>
 
                   {error && (
-                    <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-sm">
+                    <div className="p-4 rounded-xl bg-[var(--error-container)]/30 border border-[var(--error)]/20 text-[var(--error)] text-sm font-semibold">
                       {error}
                     </div>
                   )}
                 </div>
               )}
 
-              {/* Navigation */}
-              <div className="flex items-center justify-between mt-8 pt-6 border-t border-slate-100">
+              {/* Navigation Actions */}
+              <div className="flex items-center justify-between mt-10 pt-6 border-t border-[var(--outline-variant)]/10">
                 {currentStepIndex > 0 ? (
                   <Button variant="outline" onClick={goBack} className="gap-2">
                     <ArrowRight className="h-4 w-4 rotate-180 rtl:rotate-0" />
-                    السابق
+                    عودة للخلف
                   </Button>
                 ) : (
-                  <Button variant="ghost" asChild>
+                  <Button variant="ghost" asChild className="text-[var(--outline)]">
                     <Link href="/cart">العودة للسلة</Link>
                   </Button>
                 )}
@@ -694,29 +669,30 @@ export default function CheckoutPage() {
                 {currentStep === "review" ? (
                   <Button
                     size="lg"
+                    variant="science"
                     onClick={handleSubmitOrder}
                     disabled={isSubmitting}
-                    className="gap-2"
+                    className="gap-2 px-8"
                   >
                     {isSubmitting ? (
                       <>
                         <Loader2 className="h-5 w-5 animate-spin" />
-                        جاري تأكيد الطلب...
+                        جاري التأكيد...
                       </>
                     ) : (
                       <>
-                        <ShieldCheck className="h-5 w-5" />
-                        تأكيد الطلب ({grandTotal.toLocaleString("ar-EG")} ج.م)
+                         تأكيد الطلب 
                       </>
                     )}
                   </Button>
                 ) : (
                   <Button
+                    size="lg"
                     onClick={goNext}
                     disabled={!canProceed()}
-                    className="gap-2"
+                    className="gap-2 px-8"
                   >
-                    التالي
+                    استمرار
                     <ArrowLeft className="h-4 w-4 rotate-180 rtl:rotate-0" />
                   </Button>
                 )}
@@ -725,17 +701,14 @@ export default function CheckoutPage() {
           </div>
 
           {/* Sidebar Summary */}
-          <div className="lg:col-span-1">
-            <div className="sticky top-24 bg-white rounded-2xl border border-slate-100 p-6 shadow-sm">
-              <h3 className="font-bold text-lg mb-4">ملخص الطلب</h3>
+          <div className="lg:col-span-4">
+            <div className="sticky top-8 glass-card rounded-[2rem] p-8">
+              <Heading level={4} className="mb-6">ملخص الطلب</Heading>
 
-              <div className="space-y-3 mb-5">
+              <div className="space-y-4 mb-6">
                 {items.map((item) => (
-                  <div
-                    key={item.sizeId}
-                    className="flex items-center gap-3 text-sm"
-                  >
-                    <div className="w-10 h-10 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0 overflow-hidden">
+                  <div key={item.sizeId} className="flex items-center gap-3">
+                    <div className="w-12 h-12 rounded-xl bg-white border border-[var(--outline-variant)]/10 flex items-center justify-center shrink-0 overflow-hidden">
                       {item.productImage ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -744,53 +717,45 @@ export default function CheckoutPage() {
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <span className="text-sm opacity-20">🏥</span>
+                        <span className="text-xl opacity-20">🏥</span>
                       )}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium line-clamp-1 text-xs">
+                      <p className="font-bold text-xs line-clamp-2 leading-tight mb-1 text-[var(--on-surface)]">
                         {item.productNameAr || item.productName}
                       </p>
-                      <p className="text-[10px] text-slate-400">
-                        {item.sizeLabel} × {item.quantity}
+                      <p className="text-[10px] text-[var(--outline)] uppercase tracking-wider font-semibold">
+                        الكمية: {item.quantity} | {item.sizeLabel}
                       </p>
                     </div>
-                    <span className="font-semibold text-xs shrink-0">
-                      {(item.unitPrice * item.quantity).toLocaleString("ar-EG")}{" "}
-                      ج.م
-                    </span>
                   </div>
                 ))}
               </div>
 
-              <div className="h-px bg-slate-100 mb-4" />
-
-              <div className="space-y-2 text-sm">
+              <div className="space-y-4 pt-6 border-t border-[var(--outline-variant)]/10 px-2 text-sm font-medium text-[var(--on-surface-variant)] mb-6">
                 <div className="flex justify-between">
-                  <span className="text-slate-500">المجموع الفرعي</span>
+                  <span>المجموع الفرعي</span>
                   <span>{total.toLocaleString("ar-EG")} ج.م</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-slate-500">الشحن</span>
-                  <span className={shippingCost === 0 ? "text-green-500 font-medium" : ""}>
-                    {shippingCost === 0
-                      ? "مجاني"
-                      : `${shippingCost.toLocaleString("ar-EG")} ج.م`}
-                  </span>
-                </div>
-                <div className="h-px bg-slate-100" />
-                <div className="flex justify-between font-bold text-base">
-                  <span>الإجمالي</span>
-                  <span className="gradient-text">
-                    {grandTotal.toLocaleString("ar-EG")} ج.م
+                  <span>الشحن</span>
+                  <span className={shippingCost === 0 ? "text-[var(--secondary)] font-bold text-xs uppercase tracking-wider" : ""}>
+                    {shippingCost === 0 ? "مجاني" : `${shippingCost.toLocaleString("ar-EG")} ج.م`}
                   </span>
                 </div>
               </div>
 
-              <div className="mt-5 flex items-center gap-2 text-xs text-slate-400">
-                <Truck className="h-4 w-4 text-[#32b0b0]" />
-                {shippingCost === 0
-                  ? "شحن مجاني لطلبك! 🎉"
+              <div className="border-t border-[var(--outline-variant)]/20 pt-6 px-2 flex justify-between items-end mb-8">
+                <span className="font-headline font-bold text-xl text-[var(--on-surface)]">الإجمالي</span>
+                <span className="font-headline font-black text-2xl text-[var(--primary)]">
+                  {grandTotal.toLocaleString("ar-EG")} ج.م
+                </span>
+              </div>
+
+              <div className="flex items-center justify-center gap-2 p-4 rounded-xl bg-[var(--secondary)]/10 text-[var(--secondary)] text-sm font-bold">
+                 <Truck className="h-5 w-5" />
+                 {shippingCost === 0
+                  ? "سيتم شحن طلبك مجاناً! 🎉"
                   : "شحن مجاني للطلبات فوق ١٬٠٠٠ ج.م"}
               </div>
             </div>

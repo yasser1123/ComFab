@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 
 export default function GlobalError({
   error,
@@ -92,7 +93,7 @@ export default function GlobalError({
             >
               حاول مرة أخرى
             </button>
-            <a
+            <Link
               href="/"
               style={{
                 background: "rgba(255,255,255,0.5)",
@@ -107,7 +108,7 @@ export default function GlobalError({
               }}
             >
               الصفحة الرئيسية
-            </a>
+            </Link>
           </div>
         </div>
       </body>

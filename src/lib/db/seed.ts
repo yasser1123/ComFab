@@ -356,7 +356,7 @@ async function seed() {
       .values(GUEST_USER)
       .onConflictDoNothing({ target: schema.users.id });
     console.log("   ✅ Guest user ready");
-  } catch (err) {
+  } catch (_err) {
     console.log("   ⚠️  Guest user may already exist, skipping");
   }
 
@@ -389,8 +389,9 @@ async function seed() {
           console.log(`   ⏭️  ${cat.nameAr} (already exists)`);
         }
       }
-    } catch (err: any) {
-      console.log(`   ⚠️  ${cat.nameAr}: ${err.message?.slice(0, 60)}`);
+    } catch (err) {
+      const e = err as Error;
+      console.log(`   ⚠️  ${cat.nameAr}: ${e.message?.slice(0, 60)}`);
     }
   }
 
@@ -446,8 +447,9 @@ async function seed() {
       } else {
         console.log(`   ⏭️  ${prod.nameAr} (already exists)`);
       }
-    } catch (err: any) {
-      console.log(`   ⚠️  ${prod.nameAr}: ${err.message?.slice(0, 80)}`);
+    } catch (err) {
+      const e = err as Error;
+      console.log(`   ⚠️  ${prod.nameAr}: ${e.message?.slice(0, 80)}`);
     }
   }
 

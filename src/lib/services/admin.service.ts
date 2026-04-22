@@ -139,7 +139,7 @@ export const adminService = {
       .$dynamic();
 
     if (status && status !== "all") {
-      query = query.where(eq(orders.status, status as any));
+      query = query.where(eq(orders.status, status as "pending" | "confirmed" | "processing" | "shipped" | "delivered" | "cancelled"));
     }
 
     return query;

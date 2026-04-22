@@ -1,9 +1,14 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { useTranslations } from "next-intl";
-import { ProductCard, ProductCardSkeleton } from "@/components/storefront/ProductCard";
 import { productService } from "@/lib/services/product.service";
-import { SlidersHorizontal } from "lucide-react";
+import { ProductGrid } from "@/components/organisms/ProductGrid";
+import { FilterSidebar } from "@/components/organisms/FilterSidebar";
+import { EmptyState } from "@/components/atoms/EmptyState";
+import { ProductCardSkeleton } from "@/components/molecules/ProductCard";
+import { SectionLabel } from "@/components/atoms/SectionLabel";
+import { Heading } from "@/components/atoms/Heading";
+
+import { Search } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "جميع المنتجات — ملابس طبية ضاغطة | ComFab",
@@ -11,42 +16,39 @@ export const metadata: Metadata = {
     "تصفح مجموعتنا الكاملة من الملابس الطبية الضاغطة: ملابس علاج الحروق، ملابس شفط الدهون، الجراحة التجميلية، جوارب دوالي الأوردة، ودعامات الرقبة.",
 };
 
-async function ProductGrid({ searchParams }: { searchParams: Record<string, string> }) {
+async function ProductGridData({ searchParams }: { searchParams: Record<string, string> }) {
   const result = await productService.list({
     page: Number(searchParams.page ?? 1),
     limit: 12,
     category: searchParams.category,
     search: searchParams.search,
-    sortBy: (searchParams.sortBy as any) ?? "newest",
+    sortBy: (searchParams.sortBy as "newest" | "price_asc" | "price_desc") ?? "newest",
     status: "active",
   });
 
   if (result.data.length === 0) {
     return (
-      <div className="col-span-full py-24 text-center">
-        <div className="text-6xl mb-4">🔍</div>
-        <p className="text-slate-500 font-medium">لا توجد منتجات في هذا القسم حالياً</p>
-      </div>
+      <EmptyState
+        icon={Search}
+        title="لا توجد منتجات"
+        description="لم نعثر على منتجات تطابق معايير البحث الحالية."
+      />
     );
   }
 
-  return (
-    <>
-      {result.data.map((product) => (
-        <ProductCard
-          key={product.id}
-          id={product.id}
-          name={product.name}
-          nameAr={product.nameAr}
-          slug={product.slug}
-          basePrice={product.basePrice}
-          images={product.images as string[]}
-          shortDescriptionAr={product.shortDescriptionAr}
-          isActive={product.isActive}
-        />
-      ))}
-    </>
-  );
+  // Map backend object to ProductCardProps expected by ProductGrid
+  const products = result.data.map((product) => ({
+    id: product.id,
+    name: product.name,
+    nameAr: product.nameAr,
+    slug: product.slug,
+    basePrice: product.basePrice,
+    images: product.images as string[],
+    shortDescriptionAr: product.shortDescriptionAr,
+    isActive: product.isActive,
+  }));
+
+  return <ProductGrid products={products} />;
 }
 
 export default async function ProductsPage({
@@ -56,50 +58,58 @@ export default async function ProductsPage({
 }) {
   const params = await searchParams;
 
+  const categories = [
+    { id: "all", label: "الكل", checked: true },
+    { id: "burns", label: "ملابس الحروق" },
+    { id: "cosmetic", label: "الجراحة التجميلية" },
+    { id: "liposuction", label: "شفط الدهون" },
+    { id: "varicose", label: "دوالي الأوردة" },
+    { id: "neck", label: "دعامات الرقبة" },
+  ];
+
+  const sizes = [
+    { id: "s", label: "S" },
+    { id: "m", label: "M" },
+    { id: "l", label: "L" },
+    { id: "xl", label: "XL" },
+    { id: "xxl", label: "XXL" },
+    { id: "3xl", label: "3XL" },
+  ];
+
   return (
-    <main className="min-h-screen">
+    <div className="flex-1">
       {/* Header */}
-      <div className="gradient-section border-b border-[#32b0b0]/10 py-12">
-        <div className="container mx-auto px-4">
-          <h1 className="text-3xl md:text-4xl font-extrabold mb-2">
-            جميع المنتجات
-          </h1>
-          <p className="text-slate-500">تصفح مجموعتنا الكاملة من الملابس الطبية الضاغطة</p>
+      <div className="bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)]/10 pt-16 pb-20 relative overflow-hidden">
+        {/* Decorative elements */}
+        <div className="absolute -top-40 -right-40 w-96 h-96 bg-[var(--primary)]/5 rounded-full blur-[100px] pointer-events-none" />
+        <div className="absolute top-10 left-10 w-64 h-64 bg-[var(--secondary)]/10 rounded-full blur-[80px] pointer-events-none" />
+
+        <div className="container mx-auto px-4 md:px-8 relative z-10">
+          <SectionLabel className="mb-4">التسوق</SectionLabel>
+          <Heading level={1} className="mb-4">
+            المنتجات <span className="text-[var(--primary)] font-light italic">الطبية.</span>
+          </Heading>
+          <p className="text-[var(--on-surface-variant)] text-lg max-w-2xl">
+            تصفح مجموعتنا الكاملة من الملابس الطبية الضاغطة المصممة لراحتك وسرعة تعافيك.
+          </p>
         </div>
       </div>
 
-      <div className="container mx-auto px-4 py-10">
-        {/* Filters bar */}
-        <div className="flex items-center gap-3 mb-8 p-4 bg-white rounded-2xl border border-slate-100 shadow-sm">
-          <SlidersHorizontal className="h-4 w-4 text-[#32b0b0]" />
-          <span className="text-sm font-medium text-slate-600">تصفية:</span>
-          <div className="flex flex-wrap gap-2">
-            {["الكل", "حروق", "تجميل", "شفط دهون", "دوالي", "رقبة"].map((filter, i) => (
-              <button
-                key={i}
-                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                  i === 0
-                    ? "gradient-primary text-white shadow-sm"
-                    : "bg-slate-100 text-slate-600 hover:bg-[#32b0b0]/10 hover:text-[#1e9090]"
-                }`}
-              >
-                {filter}
-              </button>
-            ))}
+      <div className="container mx-auto px-4 md:px-8 py-16">
+        <div className="flex flex-col lg:flex-row gap-8 lg:gap-16">
+          <FilterSidebar
+            categories={categories}
+            sizes={sizes}
+            className="hidden lg:block lg:w-64"
+          />
+
+          <div className="flex-1">
+            <Suspense fallback={<ProductGrid loading products={[]} skeletonCount={8} />}>
+              <ProductGridData searchParams={params} />
+            </Suspense>
           </div>
         </div>
-
-        {/* Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
-          <Suspense
-            fallback={Array.from({ length: 8 }).map((_, i) => (
-              <ProductCardSkeleton key={i} />
-            ))}
-          >
-            <ProductGrid searchParams={params} />
-          </Suspense>
-        </div>
       </div>
-    </main>
+    </div>
   );
 }
