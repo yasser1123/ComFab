@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 interface VideoFormProps {
-  initialData?: Partial<{ id: string; title: string; titleAr: string; description: string; descriptionAr: string; videoUrl: string; thumbnailUrl: string; videoCategory: string; sortOrder: number; isPublished: boolean }>;
+  initialData?: Partial<{ id: string; title: string; titleAr: string; description: string | null; descriptionAr: string | null; videoUrl: string; thumbnailUrl: string | null; videoCategory: string; sortOrder: number; isPublished: boolean; viewCount: number; createdAt: Date; categoryId: string | null }>;
   isEdit?: boolean;
 }
 
@@ -48,7 +48,7 @@ export function VideoForm({ initialData, isEdit }: VideoFormProps) {
 
     try {
       const url = isEdit
-        ? `/api/admin/videos/${initialData.id}`
+        ? `/api/admin/videos/${initialData!.id}`
         : "/api/admin/videos";
       const method = isEdit ? "PUT" : "POST";
 

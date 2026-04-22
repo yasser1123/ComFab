@@ -48,7 +48,7 @@ export default async function CategoriesPage() {
                   name={cat.name}
                   nameAr={cat.nameAr}
                   slug={cat.slug}
-                  status={cat.status as "active" | "coming_soon"}
+                  status={cat.status}
                   descriptionAr={cat.descriptionAr ?? ""}
                 />
               ))}
@@ -70,7 +70,7 @@ export default async function CategoriesPage() {
                   name={cat.name}
                   nameAr={cat.nameAr}
                   slug={cat.slug}
-                  status={cat.status as "active" | "coming_soon"}
+                  status={cat.status}
                   descriptionAr={cat.descriptionAr ?? ""}
                 />
               ))}

@@ -18,7 +18,7 @@ const categories = [
   { slug: "liposuction", emoji: "💎", status: "active" as const },
   { slug: "varicose-veins", emoji: "🦵", status: "active" as const },
   { slug: "neck-holders", emoji: "🩹", status: "active" as const },
-  { slug: "hernia-belts", emoji: "🏋️", status: "coming_soon" as const },
+  { slug: "hernia-belts", emoji: "🏋️", status: "under_development" as const },
 ];
 
 export default function HomePage() {
@@ -89,7 +89,7 @@ export default function HomePage() {
                 name={t(`categories.${cat.slug.replace(/-([a-z])/g, (_, c) => c.toUpperCase())}` as Parameters<typeof t>[0])}
                 nameAr={t(`categories.${cat.slug.replace(/-([a-z])/g, (_, c) => c.toUpperCase())}` as Parameters<typeof t>[0])}
                 slug={cat.slug}
-                status={cat.status as "active" | "coming_soon"}
+                status={cat.status}
                 descriptionAr=""
               />
             ))}
