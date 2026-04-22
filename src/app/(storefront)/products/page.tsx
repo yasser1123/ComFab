@@ -22,7 +22,7 @@ async function ProductGridData({ searchParams }: { searchParams: Record<string, 
     limit: 12,
     category: searchParams.category,
     search: searchParams.search,
-    sortBy: (searchParams.sortBy as any) ?? "newest",
+    sortBy: (searchParams.sortBy as "newest" | "price_asc" | "price_desc") ?? "newest",
     status: "active",
   });
 

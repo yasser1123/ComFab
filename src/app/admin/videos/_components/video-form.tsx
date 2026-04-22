@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 interface VideoFormProps {
-  initialData?: any;
+  initialData?: Partial<{ id: string; title: string; titleAr: string; description: string; descriptionAr: string; videoUrl: string; thumbnailUrl: string; videoCategory: string; sortOrder: number; isPublished: boolean }>;
   isEdit?: boolean;
 }
 
@@ -65,8 +65,9 @@ export function VideoForm({ initialData, isEdit }: VideoFormProps) {
 
       router.push("/admin/videos");
       router.refresh();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err) {
+      const e = err as Error;
+      setError(e.message);
     } finally {
       setIsSubmitting(false);
     }

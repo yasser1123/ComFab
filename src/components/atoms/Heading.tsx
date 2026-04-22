@@ -61,7 +61,7 @@ Heading.displayName = "Heading";
  * Heading.Accent — Editorial highlight for specific words.
  * Uses italic + font-light for the "signature" effect.
  */
-interface AccentProps extends React.HTMLAttributes<HTMLSpanElement> {}
+type AccentProps = React.HTMLAttributes<HTMLSpanElement>;
 
 const HeadingAccent = React.forwardRef<HTMLSpanElement, AccentProps>(
   ({ className, children, ...props }, ref) => {

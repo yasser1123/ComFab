@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useTranslations } from "next-intl";
 import {
   ShoppingCart,
@@ -67,14 +68,14 @@ export function Navbar() {
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </Button>
           <Link href="/" className="text-xl font-black tracking-tighter text-[var(--primary)]">
-            <img src="../public/Logo.png" alt="Logo" />
+            <Image src="/Logo.png" alt="Logo" width={80} height={80} />
           </Link>
         </div>
 
         {/* Desktop Logo & Nav */}
         <div className="hidden md:flex items-center gap-50">
           <Link href="/" className="text-2xl font-black tracking-tighter text-[var(--primary)]">
-            <img src="/Logo.png" alt="Logo" width={80} height={80} />
+            <Image src="/Logo.png" alt="Logo" width={80} height={80} />
           </Link>
           <nav className="flex items-center gap-1 text-sm font-medium">
             {navLinks.map((link) => (
@@ -123,7 +124,7 @@ export function Navbar() {
               >
                 <div className="w-8 h-8 rounded-full overflow-hidden ring-2 ring-[var(--outline-variant)]/40">
                   {session.user.image ? (
-                    <img src={session.user.image} className="w-full h-full object-cover rounded-full" alt="user" />
+                    <Image src={session.user.image} className="w-full h-full object-cover rounded-full" alt="user" width={32} height={32} />
                   ) : (
                     <div className="w-full h-full gradient-primary flex items-center justify-center text-white text-xs font-bold">
                       {session.user.name?.[0]?.toUpperCase() || "U"}

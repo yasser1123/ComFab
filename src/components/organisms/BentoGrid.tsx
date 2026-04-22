@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  * Matches Homepage.html Stitch bento section.
  */
 
-export interface BentoGridProps extends React.HTMLAttributes<HTMLDivElement> {}
+export type BentoGridProps = React.HTMLAttributes<HTMLDivElement>;
 
 export function BentoGrid({ className, children, ...props }: BentoGridProps) {
   return (

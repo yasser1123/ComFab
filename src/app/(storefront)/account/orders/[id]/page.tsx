@@ -11,7 +11,6 @@ import {
   CheckCircle,
   Truck,
   XCircle,
-  MapPin,
   CreditCard,
   ShoppingBag,
 } from "lucide-react";

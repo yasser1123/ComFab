@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { OrganizationJsonLd } from "@/components/storefront/JsonLd"; // Need to preserve this import if it moved. Let me check its path. Ah, it was in components/storefront/JsonLd.tsx
 import { HeroSection } from "@/components/organisms/HeroSection";
 import { CategoryCard } from "@/components/molecules/CategoryCard";
 import { BentoGrid } from "@/components/organisms/BentoGrid";
@@ -60,7 +59,7 @@ export default function HomePage() {
                   <Icon name={icon} className={color} />
                 </div>
                 <span className="text-sm font-medium text-[var(--on-surface)]">
-                  {t(`home.${key}` as any)}
+                  {t(`home.${key}` as Parameters<typeof t>[0])}
                 </span>
               </div>
             ))}
@@ -87,10 +86,10 @@ export default function HomePage() {
             {categories.map((cat) => (
               <CategoryCard
                 key={cat.slug}
-                name={t(`categories.${cat.slug.replace(/-([a-z])/g, (_, c) => c.toUpperCase())}` as any)}
-                nameAr={t(`categories.${cat.slug.replace(/-([a-z])/g, (_, c) => c.toUpperCase())}` as any)}
+                name={t(`categories.${cat.slug.replace(/-([a-z])/g, (_, c) => c.toUpperCase())}` as Parameters<typeof t>[0])}
+                nameAr={t(`categories.${cat.slug.replace(/-([a-z])/g, (_, c) => c.toUpperCase())}` as Parameters<typeof t>[0])}
                 slug={cat.slug}
-                status={cat.status as any}
+                status={cat.status as "active" | "coming_soon"}
                 descriptionAr=""
               />
             ))}
@@ -111,7 +110,7 @@ export default function HomePage() {
               { icon: "straighten", title: "مقاسات متعددة", desc: "مجموعة شاملة من المقاسات تناسب جميع أجسام المرضى", variant: "surface", colSpan: "lg:col-span-4" },
               { icon: "rocket_launch", title: "تسليم سريع", desc: "شحن سريع وموثوق لجميع أنحاء مصر والدول العربية", variant: "secondary", colSpan: "lg:col-span-4" },
             ].map((item, i) => (
-              <BentoCard key={i} colSpan={item.colSpan} variant={item.variant as any} className="p-10 group hover:-translate-y-1 transition-all duration-300">
+              <BentoCard key={i} colSpan={item.colSpan} variant={item.variant as "primary" | "surface" | "secondary"} className="p-10 group hover:-translate-y-1 transition-all duration-300">
                 <div className="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center text-3xl mb-6 backdrop-blur">
                   <Icon name={item.icon} filled size="lg" className={item.variant === "primary" ? "text-white" : "text-[var(--primary)]"} />
                 </div>

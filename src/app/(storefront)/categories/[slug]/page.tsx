@@ -66,7 +66,7 @@ export default async function CategoryPage({
     );
   }
 
-  let products = { data: [] as any[], pagination: { total: 0, pages: 1 } };
+  let products: Awaited<ReturnType<typeof productService.list>> = { data: [], pagination: { total: 0, pages: 1, page: 1, limit: 20 } };
   try {
     products = await productService.list({
       page: 1,

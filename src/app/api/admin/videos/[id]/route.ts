@@ -55,7 +55,7 @@ export async function PUT(
     const body = await req.json();
     const parsed = updateSchema.parse(body);
 
-    const video = await videoService.update(id, parsed as any);
+    const video = await videoService.update(id, parsed);
     if (!video) {
       return NextResponse.json({ error: "Video not found" }, { status: 404 });
     }
@@ -64,7 +64,7 @@ export async function PUT(
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Validation error", errors: (error as any).errors },
+        { error: "Validation error", errors: error.errors },
         { status: 400 }
       );
     }

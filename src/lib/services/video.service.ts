@@ -59,7 +59,7 @@ export const videoService = {
       .insert(educationalVideos)
       .values({
         ...data,
-        videoCategory: data.videoCategory as any,
+        videoCategory: data.videoCategory,
       })
       .returning();
 
@@ -74,7 +74,7 @@ export const videoService = {
       .update(educationalVideos)
       .set({
         ...data,
-        videoCategory: data.videoCategory as any,
+        videoCategory: data.videoCategory,
       })
       .where(eq(educationalVideos.id, id))
       .returning();

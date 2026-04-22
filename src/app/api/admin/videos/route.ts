@@ -44,13 +44,13 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const parsed = videoSchema.parse(body);
 
-    const video = await videoService.create(parsed as any);
+    const video = await videoService.create(parsed);
 
     return NextResponse.json({ video }, { status: 201 });
   } catch (error) {
     if (error instanceof z.ZodError) {
       return NextResponse.json(
-        { error: "Validation error", errors: (error as any).errors },
+        { error: "Validation error", errors: error.errors },
         { status: 400 }
       );
     }
