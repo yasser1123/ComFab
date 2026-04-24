@@ -1,7 +1,7 @@
 import { db } from "@/lib/db";
 import { products, productSizes, productTags, categories } from "@/lib/db/schema";
-import { eq, and, ilike, gte, lte, desc, asc, count } from "drizzle-orm";
-import type { ProductListQuery } from "@/lib/validators";
+import { eq, and, ilike, gte, lte, desc, asc, count, sql } from "drizzle-orm";
+import type { ProductListQuery, CreateProductInput, UpdateProductInput } from "@/lib/validators";
 
 export const productService = {
   async list(params: ProductListQuery) {
@@ -97,5 +97,186 @@ export const productService = {
     ]);
 
     return { ...product, sizes, tags };
+  },
+
+  /**
+   * Admin: list all products with category info (no active filter).
+   */
+  async listAdmin(params: { page: number; limit: number; search?: string; categoryId?: string }) {
+    const { page, limit, search, categoryId } = params;
+    const offset = (page - 1) * limit;
+
+    const conditions = [];
+
+    if (search) {
+      conditions.push(ilike(products.name, `%${search}%`));
+    }
+
+    if (categoryId) {
+      conditions.push(eq(products.categoryId, categoryId));
+    }
+
+    const whereClause = conditions.length ? and(...conditions) : undefined;
+
+    const [rows, [{ total }]] = await Promise.all([
+      db
+        .select({
+          id: products.id,
+          name: products.name,
+          nameAr: products.nameAr,
+          slug: products.slug,
+          shortDescription: products.shortDescription,
+          basePrice: products.basePrice,
+          sku: products.sku,
+          images: products.images,
+          isActive: products.isActive,
+          sizingCustomizable: products.sizingCustomizable,
+          createdAt: products.createdAt,
+          categoryId: products.categoryId,
+          categoryName: categories.name,
+          categoryNameAr: categories.nameAr,
+        })
+        .from(products)
+        .leftJoin(categories, eq(products.categoryId, categories.id))
+        .where(whereClause)
+        .orderBy(desc(products.createdAt))
+        .limit(limit)
+        .offset(offset),
+      db
+        .select({ total: count() })
+        .from(products)
+        .where(whereClause),
+    ]);
+
+    return {
+      data: rows,
+      pagination: {
+        page,
+        limit,
+        total: Number(total),
+        pages: Math.ceil(Number(total) / limit),
+      },
+    };
+  },
+
+  /**
+   * Admin: get a single product by id (with sizes and tags).
+   */
+  async getById(id: string) {
+    const [product] = await db
+      .select()
+      .from(products)
+      .where(eq(products.id, id))
+      .limit(1);
+
+    if (!product) return null;
+
+    const [sizes, tags] = await Promise.all([
+      db.select().from(productSizes).where(eq(productSizes.productId, product.id)),
+      db.select().from(productTags).where(eq(productTags.productId, product.id)),
+    ]);
+
+    return { ...product, sizes, tags };
+  },
+
+  /**
+   * Admin: create a new product.
+   */
+  async create(input: CreateProductInput & {
+    sizes?: { sizeLabel: string; sizeType?: "standard" | "custom"; priceModifier?: string; stockQuantity?: number; sku: string }[];
+    tags?: string[];
+  }) {
+    const { sizes, tags, ...productData } = input;
+
+    const [newProduct] = await db
+      .insert(products)
+      .values({
+        name: productData.name,
+        nameAr: productData.nameAr,
+        slug: productData.slug,
+        categoryId: productData.categoryId,
+        description: productData.description,
+        descriptionAr: productData.descriptionAr,
+        shortDescription: productData.shortDescription,
+        shortDescriptionAr: productData.shortDescriptionAr,
+        basePrice: String(productData.basePrice),
+        sku: productData.sku,
+        images: productData.images ?? [],
+        isActive: productData.isActive ?? true,
+        sizingCustomizable: productData.sizingCustomizable ?? false,
+        metadata: productData.metadata,
+      })
+      .returning();
+
+    // Insert sizes if provided
+    if (sizes && sizes.length > 0) {
+      await db.insert(productSizes).values(
+        sizes.map((s) => ({
+          productId: newProduct.id,
+          sizeLabel: s.sizeLabel,
+          sizeType: s.sizeType ?? ("standard" as const),
+          priceModifier: s.priceModifier ?? "0",
+          stockQuantity: s.stockQuantity ?? 0,
+          sku: s.sku,
+        }))
+      );
+    }
+
+    // Insert tags if provided
+    if (tags && tags.length > 0) {
+      await db.insert(productTags).values(
+        tags.map((tag) => ({
+          productId: newProduct.id,
+          tag,
+        }))
+      );
+    }
+
+    return newProduct;
+  },
+
+  /**
+   * Admin: update an existing product.
+   */
+  async update(id: string, input: UpdateProductInput) {
+    const updateData: Record<string, unknown> = {};
+
+    if (input.name !== undefined) updateData.name = input.name;
+    if (input.nameAr !== undefined) updateData.nameAr = input.nameAr;
+    if (input.slug !== undefined) updateData.slug = input.slug;
+    if (input.categoryId !== undefined) updateData.categoryId = input.categoryId;
+    if (input.description !== undefined) updateData.description = input.description;
+    if (input.descriptionAr !== undefined) updateData.descriptionAr = input.descriptionAr;
+    if (input.shortDescription !== undefined) updateData.shortDescription = input.shortDescription;
+    if (input.shortDescriptionAr !== undefined) updateData.shortDescriptionAr = input.shortDescriptionAr;
+    if (input.basePrice !== undefined) updateData.basePrice = String(input.basePrice);
+    if (input.sku !== undefined) updateData.sku = input.sku;
+    if (input.images !== undefined) updateData.images = input.images;
+    if (input.isActive !== undefined) updateData.isActive = input.isActive;
+    if (input.sizingCustomizable !== undefined) updateData.sizingCustomizable = input.sizingCustomizable;
+    if (input.metadata !== undefined) updateData.metadata = input.metadata;
+
+    updateData.updatedAt = new Date();
+
+    const [updated] = await db
+      .update(products)
+      .set(updateData)
+      .where(eq(products.id, id))
+      .returning();
+
+    return updated ?? null;
+  },
+
+  /**
+   * Admin: delete a product (cascades to sizes and tags via DB constraints).
+   */
+  async remove(id: string) {
+    // Sizes and tags have onDelete: cascade, so this suffices
+    const [deleted] = await db
+      .delete(products)
+      .where(eq(products.id, id))
+      .returning();
+
+    return deleted ?? null;
   },
 };
