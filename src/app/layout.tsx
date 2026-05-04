@@ -87,7 +87,7 @@ export default async function RootLayout({
       suppressHydrationWarning
       className={`${manrope.variable} ${inter.variable} ${notoSansArabic.variable}`}
     >
-      <body className="min-h-screen antialiased">
+      <body className="min-h-screen antialiased" suppressHydrationWarning>
         <AuthProvider>
           <AnalyticsProvider>
             <NextIntlClientProvider messages={messages}>
