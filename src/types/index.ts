@@ -18,6 +18,9 @@ import type {
   newsletterSubscribers,
   coupons,
   customMeasurements,
+  doctorProfiles,
+  doctorDiscountTiers,
+  doctorMonthlyUsage,
 } from "@/lib/db/schema";
 
 // ─── Select Types (Read from DB) ─────────────────────────────────────────────
@@ -40,6 +43,9 @@ export type AnalyticsEvent = InferSelectModel<typeof analyticsEvents>;
 export type NewsletterSubscriber = InferSelectModel<typeof newsletterSubscribers>;
 export type Coupon = InferSelectModel<typeof coupons>;
 export type CustomMeasurement = InferSelectModel<typeof customMeasurements>;
+export type DoctorProfile = InferSelectModel<typeof doctorProfiles>;
+export type DoctorDiscountTier = InferSelectModel<typeof doctorDiscountTiers>;
+export type DoctorMonthlyUsage = InferSelectModel<typeof doctorMonthlyUsage>;
 
 // ─── Insert Types (Write to DB) ──────────────────────────────────────────────
 
@@ -61,6 +67,9 @@ export type NewAnalyticsEvent = InferInsertModel<typeof analyticsEvents>;
 export type NewNewsletterSubscriber = InferInsertModel<typeof newsletterSubscribers>;
 export type NewCoupon = InferInsertModel<typeof coupons>;
 export type NewCustomMeasurement = InferInsertModel<typeof customMeasurements>;
+export type NewDoctorProfile = InferInsertModel<typeof doctorProfiles>;
+export type NewDoctorDiscountTier = InferInsertModel<typeof doctorDiscountTiers>;
+export type NewDoctorMonthlyUsage = InferInsertModel<typeof doctorMonthlyUsage>;
 
 // ─── Extended Types (with relations) ─────────────────────────────────────────
 
@@ -87,6 +96,11 @@ export type CartWithItems = Cart & {
       product: Product;
     };
   })[];
+};
+
+export type DoctorProfileWithUser = DoctorProfile & {
+  user: User;
+  discountTier: DoctorDiscountTier | null;
 };
 
 // ─── API Response Types ──────────────────────────────────────────────────────

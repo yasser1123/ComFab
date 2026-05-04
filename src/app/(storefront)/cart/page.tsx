@@ -1,5 +1,7 @@
 "use client";
 
+import { useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
 import { useCartStore } from "@/lib/stores/cart.store";
 import { Button } from "@/components/atoms/Button";
 import { Heading } from "@/components/atoms/Heading";
@@ -7,15 +9,43 @@ import { EmptyState } from "@/components/atoms/EmptyState";
 import { CartItemRow } from "@/components/molecules/CartItemRow";
 import { CartSummary } from "@/components/organisms/CartSummary";
 import Link from "next/link";
-import { ArrowLeft, Trash2, ShieldCheck, Truck, RotateCcw, ShoppingBag } from "lucide-react";
+import { ArrowLeft, Trash2, ShieldCheck, Truck, RotateCcw, ShoppingBag, Stethoscope } from "lucide-react";
 
 export default function CartPage() {
+  const { data: session } = useSession();
   const { items, updateQuantity, removeItem, clearCart, totalItems, subtotal } = useCartStore();
+
+  const [discountPercent, setDiscountPercent] = useState(0);
+  const [discountTierName, setDiscountTierName] = useState<string | null>(null);
 
   const count = totalItems();
   const total = subtotal();
-  const shippingCost = total >= 1000 ? 0 : 50;
-  const grandTotal = total + shippingCost;
+  const discountAmount = discountPercent > 0 ? total * (discountPercent / 100) : 0;
+  const totalAfterDiscount = total - discountAmount;
+  const shippingCost = totalAfterDiscount >= 1000 ? 0 : 50;
+  const grandTotal = totalAfterDiscount + shippingCost;
+
+  // Fetch doctor discount
+  useEffect(() => {
+    if (!session?.user?.id || items.length === 0) return;
+    const totalPieces = items.reduce((sum, item) => sum + item.quantity, 0);
+    let cancelled = false;
+    fetch(`/api/doctor/discount?quantity=${totalPieces}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (!cancelled) {
+          setDiscountPercent(data.discountPercent || 0);
+          setDiscountTierName(data.tierName || null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setDiscountPercent(0);
+          setDiscountTierName(null);
+        }
+      });
+    return () => { cancelled = true; };
+  }, [session?.user?.id, items]);
 
   if (items.length === 0) {
     return (
@@ -92,6 +122,25 @@ export default function CartPage() {
               total={grandTotal}
               onCheckout={() => window.location.href = "/checkout"}
             />
+
+            {/* Doctor Discount Banner */}
+            {discountPercent > 0 && (
+              <div className="glass-card rounded-2xl p-5 shadow-sm border border-emerald-200 bg-emerald-50/80">
+                <div className="flex items-center gap-3 mb-2">
+                  <div className="w-9 h-9 rounded-xl bg-emerald-100 flex items-center justify-center">
+                    <Stethoscope className="h-4 w-4 text-emerald-700" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold text-emerald-800">خصم طبيب — {discountTierName}</p>
+                    <p className="text-xs text-emerald-600">{discountPercent}% خصم على طلبك</p>
+                  </div>
+                </div>
+                <div className="flex justify-between text-sm font-bold text-emerald-700 pt-2 border-t border-emerald-200">
+                  <span>التوفير</span>
+                  <span>-{discountAmount.toLocaleString("ar-EG")} ج.م</span>
+                </div>
+              </div>
+            )}
 
             {/* Free Shipping Progress */}
             {total < 1000 && (

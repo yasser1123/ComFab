@@ -9,7 +9,9 @@ import {
   Clock,
   XCircle,
   Package,
+  Plus,
 } from "lucide-react";
+import { CategoryFormModal } from "@/components/organisms/CategoryFormModal";
 
 interface Category {
   id: string;
@@ -51,6 +53,7 @@ export default function AdminCategoriesPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [showModal, setShowModal] = useState(false);
 
   const fetchCategories = async () => {
     setIsLoading(true);
@@ -101,13 +104,23 @@ export default function AdminCategoriesPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-slate-800">
-          Category Management
-        </h1>
-        <p className="text-sm text-slate-500 mt-1">
-          Manage product categories and their visibility status
-        </p>
+      <div className="flex items-center justify-between flex-wrap gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-800">
+            Category Management
+          </h1>
+          <p className="text-sm text-slate-500 mt-1">
+            Manage product categories and their visibility status
+          </p>
+        </div>
+        <Button
+          variant="teal"
+          onClick={() => setShowModal(true)}
+          className="gap-2"
+        >
+          <Plus className="h-4 w-4" />
+          Add Category
+        </Button>
       </div>
 
       {/* Stats Overview */}
@@ -264,6 +277,14 @@ export default function AdminCategoriesPage() {
           </div>
         </div>
       )}
+
+      {/* Add Category Modal */}
+      <CategoryFormModal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        onSuccess={fetchCategories}
+        categories={categories}
+      />
     </div>
   );
 }

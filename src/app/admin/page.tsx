@@ -10,6 +10,7 @@ import {
   Clock,
   Star,
   Eye,
+  Stethoscope,
 } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import { Heading } from "@/components/atoms/Heading";
@@ -27,6 +28,8 @@ interface Stats {
   pendingReviews: number;
   recentOrders: number;
   recentRevenue: number;
+  pendingDoctors: number;
+  approvedDoctors: number;
 }
 
 interface RecentOrder {
@@ -99,6 +102,18 @@ export default function AdminDashboardPage() {
       value: (stats?.pendingReviews || 0).toLocaleString("en-US"),
       icon: Star,
       href: "/admin/reviews",
+    },
+    {
+      label: "Pending Doctors",
+      value: (stats?.pendingDoctors || 0).toLocaleString("en-US"),
+      icon: Stethoscope,
+      href: "/admin/doctors?status=pending",
+    },
+    {
+      label: "Approved Doctors",
+      value: (stats?.approvedDoctors || 0).toLocaleString("en-US"),
+      icon: Stethoscope,
+      href: "/admin/doctors",
     },
   ];
 

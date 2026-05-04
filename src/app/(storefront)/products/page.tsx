@@ -4,7 +4,6 @@ import { productService } from "@/lib/services/product.service";
 import { ProductGrid } from "@/components/organisms/ProductGrid";
 import { FilterSidebar } from "@/components/organisms/FilterSidebar";
 import { EmptyState } from "@/components/atoms/EmptyState";
-import { ProductCardSkeleton } from "@/components/molecules/ProductCard";
 import { SectionLabel } from "@/components/atoms/SectionLabel";
 import { Heading } from "@/components/atoms/Heading";
 

@@ -117,6 +117,39 @@ export const createAddressSchema = z.object({
   isDefault: z.boolean().default(false),
 });
 
+// ─── Doctor Validators ───────────────────────────────────────────────────────
+
+export const doctorApplicationSchema = z.object({
+  medicalLicenseNumber: z.string().min(3, "Medical license number is required"),
+  specialization: z.string().min(2, "Specialization is required"),
+  hospitalOrClinic: z.string().optional(),
+  yearsOfExperience: z.coerce.number().int().min(0).optional(),
+  medicalIdUrl: z.string().url("Valid medical ID image URL is required"),
+  licenseDocumentUrl: z.string().url().optional().or(z.literal("")),
+  additionalDocumentUrl: z.string().url().optional().or(z.literal("")),
+});
+
+export const doctorReviewSchema = z.object({
+  verificationStatus: z.enum(["approved", "rejected", "under_review"]),
+  verificationNotes: z.string().optional(),
+  discountTierId: z.string().uuid().optional().nullable(),
+  monthlyQuota: z.coerce.number().int().min(0).optional(),
+});
+
+export const discountTierSchema = z.object({
+  name: z.string().min(1, "Tier name is required"),
+  description: z.string().optional(),
+  tiers: z.array(
+    z.object({
+      minQuantity: z.coerce.number().int().min(1),
+      maxQuantity: z.coerce.number().int().nullable(),
+      discountPercent: z.coerce.number().min(0).max(100),
+    })
+  ).min(1, "At least one discount bracket is required"),
+  isDefault: z.boolean().default(false),
+  isActive: z.boolean().default(true),
+});
+
 // ─── Query Params ────────────────────────────────────────────────────────────
 
 export const productListQuerySchema = z.object({
@@ -144,3 +177,6 @@ export type CreateSuccessStoryInput = z.infer<typeof createSuccessStorySchema>;
 export type NewsletterSubscribeInput = z.infer<typeof newsletterSubscribeSchema>;
 export type CreateAddressInput = z.infer<typeof createAddressSchema>;
 export type ProductListQuery = z.infer<typeof productListQuerySchema>;
+export type DoctorApplicationInput = z.infer<typeof doctorApplicationSchema>;
+export type DoctorReviewInput = z.infer<typeof doctorReviewSchema>;
+export type DiscountTierInput = z.infer<typeof discountTierSchema>;

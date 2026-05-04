@@ -1,5 +1,5 @@
 import { db } from "@/lib/db";
-import { wishlists, products, productSizes } from "@/lib/db/schema";
+import { wishlists, products } from "@/lib/db/schema";
 import { eq, and, count } from "drizzle-orm";
 
 export const wishlistService = {

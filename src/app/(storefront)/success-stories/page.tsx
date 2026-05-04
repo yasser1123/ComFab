@@ -7,7 +7,6 @@ import { Heading } from "@/components/atoms/Heading";
 import { SectionLabel } from "@/components/atoms/SectionLabel";
 import { StoryCard } from "@/components/molecules/StoryCard";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "قصص نجاح عملائنا | ComFab",
@@ -128,7 +127,6 @@ export default async function SuccessStoriesPage({ searchParams }: Props) {
   ]);
 
   const useRealData = stories.length > 0;
-  const emojis = ["💪", "🌟", "🏆", "✨", "🩹", "💎", "🌈", "🎯"];
 
   return (
     <main className="min-h-screen bg-mesh">
@@ -206,7 +204,7 @@ export default async function SuccessStoriesPage({ searchParams }: Props) {
         {/* Stories Grid */}
         {useRealData ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {stories.map((story, i) => (
+            {stories.map((story) => (
               <StoryCard
                  key={story.id}
                  id={story.id}

@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { NavItem } from "@/components/molecules/NavItem";
 import { Button } from "@/components/atoms/Button";
@@ -17,6 +16,8 @@ import {
   Settings,
   LogOut,
   HelpCircle,
+  Stethoscope,
+  Percent,
 } from "lucide-react";
 
 /**
@@ -32,9 +33,12 @@ const navItems = [
   { icon: Tags, label: "Categories", href: "/admin/categories" },
   { icon: ShoppingCart, label: "Orders", href: "/admin/orders" },
   { icon: Users, label: "Customers", href: "/admin/customers" },
+  { icon: Stethoscope, label: "Doctors", href: "/admin/doctors" },
+  { icon: Percent, label: "Discount Tiers", href: "/admin/discount-tiers" },
   { icon: Video, label: "Videos", href: "/admin/videos" },
   { icon: Star, label: "Success Stories", href: "/admin/success-stories" },
   { icon: BarChart3, label: "Insights", href: "/admin/insights" },
+  { icon: Settings, label: "Settings", href: "/admin/settings" },
 ];
 
 export interface AdminSidebarProps {
@@ -65,7 +69,10 @@ export function AdminSidebar({ activePath, className }: AdminSidebarProps) {
             label={item.label}
             icon={item.icon}
             variant="sidebar"
-            isActive={activePath === item.href}
+            isActive={
+              activePath === item.href ||
+              (item.href !== "/admin" && activePath?.startsWith(item.href))
+            }
           />
         ))}
       </nav>

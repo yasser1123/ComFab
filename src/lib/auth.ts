@@ -9,6 +9,7 @@ import {
   sessions,
   verificationTokens,
   authenticators,
+  doctorProfiles,
 } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
@@ -70,19 +71,37 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     }),
   ],
   callbacks: {
-    async jwt({ token, user, profile }) {
+    async jwt({ token, user }) {
       if (user) {
         token.role = user.role;
         token.id = user.id;
         token.picture = user.image ?? token.picture;
       }
+
+      // For doctors, fetch current verification status on each token refresh
+      if (token.role === "doctor" && token.id) {
+        try {
+          const [profile] = await db
+            .select({ verificationStatus: doctorProfiles.verificationStatus })
+            .from(doctorProfiles)
+            .where(eq(doctorProfiles.userId, token.id as string))
+            .limit(1);
+          token.doctorStatus = profile?.verificationStatus ?? "pending";
+        } catch {
+          token.doctorStatus = "pending";
+        }
+      }
+
       return token;
     },
     async session({ session, token }) {
       if (session.user) {
-        session.user.role = token.role as "customer" | "admin";
+        session.user.role = token.role as "customer" | "doctor" | "admin";
         session.user.id = token.id as string;
         session.user.image = token.picture as string | undefined;
+        if (token.doctorStatus) {
+          session.user.doctorStatus = token.doctorStatus as "pending" | "under_review" | "approved" | "rejected";
+        }
       }
       return session;
     },

@@ -2,13 +2,14 @@ import { db } from "@/lib/db";
 import {
   orders,
   orderItems,
-  carts,
   cartItems,
   productSizes,
   products,
+  doctorProfiles,
 } from "@/lib/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { generateOrderNumber } from "@/lib/utils";
+import { doctorService } from "./doctor.service";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -33,6 +34,7 @@ export const orderService = {
   /**
    * Create an order from the current cart.
    * Snapshots product names, sizes, and prices into order_items for history integrity.
+   * Applies doctor wholesale discount if the user is an approved doctor.
    */
   async create(data: CreateOrderInput) {
     // 1. Get cart items with product details
@@ -55,7 +57,27 @@ export const orderService = {
       throw new Error("Cart is empty");
     }
 
-    // 2. Calculate totals
+    // 2. Check for doctor discount
+    let discountPercent = 0;
+    let doctorProfileId: string | null = null;
+
+    const [profile] = await db
+      .select()
+      .from(doctorProfiles)
+      .where(eq(doctorProfiles.userId, data.userId))
+      .limit(1);
+
+    if (profile && profile.verificationStatus === "approved") {
+      doctorProfileId = profile.id;
+      const totalPieces = items.reduce((sum, item) => sum + item.quantity, 0);
+      const discountResult = await doctorService.getDiscountForQuantity(
+        profile.id,
+        totalPieces
+      );
+      discountPercent = discountResult.discountPercent;
+    }
+
+    // 3. Calculate totals
     let subtotal = 0;
     const orderItemEntries = items.map((item) => {
       const unitPrice =
@@ -71,11 +93,15 @@ export const orderService = {
       };
     });
 
-    const shippingCost = subtotal >= 1000 ? 0 : 50; // Free shipping over 1000 EGP
-    const tax = 0; // No tax for now
-    const total = subtotal + shippingCost + tax;
+    // Apply doctor discount
+    const discountAmount = discountPercent > 0 ? subtotal * (discountPercent / 100) : 0;
+    const subtotalAfterDiscount = subtotal - discountAmount;
 
-    // 3. Create order with items in a single flow
+    const shippingCost = subtotalAfterDiscount >= 1000 ? 0 : 50; // Free shipping over 1000 EGP
+    const tax = 0; // No tax for now
+    const total = subtotalAfterDiscount + shippingCost + tax;
+
+    // 4. Create order with items in a single flow
     const orderNumber = generateOrderNumber();
 
     const [order] = await db
@@ -94,7 +120,7 @@ export const orderService = {
       })
       .returning();
 
-    // 4. Insert order items with snapshots
+    // 5. Insert order items with snapshots
     await db.insert(orderItems).values(
       orderItemEntries.map((item) => ({
         orderId: order.id,
@@ -102,12 +128,24 @@ export const orderService = {
       }))
     );
 
-    // 5. Clear the cart
+    // 6. Clear the cart
     await db.delete(cartItems).where(eq(cartItems.cartId, data.cartId));
+
+    // 7. Track doctor usage if discount was applied
+    if (doctorProfileId && discountAmount > 0) {
+      const totalPieces = items.reduce((sum, item) => sum + item.quantity, 0);
+      await doctorService.incrementUsage(
+        doctorProfileId,
+        totalPieces,
+        discountAmount
+      );
+    }
 
     return {
       ...order,
       items: orderItemEntries,
+      discountPercent,
+      discountAmount,
     };
   },
 

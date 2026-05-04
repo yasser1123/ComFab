@@ -3,7 +3,6 @@ import { Manrope, Inter, Noto_Sans_Arabic } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
 import { AuthProvider } from "@/components/providers/AuthProvider";
-import { AnalyticsProvider } from "@/components/providers/AnalyticsProvider";
 import "./globals.css";
 
 // ─── Self-hosted fonts via next/font (eliminates render-blocking CSS) ─────
@@ -89,11 +88,9 @@ export default async function RootLayout({
     >
       <body className="min-h-screen antialiased" suppressHydrationWarning>
         <AuthProvider>
-          <AnalyticsProvider>
-            <NextIntlClientProvider messages={messages}>
+          <NextIntlClientProvider messages={messages}>
               {children}
             </NextIntlClientProvider>
-          </AnalyticsProvider>
         </AuthProvider>
       </body>
     </html>

@@ -29,3 +29,5 @@ export type { AdminTopBarProps } from "./AdminTopBar";
 
 export { DataTable, StatusCell, AvatarCell } from "./DataTable";
 export type { DataTableProps, DataTableColumn, DataTableRow } from "./DataTable";
+
+export { CategoryFormModal } from "./CategoryFormModal";
