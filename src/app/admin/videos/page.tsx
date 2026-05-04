@@ -10,7 +10,6 @@ import {
   Eye,
   Edit,
   Trash2,
-  AlertTriangle,
   Play
 } from "lucide-react";
 

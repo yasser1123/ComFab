@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { products, productSizes, productTags, categories } from "@/lib/db/schema";
-import { eq, and, ilike, gte, lte, desc, asc, count, sql } from "drizzle-orm";
+import { eq, and, ilike, gte, lte, desc, asc, count } from "drizzle-orm";
 import type { ProductListQuery, CreateProductInput, UpdateProductInput } from "@/lib/validators";
 
 export const productService = {

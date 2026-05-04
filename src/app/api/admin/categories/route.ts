@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { adminService } from "@/lib/services/admin.service";
+import { db } from "@/lib/db";
+import { categories } from "@/lib/db/schema";
 
 /**
  * GET /api/admin/categories — List all categories (admin).
@@ -65,6 +67,62 @@ export async function PUT(req: NextRequest) {
     console.error("PUT /api/admin/categories error:", error);
     return NextResponse.json(
       { error: "Failed to update category" },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * POST /api/admin/categories — Create a new category.
+ * Body: { name, nameAr, slug, description?, descriptionAr?, parentId?, imageUrl?, sortOrder?, status? }
+ */
+export async function POST(req: NextRequest) {
+  const session = await auth();
+  if (!session?.user || session.user.role !== "admin") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  try {
+    const body = await req.json();
+    const { name, nameAr, slug, description, descriptionAr, parentId, imageUrl, sortOrder, status } = body;
+
+    if (!name || !nameAr || !slug) {
+      return NextResponse.json(
+        { error: "name, nameAr, and slug are required" },
+        { status: 400 }
+      );
+    }
+
+    const [created] = await db
+      .insert(categories)
+      .values({
+        name,
+        nameAr,
+        slug,
+        description: description || null,
+        descriptionAr: descriptionAr || null,
+        parentId: parentId || null,
+        imageUrl: imageUrl || null,
+        sortOrder: sortOrder ?? 0,
+        status: status || "active",
+      })
+      .returning();
+
+    return NextResponse.json({ category: created }, { status: 201 });
+  } catch (error: unknown) {
+    console.error("POST /api/admin/categories error:", error);
+
+    // Check for unique constraint violation on slug
+    const message = error instanceof Error ? error.message : "";
+    if (message.includes("unique") || message.includes("duplicate")) {
+      return NextResponse.json(
+        { error: "A category with that slug already exists" },
+        { status: 409 }
+      );
+    }
+
+    return NextResponse.json(
+      { error: "Failed to create category" },
       { status: 500 }
     );
   }

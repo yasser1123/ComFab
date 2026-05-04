@@ -1,0 +1,275 @@
+import { db } from "@/lib/db";
+import {
+  doctorProfiles,
+  doctorDiscountTiers,
+  doctorMonthlyUsage,
+  users,
+} from "@/lib/db/schema";
+import { eq, desc, and, sql } from "drizzle-orm";
+
+export const doctorService = {
+  /**
+   * Submit a doctor application. Creates profile and upgrades user role.
+   */
+  async submitApplication(
+    userId: string,
+    data: {
+      medicalLicenseNumber: string;
+      specialization: string;
+      hospitalOrClinic?: string;
+      yearsOfExperience?: number;
+      medicalIdUrl: string;
+      licenseDocumentUrl?: string;
+      additionalDocumentUrl?: string;
+    }
+  ) {
+    // Check if user already has a doctor profile
+    const [existing] = await db
+      .select()
+      .from(doctorProfiles)
+      .where(eq(doctorProfiles.userId, userId))
+      .limit(1);
+
+    if (existing) {
+      throw new Error("Doctor application already submitted");
+    }
+
+    // Get default discount tier
+    const [defaultTier] = await db
+      .select()
+      .from(doctorDiscountTiers)
+      .where(eq(doctorDiscountTiers.isDefault, true))
+      .limit(1);
+
+    // Create doctor profile
+    const [profile] = await db
+      .insert(doctorProfiles)
+      .values({
+        userId,
+        medicalLicenseNumber: data.medicalLicenseNumber,
+        specialization: data.specialization,
+        hospitalOrClinic: data.hospitalOrClinic || null,
+        yearsOfExperience: data.yearsOfExperience ?? null,
+        medicalIdUrl: data.medicalIdUrl,
+        licenseDocumentUrl: data.licenseDocumentUrl || null,
+        additionalDocumentUrl: data.additionalDocumentUrl || null,
+        verificationStatus: "pending",
+        discountTierId: defaultTier?.id ?? null,
+      })
+      .returning();
+
+    // Upgrade user role to "doctor"
+    await db
+      .update(users)
+      .set({ role: "doctor" })
+      .where(eq(users.id, userId));
+
+    return profile;
+  },
+
+  /**
+   * Get a doctor's profile by user ID.
+   */
+  async getProfile(userId: string) {
+    const [profile] = await db
+      .select()
+      .from(doctorProfiles)
+      .where(eq(doctorProfiles.userId, userId))
+      .limit(1);
+
+    if (!profile) return null;
+
+    // Get discount tier if assigned
+    let discountTier = null;
+    if (profile.discountTierId) {
+      const [tier] = await db
+        .select()
+        .from(doctorDiscountTiers)
+        .where(eq(doctorDiscountTiers.id, profile.discountTierId))
+        .limit(1);
+      discountTier = tier || null;
+    }
+
+    // Get user info
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+
+    return { ...profile, user, discountTier };
+  },
+
+  /**
+   * List all doctor applications with optional status filter.
+   */
+  async listApplications(status?: string) {
+    let query = db
+      .select({
+        profile: doctorProfiles,
+        userName: sql<string>`CONCAT(${users.firstName}, ' ', ${users.lastName})`,
+        userEmail: users.email,
+        userImage: users.image,
+      })
+      .from(doctorProfiles)
+      .innerJoin(users, eq(doctorProfiles.userId, users.id))
+      .orderBy(desc(doctorProfiles.createdAt));
+
+    if (status && status !== "all") {
+      query = query.where(
+        eq(
+          doctorProfiles.verificationStatus,
+          status as "pending" | "under_review" | "approved" | "rejected"
+        )
+      ) as typeof query;
+    }
+
+    return query;
+  },
+
+  /**
+   * Review a doctor application (approve/reject).
+   */
+  async reviewApplication(
+    profileId: string,
+    data: {
+      verificationStatus: "approved" | "rejected" | "under_review";
+      verificationNotes?: string;
+      discountTierId?: string | null;
+      monthlyQuota?: number;
+    },
+    reviewerId: string
+  ) {
+    const updateData: Record<string, unknown> = {
+      verificationStatus: data.verificationStatus,
+      verificationNotes: data.verificationNotes || null,
+      reviewedBy: reviewerId,
+      reviewedAt: new Date(),
+    };
+
+    if (data.discountTierId !== undefined) {
+      updateData.discountTierId = data.discountTierId;
+    }
+    if (data.monthlyQuota !== undefined) {
+      updateData.monthlyQuota = data.monthlyQuota;
+    }
+
+    const [updated] = await db
+      .update(doctorProfiles)
+      .set(updateData)
+      .where(eq(doctorProfiles.id, profileId))
+      .returning();
+
+    return updated;
+  },
+
+  /**
+   * Calculate discount percentage for a given quantity based on doctor's tier.
+   */
+  async getDiscountForQuantity(doctorProfileId: string, quantity: number) {
+    const [profile] = await db
+      .select()
+      .from(doctorProfiles)
+      .where(eq(doctorProfiles.id, doctorProfileId))
+      .limit(1);
+
+    if (!profile || profile.verificationStatus !== "approved" || !profile.discountTierId) {
+      return { discountPercent: 0, tierName: null };
+    }
+
+    const [tier] = await db
+      .select()
+      .from(doctorDiscountTiers)
+      .where(eq(doctorDiscountTiers.id, profile.discountTierId))
+      .limit(1);
+
+    if (!tier || !tier.isActive) {
+      return { discountPercent: 0, tierName: null };
+    }
+
+    // Find the matching bracket
+    const brackets = tier.tiers as {
+      minQuantity: number;
+      maxQuantity: number | null;
+      discountPercent: number;
+    }[];
+
+    let discountPercent = 0;
+    for (const bracket of brackets) {
+      if (
+        quantity >= bracket.minQuantity &&
+        (bracket.maxQuantity === null || quantity <= bracket.maxQuantity)
+      ) {
+        discountPercent = bracket.discountPercent;
+        break;
+      }
+    }
+
+    return { discountPercent, tierName: tier.name };
+  },
+
+  /**
+   * Get monthly usage for a doctor profile.
+   */
+  async getMonthlyUsage(doctorProfileId: string, month: number, year: number) {
+    const [usage] = await db
+      .select()
+      .from(doctorMonthlyUsage)
+      .where(
+        and(
+          eq(doctorMonthlyUsage.doctorProfileId, doctorProfileId),
+          eq(doctorMonthlyUsage.month, month),
+          eq(doctorMonthlyUsage.year, year)
+        )
+      )
+      .limit(1);
+
+    return usage || { piecesOrdered: 0, discountTotal: "0" };
+  },
+
+  /**
+   * Increment monthly usage after an order.
+   */
+  async incrementUsage(
+    doctorProfileId: string,
+    pieces: number,
+    discountAmount: number
+  ) {
+    const now = new Date();
+    const month = now.getMonth() + 1;
+    const year = now.getFullYear();
+
+    // Upsert: insert or update
+    const [existing] = await db
+      .select()
+      .from(doctorMonthlyUsage)
+      .where(
+        and(
+          eq(doctorMonthlyUsage.doctorProfileId, doctorProfileId),
+          eq(doctorMonthlyUsage.month, month),
+          eq(doctorMonthlyUsage.year, year)
+        )
+      )
+      .limit(1);
+
+    if (existing) {
+      await db
+        .update(doctorMonthlyUsage)
+        .set({
+          piecesOrdered: existing.piecesOrdered + pieces,
+          discountTotal: String(
+            parseFloat(existing.discountTotal || "0") + discountAmount
+          ),
+        })
+        .where(eq(doctorMonthlyUsage.id, existing.id));
+    } else {
+      await db.insert(doctorMonthlyUsage).values({
+        doctorProfileId,
+        month,
+        year,
+        piecesOrdered: pieces,
+        discountTotal: String(discountAmount),
+      });
+    }
+  },
+};

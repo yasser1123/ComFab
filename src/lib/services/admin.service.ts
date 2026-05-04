@@ -2,10 +2,10 @@ import { db } from "@/lib/db";
 import {
   users,
   orders,
-  orderItems,
   products,
   categories,
   productReviews,
+  doctorProfiles,
 } from "@/lib/db/schema";
 import { eq, count, sum, sql, desc, and, gte } from "drizzle-orm";
 
@@ -78,6 +78,18 @@ export const adminService = {
         )
       );
 
+    // Pending doctor applications
+    const [pendingDoctorsResult] = await db
+      .select({ count: count() })
+      .from(doctorProfiles)
+      .where(eq(doctorProfiles.verificationStatus, "pending"));
+
+    // Total approved doctors
+    const [approvedDoctorsResult] = await db
+      .select({ count: count() })
+      .from(doctorProfiles)
+      .where(eq(doctorProfiles.verificationStatus, "approved"));
+
     return {
       totalRevenue: parseFloat(revenueResult?.total || "0"),
       totalOrders: ordersResult?.count || 0,
@@ -88,6 +100,8 @@ export const adminService = {
       pendingReviews: pendingReviewsResult?.count || 0,
       recentOrders: recentOrdersResult?.count || 0,
       recentRevenue: parseFloat(recentRevenueResult?.total || "0"),
+      pendingDoctors: pendingDoctorsResult?.count || 0,
+      approvedDoctors: approvedDoctorsResult?.count || 0,
     };
   },
 

@@ -356,7 +356,7 @@ async function seed() {
       .values(GUEST_USER)
       .onConflictDoNothing({ target: schema.users.id });
     console.log("   ✅ Guest user ready");
-  } catch (_err) {
+  } catch {
     console.log("   ⚠️  Guest user may already exist, skipping");
   }
 

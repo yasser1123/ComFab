@@ -18,7 +18,14 @@ import type { AdapterAccountType } from "next-auth/adapters";
 
 // ─── Enums ────────────────────────────────────────────────────────────────────
 
-export const userRoleEnum = pgEnum("user_role", ["customer", "admin"]);
+export const userRoleEnum = pgEnum("user_role", ["customer", "doctor", "admin"]);
+
+export const doctorVerificationStatusEnum = pgEnum("doctor_verification_status", [
+  "pending",
+  "under_review",
+  "approved",
+  "rejected",
+]);
 
 export const categoryStatusEnum = pgEnum("category_status", [
   "active",
@@ -556,14 +563,117 @@ export const customMeasurements = pgTable("custom_measurements", {
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
+// ─── Doctor Discount Tiers ───────────────────────────────────────────────────
+
+export const doctorDiscountTiers = pgTable("doctor_discount_tiers", {
+  id: uuid("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
+  name: varchar("name", { length: 100 }).notNull(),
+  description: text("description"),
+  tiers: jsonb("tiers")
+    .$type<
+      {
+        minQuantity: number;
+        maxQuantity: number | null;
+        discountPercent: number;
+      }[]
+    >()
+    .notNull(),
+  isDefault: boolean("is_default").notNull().default(false),
+  isActive: boolean("is_active").notNull().default(true),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});
+
+// ─── Doctor Profiles ─────────────────────────────────────────────────────────
+
+export const doctorProfiles = pgTable("doctor_profiles", {
+  id: uuid("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
+  userId: uuid("user_id")
+    .notNull()
+    .unique()
+    .references(() => users.id, { onDelete: "cascade" }),
+  medicalLicenseNumber: varchar("medical_license_number", { length: 100 }).notNull(),
+  specialization: text("specialization").notNull(),
+  hospitalOrClinic: text("hospital_or_clinic"),
+  yearsOfExperience: integer("years_of_experience"),
+  medicalIdUrl: text("medical_id_url").notNull(),
+  licenseDocumentUrl: text("license_document_url"),
+  additionalDocumentUrl: text("additional_document_url"),
+  verificationStatus: doctorVerificationStatusEnum("verification_status")
+    .notNull()
+    .default("pending"),
+  verificationNotes: text("verification_notes"),
+  reviewedBy: uuid("reviewed_by").references(() => users.id),
+  reviewedAt: timestamp("reviewed_at"),
+  discountTierId: uuid("discount_tier_id").references(() => doctorDiscountTiers.id),
+  monthlyQuota: integer("monthly_quota").default(0),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  updatedAt: timestamp("updated_at")
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+});
+
+// ─── Doctor Monthly Usage ────────────────────────────────────────────────────
+
+export const doctorMonthlyUsage = pgTable(
+  "doctor_monthly_usage",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    doctorProfileId: uuid("doctor_profile_id")
+      .notNull()
+      .references(() => doctorProfiles.id, { onDelete: "cascade" }),
+    month: integer("month").notNull(),
+    year: integer("year").notNull(),
+    piecesOrdered: integer("pieces_ordered").notNull().default(0),
+    discountTotal: decimal("discount_total", { precision: 10, scale: 2 }).default("0"),
+  },
+  (table) => [
+    uniqueIndex("doctor_usage_month_idx").on(
+      table.doctorProfileId,
+      table.month,
+      table.year
+    ),
+  ]
+);
+
 // ─── Relations ────────────────────────────────────────────────────────────────
 
-export const usersRelations = relations(users, ({ many }) => ({
+export const usersRelations = relations(users, ({ many, one }) => ({
   addresses: many(addresses),
   orders: many(orders),
   reviews: many(productReviews),
   wishlists: many(wishlists),
   carts: many(carts),
+  doctorProfile: one(doctorProfiles),
+}));
+
+export const doctorProfilesRelations = relations(doctorProfiles, ({ one }) => ({
+  user: one(users, {
+    fields: [doctorProfiles.userId],
+    references: [users.id],
+  }),
+  discountTier: one(doctorDiscountTiers, {
+    fields: [doctorProfiles.discountTierId],
+    references: [doctorDiscountTiers.id],
+  }),
+  reviewer: one(users, {
+    fields: [doctorProfiles.reviewedBy],
+    references: [users.id],
+    relationName: "reviewer",
+  }),
+}));
+
+export const doctorMonthlyUsageRelations = relations(doctorMonthlyUsage, ({ one }) => ({
+  doctorProfile: one(doctorProfiles, {
+    fields: [doctorMonthlyUsage.doctorProfileId],
+    references: [doctorProfiles.id],
+  }),
 }));
 
 export const addressesRelations = relations(addresses, ({ one }) => ({

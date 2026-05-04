@@ -16,9 +16,9 @@ import {
   CreditCard,
   Check,
   Loader2,
-  ShieldCheck,
   Truck,
   Home,
+  Stethoscope,
 } from "lucide-react";
 
 interface SavedAddress {
@@ -98,10 +98,34 @@ export default function CheckoutPage() {
 
   const [paymentMethod, setPaymentMethod] = useState("cash_on_delivery");
 
+  // Doctor discount state
+  const [discountPercent, setDiscountPercent] = useState(0);
+  const [discountTierName, setDiscountTierName] = useState<string | null>(null);
+
   const total = subtotal();
   const count = totalItems();
-  const shippingCost = total >= 1000 ? 0 : 50;
-  const grandTotal = total + shippingCost;
+  const discountAmount = discountPercent > 0 ? total * (discountPercent / 100) : 0;
+  const totalAfterDiscount = total - discountAmount;
+  const shippingCost = totalAfterDiscount >= 1000 ? 0 : 50;
+  const grandTotal = totalAfterDiscount + shippingCost;
+
+  // Fetch doctor discount whenever cart changes
+  useEffect(() => {
+    if (!session?.user?.id) return;
+    const totalPieces = items.reduce((sum, item) => sum + item.quantity, 0);
+    if (totalPieces <= 0) return;
+
+    fetch(`/api/doctor/discount?quantity=${totalPieces}`)
+      .then((r) => r.json())
+      .then((data) => {
+        setDiscountPercent(data.discountPercent || 0);
+        setDiscountTierName(data.tierName || null);
+      })
+      .catch(() => {
+        setDiscountPercent(0);
+        setDiscountTierName(null);
+      });
+  }, [session?.user?.id, items]);
 
   const currentStepIndex = STEPS.findIndex((s) => s.id === currentStep);
 
@@ -737,6 +761,18 @@ export default function CheckoutPage() {
                   <span>المجموع الفرعي</span>
                   <span>{total.toLocaleString("ar-EG")} ج.م</span>
                 </div>
+
+                {/* Doctor Discount Line */}
+                {discountPercent > 0 && (
+                  <div className="flex justify-between text-emerald-600">
+                    <span className="flex items-center gap-1.5">
+                      <Stethoscope className="h-3.5 w-3.5" />
+                      خصم طبيب ({discountTierName} — {discountPercent}%)
+                    </span>
+                    <span className="font-bold">-{discountAmount.toLocaleString("ar-EG")} ج.م</span>
+                  </div>
+                )}
+
                 <div className="flex justify-between">
                   <span>الشحن</span>
                   <span className={shippingCost === 0 ? "text-[var(--secondary)] font-bold text-xs uppercase tracking-wider" : ""}>

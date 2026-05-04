@@ -22,6 +22,11 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { eventType, eventData, pageUrl } = body;
 
+    // Guard: never record analytics for admin pages
+    if (pageUrl && typeof pageUrl === "string" && pageUrl.includes("/admin")) {
+      return NextResponse.json({ success: true }); // silently skip
+    }
+
     const userAgent = req.headers.get("user-agent") || null;
     const referrer = req.headers.get("referer") || null;
 
