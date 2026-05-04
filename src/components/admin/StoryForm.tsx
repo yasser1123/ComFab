@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { CloudinaryUploadWidget } from "@/components/ui/CloudinaryUploadWidget";
 import { Save, Loader2 } from "lucide-react";
 
 type Category = { id: string; nameAr: string; name: string };
@@ -21,6 +22,8 @@ type StoryData = {
   patientQuoteAr?: string | null;
   categoryId?: string | null;
   productSlugs?: string[] | null;
+  beforeImages?: string[] | null;
+  afterImages?: string[] | null;
   status?: string | null;
   consentGiven?: boolean | null;
   sortOrder?: number | null;
@@ -59,6 +62,17 @@ export function StoryForm({ categories, story }: Props) {
     setForm((prev) => ({ ...prev, [field]: value }));
   }
 
+  const [beforeImages, setBeforeImages] = useState<string[]>(story?.beforeImages ?? []);
+  const [afterImages, setAfterImages] = useState<string[]>(story?.afterImages ?? []);
+
+  const handleBeforeImagesChange = useCallback((imgs: string[]) => {
+    setBeforeImages(imgs);
+  }, []);
+
+  const handleAfterImagesChange = useCallback((imgs: string[]) => {
+    setAfterImages(imgs);
+  }, []);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -75,6 +89,8 @@ export function StoryForm({ categories, story }: Props) {
       patientQuote: form.patientQuote || undefined,
       patientQuoteAr: form.patientQuoteAr || undefined,
       categoryId: form.categoryId || undefined,
+      beforeImages,
+      afterImages,
       productSlugs: form.productSlugs
         ? form.productSlugs
             .split(",")
@@ -239,6 +255,31 @@ export function StoryForm({ categories, story }: Props) {
             value={form.patientQuote}
             onChange={(e) => set("patientQuote", e.target.value)}
             className="w-full rounded-xl border border-slate-200 px-4 py-2.5 text-sm focus:outline-none focus:border-[#32b0b0] focus:ring-1 focus:ring-[#32b0b0]/30 resize-none"
+          />
+        </div>
+      </div>
+
+      {/* Before & After Images */}
+      <div className="bg-white rounded-2xl border border-slate-100 shadow-sm p-6 space-y-6">
+        <h2 className="text-base font-semibold text-slate-700 border-b border-slate-100 pb-3">
+          صور قبل وبعد
+        </h2>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <CloudinaryUploadWidget
+            images={beforeImages}
+            onImagesChange={handleBeforeImagesChange}
+            maxImages={6}
+            folder="comfab/stories/before"
+            label="صور قبل العلاج"
+            helpText="صور المريض قبل استخدام المنتج"
+          />
+          <CloudinaryUploadWidget
+            images={afterImages}
+            onImagesChange={handleAfterImagesChange}
+            maxImages={6}
+            folder="comfab/stories/after"
+            label="صور بعد العلاج"
+            helpText="صور المريض بعد استخدام المنتج"
           />
         </div>
       </div>

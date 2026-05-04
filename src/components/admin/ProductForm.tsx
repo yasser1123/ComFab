@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState, useTransition, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/atoms/Button";
+import { CloudinaryUploadWidget } from "@/components/ui/CloudinaryUploadWidget";
 import {
   Save,
   Loader2,
@@ -65,10 +66,11 @@ export function ProductForm({ categories, product }: Props) {
     shortDescriptionAr: product?.shortDescriptionAr ?? "",
     basePrice: product?.basePrice ?? "",
     sku: product?.sku ?? "",
-    images: product?.images?.join(", ") ?? "",
     isActive: product?.isActive ?? true,
     sizingCustomizable: product?.sizingCustomizable ?? false,
   });
+
+  const [imageUrls, setImageUrls] = useState<string[]>(product?.images ?? []);
 
   const [sizes, setSizes] = useState<SizeInput[]>([]);
   const [tags, setTags] = useState<string>("");
@@ -114,16 +116,13 @@ export function ProductForm({ categories, product }: Props) {
     setSizes((prev) => prev.filter((_, i) => i !== index));
   }
 
+  const handleImagesChange = useCallback((newImages: string[]) => {
+    setImageUrls(newImages);
+  }, []);
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
-
-    const imageUrls = form.images
-      ? form.images
-          .split(",")
-          .map((s) => s.trim())
-          .filter(Boolean)
-      : [];
 
     const tagList = tags
       ? tags
@@ -381,19 +380,14 @@ export function ProductForm({ categories, product }: Props) {
             Product Images
           </h2>
         </div>
-        <div>
-          <label className={labelClass}>Image URLs (comma-separated)</label>
-          <textarea
-            rows={2}
-            value={form.images}
-            onChange={(e) => set("images", e.target.value)}
-            className={`${inputClass} resize-none`}
-            placeholder="https://example.com/image1.jpg, https://example.com/image2.jpg"
-          />
-          <p className="text-[10px] text-[var(--outline)] mt-1">
-            Enter full image URLs separated by commas
-          </p>
-        </div>
+        <CloudinaryUploadWidget
+          images={imageUrls}
+          onImagesChange={handleImagesChange}
+          maxImages={8}
+          folder="comfab/products"
+          label="Upload Product Images"
+          helpText="The first image will be used as the main product image. Drag to reorder."
+        />
       </div>
 
       {/* ── Sizes (only for new products) ─────────────────────── */}
