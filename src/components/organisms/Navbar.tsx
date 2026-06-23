@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   ShoppingCart,
@@ -16,7 +17,6 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
-import { Input } from "@/components/atoms/Input";
 import { useState, useRef, useEffect } from "react";
 import { useCartStore } from "@/lib/stores/cart.store";
 import { useSession, signOut } from "next-auth/react";
@@ -29,11 +29,24 @@ import { useSession, signOut } from "next-auth/react";
  */
 export function Navbar() {
   const t = useTranslations();
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
+  const [avatarError, setAvatarError] = useState(false);
   const { totalItems, openDrawer } = useCartStore();
   const { data: session } = useSession();
   const dropdownRef = useRef<HTMLDivElement>(null);
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      router.push(`/products?search=${encodeURIComponent(searchQuery.trim())}`);
+      setSearchQuery("");
+      setMobileSearchOpen(false);
+    }
+  };
 
   const count = totalItems();
 
@@ -93,16 +106,20 @@ export function Navbar() {
         {/* Actions */}
         <div className="flex items-center gap-2">
           {/* Search (desktop) */}
-          <div className="hidden lg:block">
-            <Input
-              pill
-              icon={<Search className="h-4 w-4" />}
-              placeholder={t("common.search") + "..."}
-              className="w-40"
-            />
-          </div>
+          <form onSubmit={handleSearch} className="hidden lg:block">
+            <div className="flex items-center bg-[var(--surface-container-high)] rounded-full px-4 py-2 focus-within:ring-2 focus-within:ring-[var(--primary)]/20 transition-all">
+              <Search className="flex-shrink-0 text-[var(--outline)] me-2 h-4 w-4" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder={t("common.search") + "..."}
+                className="bg-transparent border-none focus:ring-0 text-sm w-40 font-[var(--font-sans)] outline-none placeholder:text-[var(--outline-variant)]"
+              />
+            </div>
+          </form>
 
-          <Button variant="ghost" size="icon" aria-label={t("common.search")} className="lg:hidden">
+          <Button variant="ghost" size="icon" aria-label={t("common.search")} className="lg:hidden" onClick={() => setMobileSearchOpen(!mobileSearchOpen)}>
             <Search className="h-5 w-5 text-[var(--on-surface-variant)]" />
           </Button>
 
@@ -123,8 +140,16 @@ export function Navbar() {
                 className="flex items-center gap-1.5 px-2 py-1.5 rounded-full hover:bg-[var(--primary-fixed)]/40 transition-colors"
               >
                 <div className="w-8 h-8 rounded-full overflow-hidden ring-2 ring-[var(--outline-variant)]/40">
-                  {session.user.image ? (
-                    <Image src={session.user.image} className="w-full h-full object-cover rounded-full" alt="user" width={32} height={32} />
+                  {session.user.image && !avatarError ? (
+                    <Image
+                      src={session.user.image}
+                      className="w-full h-full object-cover rounded-full"
+                      alt={session.user.name || "user"}
+                      width={32}
+                      height={32}
+                      unoptimized
+                      onError={() => setAvatarError(true)}
+                    />
                   ) : (
                     <div className="w-full h-full gradient-primary flex items-center justify-center text-white text-xs font-bold">
                       {session.user.name?.[0]?.toUpperCase() || "U"}

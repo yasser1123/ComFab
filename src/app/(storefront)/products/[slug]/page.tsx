@@ -6,6 +6,7 @@ import { productService } from "@/lib/services/product.service";
 import { ChevronRight, AlertCircle } from "lucide-react";
 import { AddToCartButton } from "@/components/storefront/AddToCartButton";
 import { AddToWishlist } from "@/components/storefront/AddToWishlist";
+import { ProductImageGallery } from "@/components/storefront/ProductImageGallery";
 import {
   ProductJsonLd,
   BreadcrumbJsonLd,
@@ -118,38 +119,10 @@ export default async function ProductDetailPage({
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
           {/* Images */}
           <div className="sticky top-24">
-            <div className="aspect-square rounded-3xl overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-100">
-              {product.images && (product.images as string[]).length > 0 ? (
-                <Image
-                  src={(product.images as string[])[0]}
-                  alt={product.nameAr || product.name}
-                  width={600}
-                  height={600}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-8xl opacity-20">🏥</div>
-              )}
-            </div>
-            {/* Thumbnail Strip */}
-            {product.images && (product.images as string[]).length > 1 && (
-              <div className="flex gap-3 mt-4">
-                {(product.images as string[]).slice(0, 4).map((img, i) => (
-                  <div
-                    key={i}
-                    className="w-20 h-20 rounded-xl overflow-hidden border-2 border-slate-100 hover:border-[#32b0b0] transition-colors cursor-pointer"
-                  >
-                    <Image
-                      src={img}
-                      alt=""
-                      width={80}
-                      height={80}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                ))}
-              </div>
-            )}
+            <ProductImageGallery
+              images={(product.images as string[]) ?? []}
+              alt={product.nameAr || product.name}
+            />
           </div>
 
           {/* Details */}

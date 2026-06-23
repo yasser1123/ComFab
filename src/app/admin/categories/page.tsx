@@ -10,6 +10,7 @@ import {
   XCircle,
   Package,
   Plus,
+  Trash2,
 } from "lucide-react";
 import { CategoryFormModal } from "@/components/organisms/CategoryFormModal";
 
@@ -53,6 +54,7 @@ export default function AdminCategoriesPage() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const [showModal, setShowModal] = useState(false);
 
   const fetchCategories = async () => {
@@ -90,6 +92,38 @@ export default function AdminCategoriesPage() {
       }
     } finally {
       setUpdatingId(null);
+    }
+  };
+
+  const handleDelete = async (categoryId: string, name: string) => {
+    if (
+      !confirm(
+        `Are you sure you want to delete "${name}"? This action cannot be undone.`
+      )
+    ) {
+      return;
+    }
+
+    setDeletingId(categoryId);
+    try {
+      const res = await fetch("/api/admin/categories", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ categoryId }),
+      });
+
+      if (!res.ok) {
+        const data = await res.json();
+        alert(data.error || "Failed to delete category");
+        return;
+      }
+
+      setCategories((prev) => prev.filter((c) => c.id !== categoryId));
+    } catch (err) {
+      console.error("Failed to delete category:", err);
+      alert("Failed to delete category. Please try again.");
+    } finally {
+      setDeletingId(null);
     }
   };
 
@@ -169,7 +203,7 @@ export default function AdminCategoriesPage() {
                   <th className="text-center px-6 py-4">Products</th>
                   <th className="text-left px-6 py-4">Status</th>
                   <th className="text-center px-6 py-4">Order</th>
-                  <th className="px-6 py-4">Change Status</th>
+                  <th className="px-6 py-4">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
@@ -267,6 +301,19 @@ export default function AdminCategoriesPage() {
                               </Button>
                             );
                           })}
+                          {/* Delete button */}
+                          <button
+                            onClick={() => handleDelete(cat.id, cat.name)}
+                            disabled={deletingId === cat.id}
+                            className="w-7 h-7 rounded-lg hover:bg-red-50 flex items-center justify-center text-slate-400 hover:text-red-500 transition-colors disabled:opacity-50 ms-1"
+                            title="Delete category"
+                          >
+                            {deletingId === cat.id ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              <Trash2 className="h-3 w-3" />
+                            )}
+                          </button>
                         </div>
                       </td>
                     </tr>

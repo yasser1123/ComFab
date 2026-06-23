@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { products, productSizes, productTags, categories } from "@/lib/db/schema";
-import { eq, and, ilike, gte, lte, desc, asc, count } from "drizzle-orm";
+import { eq, and, or, ilike, gte, lte, desc, asc, count } from "drizzle-orm";
 import type { ProductListQuery, CreateProductInput, UpdateProductInput } from "@/lib/validators";
 
 export const productService = {
@@ -24,7 +24,12 @@ export const productService = {
     }
 
     if (search) {
-      conditions.push(ilike(products.name, `%${search}%`));
+      conditions.push(
+        or(
+          ilike(products.name, `%${search}%`),
+          ilike(products.nameAr, `%${search}%`)
+        )!
+      );
     }
 
     if (minPrice !== undefined) {

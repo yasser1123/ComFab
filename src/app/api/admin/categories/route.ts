@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { adminService } from "@/lib/services/admin.service";
 import { db } from "@/lib/db";
 import { categories } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
 
 /**
  * GET /api/admin/categories — List all categories (admin).
@@ -127,3 +128,55 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+
+/**
+ * DELETE /api/admin/categories — Remove a category.
+ * Body: { categoryId }
+ */
+export async function DELETE(req: NextRequest) {
+  const session = await auth();
+  if (!session?.user || session.user.role !== "admin") {
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
+
+  try {
+    const { categoryId } = await req.json();
+
+    if (!categoryId) {
+      return NextResponse.json(
+        { error: "categoryId is required" },
+        { status: 400 }
+      );
+    }
+
+    const [deleted] = await db
+      .delete(categories)
+      .where(eq(categories.id, categoryId))
+      .returning();
+
+    if (!deleted) {
+      return NextResponse.json(
+        { error: "Category not found" },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({ deleted: true, category: deleted });
+  } catch (error: unknown) {
+    console.error("DELETE /api/admin/categories error:", error);
+
+    const message = error instanceof Error ? error.message : "";
+    if (message.includes("foreign key") || message.includes("violates")) {
+      return NextResponse.json(
+        { error: "Cannot delete category — it still has products assigned to it. Remove or reassign products first." },
+        { status: 409 }
+      );
+    }
+
+    return NextResponse.json(
+      { error: "Failed to delete category" },
+      { status: 500 }
+    );
+  }
+}
+

@@ -102,7 +102,7 @@ export function ProductCard({
         {shortDescriptionAr && (
           <p className="text-xs text-[var(--on-surface-variant)] line-clamp-2 mb-3">{shortDescriptionAr}</p>
         )}
-        <div className="flex justify-between items-end">
+        <div className="flex justify-between items-center mb-4">
           <span className="text-xl font-headline font-extrabold text-[var(--primary)]">
             {Number(basePrice).toLocaleString("ar-EG")} <span className="text-xs text-[var(--outline)]">ج.م</span>
           </span>
@@ -113,6 +113,15 @@ export function ProductCard({
             </div>
           )}
         </div>
+
+        {/* Add to Cart CTA — links to detail page for size selection */}
+        <Link
+          href={`/products/${slug}`}
+          className="flex items-center justify-center gap-2 w-full py-2.5 rounded-full bg-[var(--primary)] text-white text-sm font-bold hover:opacity-90 transition-opacity shadow-[0_8px_20px_-4px_var(--primary-shadow,rgba(148,105,236,0.3))]"
+        >
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+          أضف للسلة
+        </Link>
       </div>
     </div>
   );

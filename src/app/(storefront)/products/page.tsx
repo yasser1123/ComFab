@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { productService } from "@/lib/services/product.service";
+import { categoryService } from "@/lib/services/category.service";
 import { ProductGrid } from "@/components/organisms/ProductGrid";
 import { FilterSidebar } from "@/components/organisms/FilterSidebar";
 import { EmptyState } from "@/components/atoms/EmptyState";
@@ -57,14 +58,25 @@ export default async function ProductsPage({
 }) {
   const params = await searchParams;
 
-  const categories = [
-    { id: "all", label: "الكل", checked: true },
-    { id: "burns", label: "ملابس الحروق" },
-    { id: "cosmetic", label: "الجراحة التجميلية" },
-    { id: "liposuction", label: "شفط الدهون" },
-    { id: "varicose", label: "دوالي الأوردة" },
-    { id: "neck", label: "دعامات الرقبة" },
-  ];
+  // Fetch categories from DB for the filter sidebar
+  let dbCategories: { id: string; name: string; nameAr: string; slug: string }[] = [];
+  try {
+    const cats = await categoryService.listRoots("active");
+    dbCategories = cats.map((c) => ({
+      id: c.id,
+      name: c.name,
+      nameAr: c.nameAr,
+      slug: c.slug,
+    }));
+  } catch {
+    dbCategories = [];
+  }
+
+  const filterCategories = dbCategories.map((cat) => ({
+    id: cat.id,
+    label: cat.nameAr || cat.name,
+    slug: cat.slug,
+  }));
 
   const sizes = [
     { id: "s", label: "S" },
@@ -74,6 +86,9 @@ export default async function ProductsPage({
     { id: "xxl", label: "XXL" },
     { id: "3xl", label: "3XL" },
   ];
+
+  // Active filter count for display
+  const activeFilters = [params.search, params.category, params.sortBy !== "newest" ? params.sortBy : null].filter(Boolean);
 
   return (
     <div className="flex-1">
@@ -91,13 +106,19 @@ export default async function ProductsPage({
           <p className="text-[var(--on-surface-variant)] text-lg max-w-2xl">
             تصفح مجموعتنا الكاملة من الملابس الطبية الضاغطة المصممة لراحتك وسرعة تعافيك.
           </p>
+          {activeFilters.length > 0 && (
+            <p className="text-sm text-[var(--secondary)] mt-3 font-medium">
+              🔍 {activeFilters.length} فلتر نشط
+              {params.search && <span className="ms-2 text-[var(--outline)]">— &quot;{params.search}&quot;</span>}
+            </p>
+          )}
         </div>
       </div>
 
       <div className="container mx-auto px-4 md:px-8 py-16">
         <div className="flex flex-col lg:flex-row gap-8 lg:gap-16">
           <FilterSidebar
-            categories={categories}
+            categories={filterCategories}
             sizes={sizes}
             className="hidden lg:block lg:w-64"
           />
