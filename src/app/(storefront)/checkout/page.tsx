@@ -216,15 +216,16 @@ export default function CheckoutPage() {
   };
 
   return (
-    <main className="min-h-screen bg-mesh">
+    <main className="min-h-screen">
       {/* Header */}
-      <div className="bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)]/10 py-10">
-        <div className="container mx-auto px-4 md:px-8">
+      <div className="pt-32 pb-6 px-6 md:px-12 max-w-7xl mx-auto">
           <div className="flex items-center gap-4 mb-8">
-            <Link href="/cart" className="w-10 h-10 rounded-full flex items-center justify-center bg-white text-[var(--on-surface-variant)] hover:bg-[var(--primary)] hover:text-white transition-colors border border-[var(--outline-variant)]/10">
+            <Link href="/cart" className="w-10 h-10 rounded-full flex items-center justify-center bg-[var(--surface-container-high)] text-[var(--on-surface-variant)] hover:bg-[var(--primary)] hover:text-white transition-colors">
               <ArrowLeft className="h-5 w-5 rotate-180 rtl:rotate-0" />
             </Link>
-            <Heading level={2}>إتمام الطلب</Heading>
+            <h1 className="font-headline font-extrabold text-4xl md:text-5xl tracking-tighter text-[var(--on-surface)]">
+              إتمام <span className="text-[var(--primary)] italic">الطلب</span>
+            </h1>
           </div>
 
           {/* Steps Indicator */}
@@ -275,9 +276,8 @@ export default function CheckoutPage() {
             })}
           </div>
         </div>
-      </div>
 
-      <div className="container mx-auto px-4 md:px-8 py-12">
+      <div className="px-6 md:px-12 pb-24 max-w-7xl mx-auto">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
           {/* Form Area */}
           <div className="lg:col-span-8">

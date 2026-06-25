@@ -62,29 +62,19 @@ export default function CartPage() {
   }
 
   return (
-    <div className="flex-1 bg-mesh">
-      {/* Header */}
-      <div className="bg-[var(--surface-container-low)]/80 backdrop-blur-xl border-b border-[var(--outline-variant)]/10 py-10 relative overflow-hidden">
-        <div className="absolute top-[-50%] right-[-10%] w-[400px] h-[400px] bg-[var(--primary)]/10 rounded-full blur-[100px] pointer-events-none" />
-        
-        <div className="container mx-auto px-4 md:px-8 relative z-10 flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <Link
-              href="/products"
-              className="w-10 h-10 rounded-full flex items-center justify-center bg-[var(--surface-container-high)] text-[var(--on-surface-variant)] hover:bg-[var(--primary)] hover:text-white transition-colors"
-            >
-              <ArrowLeft className="h-5 w-5 rotate-180 rtl:rotate-0" />
-            </Link>
-            <div>
-              <Heading level={2}>سلة التسوق</Heading>
-              <p className="text-[var(--outline)] text-sm">{count} منتج في السلة</p>
-            </div>
-          </div>
-        </div>
-      </div>
+    <div className="flex-1">
+      {/* Header — Stitch editorial pattern */}
+      <header className="pt-32 pb-12 px-6 md:px-12 max-w-7xl mx-auto">
+        <h1 className="font-headline font-extrabold text-5xl md:text-6xl tracking-tighter text-[var(--on-surface)] mb-4">
+          سلة <span className="text-[var(--primary)] italic">التسوق</span>
+        </h1>
+        <p className="font-label uppercase tracking-widest text-[var(--outline)] text-xs">
+          مراجعة المنتجات المختارة ({count} منتج)
+        </p>
+      </header>
 
-      <div className="container mx-auto px-4 md:px-8 py-12">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+      <div className="px-6 md:px-12 pb-24 max-w-7xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           {/* Cart Items */}
           <div className="lg:col-span-8 space-y-6">
             <div className="flex items-center justify-between">

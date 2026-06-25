@@ -32,24 +32,19 @@ export default async function EducationalVideosPage() {
   ];
 
   return (
-    <div className="bg-mesh min-h-screen">
-      {/* Header */}
-      <div className="bg-white/40 backdrop-blur-3xl border-b border-[var(--outline-variant)]/10 py-20 relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-80 h-80 bg-[var(--primary)]/10 rounded-full blur-[100px] pointer-events-none" />
-        <div className="absolute top-20 left-10 w-64 h-64 bg-[var(--secondary)]/10 rounded-full blur-[80px] pointer-events-none" />
-        
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
-          <SectionLabel className="mb-6 mx-auto inline-flex justify-center border-white">مركز التعلم</SectionLabel>
-          <Heading level={1} className="mb-6">
-            Educational <HeadingAccent>Videos</HeadingAccent>
-          </Heading>
-          <p className="text-[var(--on-surface-variant)] text-lg max-w-2xl mx-auto leading-relaxed">
-            Learn everything you need to know about wearing, caring for, and getting the most out of your medical compression garments.
-          </p>
-        </div>
-      </div>
+    <div className="min-h-screen">
+      {/* Header — Editorial pattern */}
+      <header className="pt-28 pb-16 px-4 md:px-8 lg:px-24 text-center">
+        <SectionLabel className="mb-4 mx-auto inline-flex justify-center">مركز التعلم</SectionLabel>
+        <h1 className="font-headline font-extrabold text-5xl md:text-6xl tracking-tighter text-[var(--on-surface)] mb-6">
+          Educational <span className="text-[var(--primary)] italic font-light">Videos</span>
+        </h1>
+        <p className="text-[var(--on-surface-variant)] text-lg max-w-2xl mx-auto leading-relaxed">
+          Learn everything you need to know about wearing, caring for, and getting the most out of your medical compression garments.
+        </p>
+      </header>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      <div className="px-4 md:px-8 lg:px-24 pb-20">
         {videos.length === 0 ? (
           <div className="py-20">
             <EmptyState

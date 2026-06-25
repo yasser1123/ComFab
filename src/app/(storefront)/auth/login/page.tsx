@@ -75,28 +75,66 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="min-h-screen bg-slate-50/50">
-      {/* Header */}
-      <div className="gradient-hero text-white py-10">
-        <div className="container mx-auto px-4">
-          <div className="flex items-center gap-3 mb-2">
-            <Link
-              href="/"
-              className="text-white/60 hover:text-white transition-colors"
-            >
-              <ArrowLeft className="h-5 w-5 rotate-180 rtl:rotate-0" />
-            </Link>
-            <h1 className="text-2xl font-extrabold">تسجيل الدخول</h1>
+    <main className="min-h-screen bg-mesh flex items-center justify-center p-6 md:p-12">
+      <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-2 overflow-hidden rounded-[2.5rem] shadow-2xl shadow-[var(--primary)]/10 bg-[var(--surface-container-lowest)]">
+        {/* Left Side: Brand Editorial */}
+        <div className="relative hidden lg:flex flex-col justify-between p-16 overflow-hidden">
+          <div className="absolute inset-0 bg-[var(--primary)] opacity-5" />
+          <div className="absolute -top-24 -left-24 w-96 h-96 bg-[var(--primary)]/20 rounded-full blur-3xl" />
+          <div className="absolute -bottom-24 -right-24 w-96 h-96 bg-[var(--secondary)]/20 rounded-full blur-3xl" />
+          <div className="relative z-10">
+            <div className="flex items-center gap-3 mb-12">
+              <div className="w-10 h-10 rounded-xl bg-[var(--primary)] flex items-center justify-center text-white">
+                <ShieldCheck className="h-5 w-5" />
+              </div>
+              <span className="font-headline font-bold text-2xl tracking-tight text-[var(--on-surface)]">ComFab</span>
+            </div>
+            <h1 className="font-headline text-5xl font-extrabold text-[var(--on-surface)] leading-[1.1] mb-8 tracking-tight">
+              ملابس طبية<br />
+              <span className="text-[var(--primary)]">بدقة سريرية.</span>
+            </h1>
+            <div className="space-y-6 max-w-md">
+              <div className="flex items-start gap-4 p-4 rounded-2xl glass-panel border border-white/40">
+                <ShieldCheck className="h-5 w-5 text-[var(--secondary)] mt-1 shrink-0" />
+                <div>
+                  <h3 className="font-headline font-bold text-[var(--on-surface)]">جودة طبية معتمدة</h3>
+                  <p className="text-sm text-[var(--on-surface-variant)] leading-relaxed">أقمشة مستدامة المصدر مصممة لأفضل أداء وتعافي</p>
+                </div>
+              </div>
+              <div className="flex items-start gap-4 p-4 rounded-2xl glass-panel border border-white/40">
+                <Lock className="h-5 w-5 text-[var(--secondary)] mt-1 shrink-0" />
+                <div>
+                  <h3 className="font-headline font-bold text-[var(--on-surface)]">تسجيل آمن</h3>
+                  <p className="text-sm text-[var(--on-surface-variant)] leading-relaxed">بياناتك محمية بأحدث تقنيات التشفير</p>
+                </div>
+              </div>
+            </div>
           </div>
-          <p className="text-white/60 text-sm">
-            مرحباً بك مجدداً! سجل دخولك لمتابعة طلباتك
-          </p>
+          <div className="relative z-10">
+            <p className="text-[var(--on-surface-variant)] text-sm font-medium">© {new Date().getFullYear()} ComFab. جودة سريرية، لمسة إنسانية.</p>
+          </div>
         </div>
-      </div>
 
-      <div className="container mx-auto px-4 -mt-6">
-        <div className="max-w-md mx-auto">
-          <div className="bg-white rounded-2xl border border-slate-100 p-8 shadow-lg">
+        {/* Right Side: Auth Form */}
+        <div className="p-8 md:p-16 lg:p-20 bg-[var(--surface-container-low)] flex flex-col justify-center">
+          {/* Mobile Logo */}
+          <div className="lg:hidden flex items-center gap-2 mb-12">
+            <div className="w-8 h-8 rounded-lg bg-[var(--primary)] flex items-center justify-center text-white">
+              <ShieldCheck className="h-4 w-4" />
+            </div>
+            <span className="font-headline font-bold text-xl tracking-tight">ComFab</span>
+          </div>
+
+          <div className="mb-10">
+            <h2 className="font-headline text-3xl font-extrabold text-[var(--on-surface)] mb-2">
+              مرحباً بعودتك
+            </h2>
+            <p className="text-sm text-[var(--on-surface-variant)]">
+              سجل دخولك لمتابعة طلباتك
+            </p>
+          </div>
+
+          <div className="bg-white rounded-2xl p-8 shadow-sm">
             {/* Trust Badge */}
             <div className="flex items-center gap-2 justify-center mb-8">
               <div className="w-10 h-10 rounded-full gradient-primary flex items-center justify-center">
@@ -238,11 +276,11 @@ export default function LoginPage() {
             </Button>
 
             {/* Register Link */}
-            <p className="text-center text-sm text-slate-500 mt-6">
+            <p className="text-center text-sm text-[var(--on-surface-variant)] mt-6">
               ليس لديك حساب؟{" "}
               <Link
                 href="/auth/register"
-                className="text-[#32b0b0] font-semibold hover:underline"
+                className="text-[var(--secondary)] font-semibold hover:underline"
               >
                 إنشاء حساب جديد
               </Link>

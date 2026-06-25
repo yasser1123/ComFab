@@ -92,38 +92,35 @@ export default async function ProductsPage({
 
   return (
     <div className="flex-1">
-      {/* Header */}
-      <div className="bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)]/10 pt-16 pb-20 relative overflow-hidden">
-        {/* Decorative elements */}
-        <div className="absolute -top-40 -right-40 w-96 h-96 bg-[var(--primary)]/5 rounded-full blur-[100px] pointer-events-none" />
-        <div className="absolute top-10 left-10 w-64 h-64 bg-[var(--secondary)]/10 rounded-full blur-[80px] pointer-events-none" />
-
-        <div className="container mx-auto px-4 md:px-8 relative z-10">
-          <SectionLabel className="mb-4">التسوق</SectionLabel>
-          <Heading level={1} className="mb-4">
-            المنتجات <span className="text-[var(--primary)] font-light italic">الطبية.</span>
-          </Heading>
-          <p className="text-[var(--on-surface-variant)] text-lg max-w-2xl">
-            تصفح مجموعتنا الكاملة من الملابس الطبية الضاغطة المصممة لراحتك وسرعة تعافيك.
-          </p>
-          {activeFilters.length > 0 && (
-            <p className="text-sm text-[var(--secondary)] mt-3 font-medium">
-              🔍 {activeFilters.length} فلتر نشط
-              {params.search && <span className="ms-2 text-[var(--outline)]">— &quot;{params.search}&quot;</span>}
-            </p>
-          )}
+      {/* Header — Stitch pattern: label + headline left, count + sort right */}
+      <header className="pt-28 pb-12 px-4 md:px-8 max-w-[1600px] mx-auto">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+          <div>
+            <SectionLabel className="mb-2">التسوق</SectionLabel>
+            <Heading level={1} className="text-5xl font-extrabold tracking-tighter">
+              المنتجات <span className="text-[var(--primary)] font-light italic">الطبية.</span>
+            </Heading>
+          </div>
+          <div className="flex items-center gap-4 text-sm font-medium text-[var(--on-surface-variant)]">
+            {activeFilters.length > 0 && (
+              <span className="text-[var(--secondary)] font-bold">
+                🔍 {activeFilters.length} فلتر نشط
+                {params.search && <span className="ms-2 text-[var(--outline)]">— &quot;{params.search}&quot;</span>}
+              </span>
+            )}
+          </div>
         </div>
-      </div>
+      </header>
 
-      <div className="container mx-auto px-4 md:px-8 py-16">
-        <div className="flex flex-col lg:flex-row gap-8 lg:gap-16">
+      <div className="px-4 md:px-8 pb-20 max-w-[1600px] mx-auto">
+        <div className="flex flex-col lg:flex-row gap-12">
           <FilterSidebar
             categories={filterCategories}
             sizes={sizes}
-            className="hidden lg:block lg:w-64"
+            className="hidden lg:block lg:w-72"
           />
 
-          <div className="flex-1">
+          <div className="flex-grow">
             <Suspense fallback={<ProductGrid loading products={[]} skeletonCount={8} />}>
               <ProductGridData searchParams={params} />
             </Suspense>

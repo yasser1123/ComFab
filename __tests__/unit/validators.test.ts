@@ -1,0 +1,492 @@
+/**
+ * Unit Tests — Zod Validation Schemas
+ *
+ * Covers test plan IDs: V1–V8 (Section 2.1)
+ * Tests all Zod schemas defined in src/lib/validators/index.ts
+ */
+
+import { describe, it, expect } from "vitest";
+import {
+  loginSchema,
+  registerSchema,
+  createProductSchema,
+  addToCartSchema,
+  createAddressSchema,
+  productListQuerySchema,
+  newsletterSubscribeSchema,
+  createCategorySchema,
+  createOrderSchema,
+  doctorApplicationSchema,
+  doctorReviewSchema,
+  discountTierSchema,
+} from "@/lib/validators";
+
+// ─── V1: loginSchema — valid ────────────────────────────────────────────────
+
+describe("loginSchema", () => {
+  it("V1: accepts valid email and password", () => {
+    const result = loginSchema.safeParse({
+      email: "doctor@hospital.com",
+      password: "SecureP@ss1",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("V2: rejects invalid email", () => {
+    const result = loginSchema.safeParse({
+      email: "not-an-email",
+      password: "12345678",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects password shorter than 8 characters", () => {
+    const result = loginSchema.safeParse({
+      email: "user@test.com",
+      password: "short",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects missing fields", () => {
+    const result = loginSchema.safeParse({});
+    expect(result.success).toBe(false);
+  });
+});
+
+// ─── V3: registerSchema — password mismatch ─────────────────────────────────
+
+describe("registerSchema", () => {
+  const validRegister = {
+    email: "new@comfab.com",
+    password: "MySecure8!",
+    confirmPassword: "MySecure8!",
+    firstName: "Ahmed",
+    lastName: "Yasser",
+  };
+
+  it("accepts valid registration data", () => {
+    const result = registerSchema.safeParse(validRegister);
+    expect(result.success).toBe(true);
+  });
+
+  it("V3: rejects password mismatch", () => {
+    const result = registerSchema.safeParse({
+      ...validRegister,
+      confirmPassword: "DifferentPassword",
+    });
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      const paths = result.error.issues.map((i) => i.path.join("."));
+      expect(paths).toContain("confirmPassword");
+    }
+  });
+
+  it("rejects short first name", () => {
+    const result = registerSchema.safeParse({
+      ...validRegister,
+      firstName: "A",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects short last name", () => {
+    const result = registerSchema.safeParse({
+      ...validRegister,
+      lastName: "B",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects weak password (< 8 chars)", () => {
+    const result = registerSchema.safeParse({
+      ...validRegister,
+      password: "123",
+      confirmPassword: "123",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts optional phone", () => {
+    const result = registerSchema.safeParse({
+      ...validRegister,
+      phone: "+201012345678",
+    });
+    expect(result.success).toBe(true);
+  });
+});
+
+// ─── V4: addToCartSchema — negative quantity ────────────────────────────────
+
+describe("addToCartSchema", () => {
+  it("accepts valid sizeId and positive quantity", () => {
+    const result = addToCartSchema.safeParse({
+      sizeId: "550e8400-e29b-41d4-a716-446655440000",
+      quantity: 3,
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("V4: rejects negative quantity", () => {
+    const result = addToCartSchema.safeParse({
+      sizeId: "550e8400-e29b-41d4-a716-446655440000",
+      quantity: -1,
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects zero quantity", () => {
+    const result = addToCartSchema.safeParse({
+      sizeId: "550e8400-e29b-41d4-a716-446655440000",
+      quantity: 0,
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects non-uuid sizeId", () => {
+    const result = addToCartSchema.safeParse({
+      sizeId: "not-a-uuid",
+      quantity: 1,
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects float quantity", () => {
+    const result = addToCartSchema.safeParse({
+      sizeId: "550e8400-e29b-41d4-a716-446655440000",
+      quantity: 2.5,
+    });
+    expect(result.success).toBe(false);
+  });
+});
+
+// ─── V5: createProductSchema — missing name ─────────────────────────────────
+
+describe("createProductSchema", () => {
+  const validProduct = {
+    name: "Burn Suit Full Body",
+    nameAr: "بدلة ضاغطة كاملة للحروق",
+    slug: "burn-suit-full-body",
+    categoryId: "550e8400-e29b-41d4-a716-446655440000",
+    basePrice: "2500",
+    sku: "CF-BURN-FB-001",
+  };
+
+  it("accepts valid product data", () => {
+    const result = createProductSchema.safeParse(validProduct);
+    expect(result.success).toBe(true);
+  });
+
+  it("V5: rejects empty product name", () => {
+    const result = createProductSchema.safeParse({
+      ...validProduct,
+      name: "",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects empty Arabic product name", () => {
+    const result = createProductSchema.safeParse({
+      ...validProduct,
+      nameAr: "",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects non-uuid categoryId", () => {
+    const result = createProductSchema.safeParse({
+      ...validProduct,
+      categoryId: "bad-id",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts numeric basePrice", () => {
+    const result = createProductSchema.safeParse({
+      ...validProduct,
+      basePrice: 2500,
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("defaults isActive to true", () => {
+    const result = createProductSchema.safeParse(validProduct);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.isActive).toBe(true);
+    }
+  });
+
+  it("defaults images to empty array", () => {
+    const result = createProductSchema.safeParse(validProduct);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.images).toEqual([]);
+    }
+  });
+});
+
+// ─── V6: createAddressSchema — missing city ─────────────────────────────────
+
+describe("createAddressSchema", () => {
+  const validAddress = {
+    line1: "12 Tahrir Square",
+    city: "Cairo",
+  };
+
+  it("accepts valid address", () => {
+    const result = createAddressSchema.safeParse(validAddress);
+    expect(result.success).toBe(true);
+  });
+
+  it("V6: rejects empty city", () => {
+    const result = createAddressSchema.safeParse({
+      ...validAddress,
+      city: "",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects empty address line1", () => {
+    const result = createAddressSchema.safeParse({
+      ...validAddress,
+      line1: "",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("defaults country to Egypt", () => {
+    const result = createAddressSchema.safeParse(validAddress);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.country).toBe("Egypt");
+    }
+  });
+
+  it("defaults isDefault to false", () => {
+    const result = createAddressSchema.safeParse(validAddress);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.isDefault).toBe(false);
+    }
+  });
+});
+
+// ─── V7: productListQuerySchema — invalid sort ──────────────────────────────
+
+describe("productListQuerySchema", () => {
+  it("accepts valid query params", () => {
+    const result = productListQuerySchema.safeParse({
+      page: 1,
+      limit: 12,
+      sortBy: "price_asc",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("V7: rejects invalid sortBy value", () => {
+    const result = productListQuerySchema.safeParse({
+      sortBy: "invalid_sort",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("coerces string numbers to integers", () => {
+    const result = productListQuerySchema.safeParse({
+      page: "3",
+      limit: "20",
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.page).toBe(3);
+      expect(result.data.limit).toBe(20);
+    }
+  });
+
+  it("defaults to page 1 and limit 20", () => {
+    const result = productListQuerySchema.safeParse({});
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.page).toBe(1);
+      expect(result.data.limit).toBe(20);
+      expect(result.data.sortBy).toBe("newest");
+      expect(result.data.status).toBe("active");
+    }
+  });
+
+  it("rejects negative page", () => {
+    const result = productListQuerySchema.safeParse({ page: -1 });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects limit > 100", () => {
+    const result = productListQuerySchema.safeParse({ limit: 200 });
+    expect(result.success).toBe(false);
+  });
+});
+
+// ─── V8: newsletterSubscribeSchema — valid ──────────────────────────────────
+
+describe("newsletterSubscribeSchema", () => {
+  it("V8: accepts valid email", () => {
+    const result = newsletterSubscribeSchema.safeParse({
+      email: "subscriber@test.com",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects invalid email", () => {
+    const result = newsletterSubscribeSchema.safeParse({
+      email: "not-valid",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts optional categoryId as UUID", () => {
+    const result = newsletterSubscribeSchema.safeParse({
+      email: "subscriber@test.com",
+      categoryId: "550e8400-e29b-41d4-a716-446655440000",
+    });
+    expect(result.success).toBe(true);
+  });
+});
+
+// ─── Bonus: createCategorySchema ────────────────────────────────────────────
+
+describe("createCategorySchema", () => {
+  it("accepts valid category", () => {
+    const result = createCategorySchema.safeParse({
+      name: "Burns Treatment",
+      nameAr: "علاج الحروق",
+      slug: "burns-treatment",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects empty name", () => {
+    const result = createCategorySchema.safeParse({
+      name: "",
+      nameAr: "علاج الحروق",
+      slug: "burns-treatment",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("defaults status to active", () => {
+    const result = createCategorySchema.safeParse({
+      name: "Test",
+      nameAr: "اختبار",
+      slug: "test",
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.status).toBe("active");
+    }
+  });
+});
+
+// ─── Bonus: createOrderSchema ───────────────────────────────────────────────
+
+describe("createOrderSchema", () => {
+  it("accepts valid order data", () => {
+    const result = createOrderSchema.safeParse({
+      shippingAddressId: "550e8400-e29b-41d4-a716-446655440000",
+      paymentMethod: "cod",
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects non-uuid addressId", () => {
+    const result = createOrderSchema.safeParse({
+      shippingAddressId: "not-uuid",
+      paymentMethod: "cod",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects empty paymentMethod", () => {
+    const result = createOrderSchema.safeParse({
+      shippingAddressId: "550e8400-e29b-41d4-a716-446655440000",
+      paymentMethod: "",
+    });
+    expect(result.success).toBe(false);
+  });
+});
+
+// ─── Bonus: doctorApplicationSchema ─────────────────────────────────────────
+
+describe("doctorApplicationSchema", () => {
+  const validApp = {
+    medicalLicenseNumber: "LIC-123456",
+    specialization: "Dermatology",
+    medicalIdUrl: "https://res.cloudinary.com/demo/image/upload/medical-id.jpg",
+  };
+
+  it("accepts valid doctor application", () => {
+    const result = doctorApplicationSchema.safeParse(validApp);
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects short license number", () => {
+    const result = doctorApplicationSchema.safeParse({
+      ...validApp,
+      medicalLicenseNumber: "AB",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects non-url medicalIdUrl", () => {
+    const result = doctorApplicationSchema.safeParse({
+      ...validApp,
+      medicalIdUrl: "not-a-url",
+    });
+    expect(result.success).toBe(false);
+  });
+});
+
+// ─── Bonus: discountTierSchema ──────────────────────────────────────────────
+
+describe("discountTierSchema", () => {
+  it("accepts valid discount tier with brackets", () => {
+    const result = discountTierSchema.safeParse({
+      name: "Standard Wholesale",
+      tiers: [
+        { minQuantity: 10, maxQuantity: 49, discountPercent: 10 },
+        { minQuantity: 50, maxQuantity: null, discountPercent: 20 },
+      ],
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it("rejects empty tier name", () => {
+    const result = discountTierSchema.safeParse({
+      name: "",
+      tiers: [{ minQuantity: 1, maxQuantity: null, discountPercent: 5 }],
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects empty tiers array", () => {
+    const result = discountTierSchema.safeParse({
+      name: "Empty Tier",
+      tiers: [],
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects discount > 100%", () => {
+    const result = discountTierSchema.safeParse({
+      name: "Bad Tier",
+      tiers: [{ minQuantity: 1, maxQuantity: null, discountPercent: 150 }],
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects negative discount", () => {
+    const result = discountTierSchema.safeParse({
+      name: "Negative Tier",
+      tiers: [{ minQuantity: 1, maxQuantity: null, discountPercent: -5 }],
+    });
+    expect(result.success).toBe(false);
+  });
+});

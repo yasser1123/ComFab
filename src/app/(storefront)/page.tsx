@@ -2,8 +2,6 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { HeroSection } from "@/components/organisms/HeroSection";
 import { CategoryCard } from "@/components/molecules/CategoryCard";
-import { BentoGrid } from "@/components/organisms/BentoGrid";
-import { BentoCard } from "@/components/molecules/BentoCard";
 import { ReviewCard } from "@/components/molecules/ReviewCard";
 import { Button } from "@/components/atoms/Button";
 import { SectionLabel } from "@/components/atoms/SectionLabel";
@@ -26,8 +24,6 @@ export default function HomePage() {
 
   return (
     <div className="flex-1">
-      {/* JsonLd removed for brevity until its path is confirmed or we use next-seo */}
-      
       <HeroSection
         badgeText={`${t("common.appName")} v2.0`}
         headlineStart={t("home.heroTitle").split(" ").slice(0, 2).join(" ")}
@@ -36,7 +32,6 @@ export default function HomePage() {
         subtitle={t("home.heroSubtitle")}
         primaryCta={{ label: t("home.shopNow"), href: "/products" }}
         secondaryCta={{ label: t("successStories.title"), href: "/success-stories" }}
-        // imageUrl="https://images.unsplash.com/photo-1576091160550-2173dba999ef?w=800&q=80"
         stats={[
           { value: "500+", label: "عميل راضٍ" },
           { value: "10+", label: "خط منتجات" },
@@ -44,83 +39,129 @@ export default function HomePage() {
         ]}
       />
 
-      {/* ── Trust Signals ── */}
-      <section className="py-14 bg-white">
-        <div className="container mx-auto px-4">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-            {[
-              { icon: "verified", key: "trustSignal1", color: "text-[var(--secondary)]" },
-              { icon: "local_shipping", key: "trustSignal2", color: "text-[var(--primary)]" },
-              { icon: "headset_mic", key: "trustSignal3", color: "text-[var(--secondary)]" },
-              { icon: "workspace_premium", key: "trustSignal4", color: "text-[var(--primary)]" },
-            ].map(({ icon, key, color }, i) => (
-              <div key={i} className="flex flex-col items-center text-center gap-3 p-6 rounded-3xl hover:bg-[var(--surface-container-low)] transition-colors">
-                <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-[var(--surface-container-highest)]">
-                  <Icon name={icon} className={color} />
-                </div>
-                <span className="text-sm font-medium text-[var(--on-surface)]">
-                  {t(`home.${key}` as Parameters<typeof t>[0])}
-                </span>
-              </div>
-            ))}
+      {/* ── Featured Medical Garments (Bento Grid — Stitch pattern) ── */}
+      <section className="py-32 px-4 md:px-8 lg:px-24 bg-[var(--surface-container-low)]">
+        <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
+          <div className="max-w-xl space-y-4">
+            <Heading level={2} className="text-4xl md:text-5xl tracking-tight">
+              {t("home.ourCategories")}
+            </Heading>
+            <p className="text-[var(--on-surface-variant)] text-lg">
+              {t("home.heroSubtitle")}
+            </p>
           </div>
+          <Link
+            href="/categories"
+            className="text-[var(--primary)] font-bold flex items-center gap-2 group"
+          >
+            {t("common.viewAll")}
+            <ChevronRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
+          </Link>
         </div>
-      </section>
 
-      {/* ── Categories ── */}
-      <section className="py-24 bg-[var(--surface-container-low)]">
-        <div className="container mx-auto px-4 md:px-8">
-          <div className="flex flex-col md:flex-row justify-between items-end mb-16 gap-6">
-            <div className="max-w-xl space-y-4">
-              <SectionLabel>{t("common.categories")}</SectionLabel>
-              <Heading level={2}>{t("home.ourCategories")}</Heading>
-              <p className="text-[var(--on-surface-variant)] text-lg">{t("home.heroSubtitle")}</p>
+        {/* Bento Grid — 12-column, Stitch-matched */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-6 h-auto md:h-[800px]">
+          {/* Large featured card */}
+          <div className="md:col-span-8 group relative overflow-hidden rounded-[2rem] bg-[var(--surface-container-lowest)]">
+            <div className="w-full h-full min-h-[300px] bg-gradient-to-br from-[var(--primary)]/5 to-[var(--secondary)]/5 flex items-center justify-center">
+              <span className="text-[10rem] opacity-10">🏥</span>
             </div>
-            <Link href="/categories" className="text-[var(--primary)] font-bold flex items-center gap-2 group hover:text-[var(--primary)]/80 transition-colors">
-              {t("common.viewAll")}
-              <ChevronRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-            </Link>
+            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+            <div className="absolute bottom-8 start-8 text-white">
+              <span className="font-label text-xs bg-white/20 backdrop-blur-md px-3 py-1 rounded-full uppercase tracking-widest mb-4 inline-block">
+                {t("common.featured")}
+              </span>
+              <h3 className="text-3xl font-headline font-bold">ملابس علاج الحروق</h3>
+              <p className="text-white/80 max-w-xs mt-2">أقمشة طبية مقاومة للبكتيريا مصممة لراحة المريض أثناء التعافي</p>
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {categories.map((cat) => (
-              <CategoryCard
-                key={cat.slug}
-                name={t(`categories.${cat.slug.replace(/-([a-z])/g, (_, c) => c.toUpperCase())}` as Parameters<typeof t>[0])}
-                nameAr={t(`categories.${cat.slug.replace(/-([a-z])/g, (_, c) => c.toUpperCase())}` as Parameters<typeof t>[0])}
-                slug={cat.slug}
-                status={cat.status}
-                descriptionAr=""
-              />
-            ))}
+          {/* Side card */}
+          <div className="md:col-span-4 group relative overflow-hidden rounded-[2rem] bg-[var(--secondary-container)]">
+            <div className="w-full h-full min-h-[300px] bg-gradient-to-br from-[var(--secondary)]/20 to-[var(--secondary)]/5 flex items-center justify-center">
+              <span className="text-[8rem] opacity-20">💎</span>
+            </div>
+            <div className="absolute inset-0 bg-gradient-to-t from-[var(--secondary)]/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className="absolute bottom-8 start-8">
+              <h3 className="text-2xl font-headline font-bold text-[var(--on-surface)]">ملابس شفط الدهون</h3>
+              <p className="text-sm opacity-80 text-[var(--on-surface-variant)]">أقمشة مرنة رباعية الاتجاه مضادة للميكروبات</p>
+            </div>
+          </div>
+
+          {/* Stats card */}
+          <div className="md:col-span-4 group relative overflow-hidden rounded-[2rem] bg-[var(--surface-container-lowest)] shadow-sm">
+            <div className="p-8 h-full flex flex-col justify-between">
+              <div>
+                <span className="text-[var(--secondary)] font-black text-4xl mb-4 block italic">99.9%</span>
+                <h3 className="text-xl font-headline font-bold mb-2">مقاومة البكتيريا</h3>
+                <p className="text-[var(--on-surface-variant)] text-sm">ألياف مملوءة بأيونات الفضة منسوجة في كل منتج</p>
+              </div>
+              <div className="w-full h-40 rounded-xl mt-6 bg-gradient-to-r from-[var(--primary)]/5 to-[var(--secondary)]/5 flex items-center justify-center">
+                <span className="text-6xl opacity-20">🧬</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Wide CTA card */}
+          <div className="md:col-span-8 group relative overflow-hidden rounded-[2rem] bg-[var(--primary)]">
+            <div className="absolute inset-0 flex items-center justify-center opacity-10">
+              <Icon name="medical_services" filled className="text-white" style={{ fontSize: "20rem" }} />
+            </div>
+            <div className="relative z-10 p-12 h-full flex flex-col justify-center text-white">
+              <h3 className="text-4xl font-headline font-bold mb-4">جميع المنتجات الطبية</h3>
+              <p className="text-xl text-white/70 max-w-md mb-8">
+                ملابس طبية ضاغطة بتصميم عصري ودقة سريرية. تصفح مجموعتنا الكاملة الآن.
+              </p>
+              <Button
+                variant="outline"
+                className="w-fit border-2 border-white/30 hover:bg-white hover:text-[var(--primary)] transition-all px-8 py-3 rounded-full font-bold text-white"
+                asChild
+              >
+                <Link href="/products">{t("home.shopNow")}</Link>
+              </Button>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ── Features (Bento Grid) ── */}
-      <section className="py-24 bg-white">
-        <div className="container mx-auto px-4 md:px-24">
-          <div className="text-center mb-14">
-            <Heading level={2} className="mb-4">{t("home.whyChooseUs")}</Heading>
-          </div>
+      {/* ── Trusted By (Stitch: grayscale logos) ── */}
+      <section className="py-24 px-4 md:px-8 lg:px-24 bg-white">
+        <div className="text-center mb-16">
+          <SectionLabel className="mb-4 flex justify-center">{t("home.trustSignal1")}</SectionLabel>
+          <Heading level={2} className="text-3xl">
+            شريك موثوق لأفضل المؤسسات الطبية
+          </Heading>
+        </div>
+        <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-12 items-center opacity-40 grayscale hover:grayscale-0 hover:opacity-100 transition-all duration-500">
+          {["مستشفى القاهرة", "دار الشفاء", "مستشفى السلام", "المركز الطبي", "مستشفى الأمل", "العيادة الدولية"].map((name) => (
+            <div key={name} className="flex justify-center">
+              <div className="h-12 w-32 bg-[var(--on-surface-variant)]/20 rounded-lg flex items-center justify-center font-black tracking-tighter text-sm text-[var(--on-surface)]">
+                {name}
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
 
-          <BentoGrid>
-            {[
-              { icon: "medical_services", title: "جودة طبية عالية", desc: "منتجات مصنوعة وفق أعلى المعايير الطبية الدولية", variant: "primary", colSpan: "lg:col-span-4" },
-              { icon: "straighten", title: "مقاسات متعددة", desc: "مجموعة شاملة من المقاسات تناسب جميع أجسام المرضى", variant: "surface", colSpan: "lg:col-span-4" },
-              { icon: "rocket_launch", title: "تسليم سريع", desc: "شحن سريع وموثوق لجميع أنحاء مصر والدول العربية", variant: "secondary", colSpan: "lg:col-span-4" },
-            ].map((item, i) => (
-              <BentoCard key={i} colSpan={item.colSpan} variant={item.variant as "primary" | "surface" | "secondary"} className="p-10 group hover:-translate-y-1 transition-all duration-300">
-                <div className="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center text-3xl mb-6 backdrop-blur">
-                  <Icon name={item.icon} filled size="lg" className={item.variant === "primary" ? "text-white" : "text-[var(--primary)]"} />
-                </div>
-                <Heading level={4} className="mb-4">{item.title}</Heading>
-                <p className={item.variant === "primary" ? "text-white/90 leading-relaxed" : "text-[var(--on-surface-variant)] leading-relaxed"}>
-                  {item.desc}
-                </p>
-              </BentoCard>
-            ))}
-          </BentoGrid>
+      {/* ── Features Bento (Stitch: 3 glass cards) ── */}
+      <section className="px-4 md:px-8 lg:px-24 py-32 bg-white">
+        <div className="text-center mb-14">
+          <Heading level={2} className="mb-4">{t("home.whyChooseUs")}</Heading>
+        </div>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+          {[
+            { icon: "medical_services", title: "جودة طبية عالية", desc: "منتجات مصنوعة وفق أعلى المعايير الطبية الدولية", iconBg: "bg-[var(--primary)]/10", iconColor: "text-[var(--primary)]" },
+            { icon: "eco", title: "أقمشة صديقة للبيئة", desc: "90% من أقمشتنا من مصادر معاد تدويرها ومنسوجة بخيوط طبية فائقة الدقة", iconBg: "bg-[var(--secondary)]/10", iconColor: "text-[var(--secondary)]" },
+            { icon: "verified_user", title: "ضمان مدى الحياة", desc: "منتجاتنا مضمونة لـ 200 دورة غسيل صناعي بدون فقدان للجودة", iconBg: "bg-[var(--primary)]/10", iconColor: "text-[var(--primary)]" },
+          ].map((item, i) => (
+            <div key={i} className="glass-card p-10 rounded-[2.5rem] bg-[var(--surface-container-low)] border-none shadow-sm hover:-translate-y-1 transition-all duration-300">
+              <div className={`w-14 h-14 ${item.iconBg} rounded-2xl flex items-center justify-center ${item.iconColor} mb-6`}>
+                <Icon name={item.icon} className="text-3xl" />
+              </div>
+              <h4 className="font-headline text-2xl font-bold mb-4">{item.title}</h4>
+              <p className="text-[var(--on-surface-variant)] leading-relaxed">{item.desc}</p>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -162,17 +203,21 @@ export default function HomePage() {
       <section className="py-20 bg-white">
         <div className="container mx-auto px-4">
           <div className="relative overflow-hidden gradient-primary rounded-[2.5rem] p-12 md:p-16 text-center text-white shadow-primary-cta">
+            {/* Decorative overlay */}
             <div className="absolute inset-0 opacity-10"
               style={{ backgroundImage: "radial-gradient(circle at 30% 50%, white 0%, transparent 60%), radial-gradient(circle at 70% 30%, white 0%, transparent 50%)" }} />
-            
+            <div className="absolute inset-0 flex items-center justify-center opacity-10">
+              <Icon name="medical_services" filled className="text-white" style={{ fontSize: "20rem" }} />
+            </div>
+
             <h2 className="relative font-headline text-3xl md:text-4xl font-extrabold mb-4">
               ابدأ رحلة التعافي معنا
             </h2>
             <p className="relative text-white/80 max-w-md mx-auto mb-8 leading-relaxed">
               تصفح مجموعتنا الكاملة من الملابس الطبية الضاغطة واعثر على المنتج المناسب لاحتياجاتك
             </p>
-            <Button size="xl" variant="science" asChild className="bg-white hover:bg-white/90 text-[var(--primary)] border-none">
-              <Link href="/products" className="relative shadow-xl">
+            <Button size="xl" variant="science" asChild className="bg-white hover:bg-white/90 text-[var(--primary)] border-none relative">
+              <Link href="/products" className="shadow-xl">
                 {t("home.shopNow")}
               </Link>
             </Button>

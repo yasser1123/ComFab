@@ -42,6 +42,9 @@ next-env.d.ts
 
 # Testing
 coverage/
+test-results/
+playwright-report/
+blob-report/
 
 # Drizzle
 drizzle/meta/

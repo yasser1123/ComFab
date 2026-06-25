@@ -86,16 +86,16 @@ export function Navbar() {
         </div>
 
         {/* Desktop Logo & Nav */}
-        <div className="hidden md:flex items-center gap-50">
-          <Link href="/" className="text-2xl font-black tracking-tighter text-[var(--primary)]">
+        <div className="hidden md:flex items-center gap-12">
+          <Link href="/" className="text-2xl font-black tracking-tighter text-[var(--primary)] shrink-0">
             <Image src="/Logo.png" alt="Logo" width={80} height={80} />
           </Link>
-          <nav className="flex items-center gap-1 text-sm font-medium">
+          <nav className="flex items-center gap-8 text-sm font-medium">
             {navLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
-                className="px-3 py-2 rounded-lg transition-colors hover:text-[var(--secondary)] text-[var(--on-surface-variant)]"
+                className="py-1 transition-colors hover:text-[var(--secondary)] text-[var(--on-surface-variant)] border-b-2 border-transparent hover:border-[var(--secondary)]"
               >
                 {link.label}
               </Link>

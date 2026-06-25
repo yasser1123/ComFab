@@ -19,21 +19,19 @@ export default async function CategoriesPage() {
   const upcoming = categories.filter((c) => c.status !== "active");
 
   return (
-    <main className="min-h-screen bg-mesh">
-      {/* Header */}
-      <div className="bg-[var(--surface-container-low)] border-b border-[var(--outline-variant)]/10 py-16 relative overflow-hidden">
-        <div className="absolute -top-40 -right-40 w-96 h-96 bg-[var(--primary)]/5 rounded-full blur-[100px] pointer-events-none" />
-        
-        <div className="container mx-auto px-4 md:px-8 relative z-10">
-          <SectionLabel className="mb-4">أقسامنا</SectionLabel>
-          <Heading level={1} className="mb-4">الأقسام الطبية</Heading>
-          <p className="text-[var(--on-surface-variant)] text-lg max-w-xl leading-relaxed">
-            مجموعة متكاملة من الملابس الطبية الضاغطة لمختلف الاحتياجات الطبية
-          </p>
-        </div>
-      </div>
+    <main className="min-h-screen">
+      {/* Header — Stitch editorial */}
+      <header className="pt-28 pb-12 px-4 md:px-8 lg:px-24">
+        <SectionLabel className="mb-2">أقسامنا</SectionLabel>
+        <h1 className="font-headline font-extrabold text-5xl md:text-6xl tracking-tighter text-[var(--on-surface)] mb-4">
+          الأقسام <span className="text-[var(--primary)] italic font-light">الطبية</span>
+        </h1>
+        <p className="text-[var(--on-surface-variant)] text-lg max-w-xl leading-relaxed">
+          مجموعة متكاملة من الملابس الطبية الضاغطة لمختلف الاحتياجات الطبية
+        </p>
+      </header>
 
-      <div className="container mx-auto px-4 md:px-8 py-16">
+      <div className="px-4 md:px-8 lg:px-24 pb-20">
         {/* Active */}
         {active.length > 0 && (
           <section className="mb-20">

@@ -129,30 +129,21 @@ export default async function SuccessStoriesPage({ searchParams }: Props) {
   const useRealData = stories.length > 0;
 
   return (
-    <main className="min-h-screen bg-mesh">
-      {/* Hero */}
-      <div className="relative overflow-hidden gradient-primary text-white py-24 mb-16 shadow-primary-cta">
-        <div
-          className="absolute inset-0 opacity-[0.05]"
-          style={{
-            backgroundImage:
-              "radial-gradient(circle at 30% 50%, white 0%, transparent 60%), radial-gradient(circle at 70% 30%, white 0%, transparent 50%)",
-          }}
-        />
-        <div className="relative container mx-auto px-4 md:px-8 text-center">
-          <SectionLabel color="secondary" className="mb-6 mx-auto inline-block border-white/20 text-white bg-white/10 backdrop-blur">
-             قصص نجاح حقيقية
-          </SectionLabel>
-          <Heading level={1} className="mb-6 !text-white">
-            قصص نجاح عملائنا
-          </Heading>
-          <p className="text-white/80 max-w-xl mx-auto leading-relaxed text-lg">
-            اكتشف كيف ساعدت منتجاتنا في تحسين حياة مرضانا وتسريع رحلة تعافيهم
-          </p>
-        </div>
-      </div>
+    <main className="min-h-screen">
+      {/* Hero — Editorial pattern */}
+      <header className="pt-28 pb-16 px-4 md:px-8 lg:px-24 text-center">
+        <SectionLabel className="mb-4 mx-auto inline-block">
+          قصص نجاح حقيقية
+        </SectionLabel>
+        <h1 className="font-headline font-extrabold text-5xl md:text-6xl tracking-tighter text-[var(--on-surface)] mb-6">
+          قصص نجاح <span className="text-[var(--primary)] italic font-light">عملائنا</span>
+        </h1>
+        <p className="text-[var(--on-surface-variant)] max-w-xl mx-auto leading-relaxed text-lg">
+          اكتشف كيف ساعدت منتجاتنا في تحسين حياة مرضانا وتسريع رحلة تعافيهم
+        </p>
+      </header>
 
-      <div className="container mx-auto px-4 md:px-8 py-8 mb-20">
+      <div className="px-4 md:px-8 lg:px-24 pb-20">
         {/* Stats */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-3xl mx-auto mb-20 text-center">
           {[

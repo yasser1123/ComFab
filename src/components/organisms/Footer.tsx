@@ -87,7 +87,7 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="py-8 text-center">
+        <div className="py-8 text-center bg-[var(--surface-container)]/-5">
           <p className="text-[var(--outline)] text-sm uppercase tracking-[0.2em]">
             © {new Date().getFullYear()} ComFab. {t("footer.allRightsReserved")}
           </p>
