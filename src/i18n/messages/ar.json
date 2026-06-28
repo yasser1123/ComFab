@@ -36,7 +36,8 @@
     "addToCart": "أضف للسلة",
     "buyNow": "اشترِ الآن",
     "outOfStock": "نفذ من المخزون",
-    "inStock": "متوفر"
+    "inStock": "متوفر",
+    "featured": "مميز"
   },
   "home": {
     "heroTitle": "ملابس طبية ضاغطة بأعلى جودة",

@@ -36,7 +36,8 @@
     "addToCart": "Add to Cart",
     "buyNow": "Buy Now",
     "outOfStock": "Out of Stock",
-    "inStock": "In Stock"
+    "inStock": "In Stock",
+    "featured": "Featured"
   },
   "home": {
     "heroTitle": "Premium Medical Compression Garments",
