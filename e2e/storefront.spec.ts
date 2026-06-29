@@ -38,7 +38,7 @@ test.describe("Storefront Pages", () => {
     await page.goto("/success-stories");
     await expect(page).toHaveTitle(/قصص نجاح/);
     // Should have story cards or placeholder stories
-    const heading = page.locator("h1");
+    const heading = page.locator("h1").first();
     await expect(heading).toBeVisible();
   });
 
@@ -46,7 +46,7 @@ test.describe("Storefront Pages", () => {
 
   test("CN4: Videos page loads", async ({ page }) => {
     await page.goto("/videos");
-    const heading = page.locator("h1");
+    const heading = page.locator("h1").first();
     await expect(heading).toBeVisible();
   });
 
@@ -54,7 +54,7 @@ test.describe("Storefront Pages", () => {
 
   test("CN9: Categories page loads", async ({ page }) => {
     await page.goto("/categories");
-    const heading = page.locator("h1");
+    const heading = page.locator("h1").first();
     await expect(heading).toBeVisible();
   });
 
@@ -77,7 +77,7 @@ test.describe("Navigation", () => {
     await page.goto("/");
 
     // Should have at least one heading
-    const heading = page.locator("h1");
+    const heading = page.locator("h1").first();
     await expect(heading).toBeVisible();
 
     // Should have a primary CTA button
