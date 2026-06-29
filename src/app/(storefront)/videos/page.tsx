@@ -8,6 +8,8 @@ import { PlaySquare } from "lucide-react";
 import { Badge } from "@/components/atoms/Badge";
 import { VideoCard } from "@/components/molecules/VideoCard";
 
+export const revalidate = 300; // Cache for 5 minutes
+
 export const metadata = {
   title: "Educational Videos | ComFab Medical Garments",
   description: "Learn how to care for and wear your compression garments with our educational videos.",

@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { educationalVideos } from "@/lib/db/schema";
 import { eq, desc, asc } from "drizzle-orm";
@@ -29,15 +30,18 @@ export const videoService = {
   },
 
   /**
-   * Get all published videos for public.
+   * Get all published videos for public (cached 5 min).
    */
-  async getAllPublished() {
-    return db
-      .select()
-      .from(educationalVideos)
-      .where(eq(educationalVideos.isPublished, true))
-      .orderBy(asc(educationalVideos.sortOrder), desc(educationalVideos.createdAt));
-  },
+  getAllPublished: unstable_cache(
+    async () =>
+      db
+        .select()
+        .from(educationalVideos)
+        .where(eq(educationalVideos.isPublished, true))
+        .orderBy(asc(educationalVideos.sortOrder), desc(educationalVideos.createdAt)),
+    ["videos-published"],
+    { revalidate: 300, tags: ["videos"] }
+  ),
 
   /**
    * Get a video by ID.

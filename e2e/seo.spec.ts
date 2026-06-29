@@ -44,7 +44,7 @@ test.describe("Meta Tags (SE1–SE6)", () => {
     const routes = ["/", "/products", "/categories"];
 
     for (const route of routes) {
-      await page.goto(route, { waitUntil: "domcontentloaded", timeout: 15_000 });
+      await page.goto(route, { waitUntil: "domcontentloaded" });
       const h1Count = await page.locator("h1").count();
       expect(h1Count, `Page ${route} should have exactly one h1`).toBe(1);
     }

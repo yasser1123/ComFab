@@ -6,6 +6,8 @@ import { Badge } from "@/components/atoms/Badge";
 import { EmptyState } from "@/components/atoms/EmptyState";
 import { Package } from "lucide-react";
 
+export const revalidate = 300; // Cache categories page for 5 minutes
+
 export default async function CategoriesPage() {
   let categories: Awaited<ReturnType<typeof categoryService.listRoots>> = [];
 

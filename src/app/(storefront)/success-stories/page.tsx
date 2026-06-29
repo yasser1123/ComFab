@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { successStories, categories } from "@/lib/db/schema";
 import { eq, desc, and } from "drizzle-orm";
@@ -7,6 +8,9 @@ import { Heading } from "@/components/atoms/Heading";
 import { SectionLabel } from "@/components/atoms/SectionLabel";
 import { StoryCard } from "@/components/molecules/StoryCard";
 import Link from "next/link";
+
+// Cache storefront reads for 5 minutes
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: "قصص نجاح عملائنا | ComFab",

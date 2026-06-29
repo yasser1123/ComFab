@@ -1,7 +1,22 @@
+import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { products, productSizes, productTags, categories } from "@/lib/db/schema";
 import { eq, and, or, ilike, gte, lte, desc, asc, count } from "drizzle-orm";
 import type { ProductListQuery, CreateProductInput, UpdateProductInput } from "@/lib/validators";
+
+// Cached category slug → id resolver (300s TTL, invalidated on category mutations)
+const getCategoryIdBySlug = unstable_cache(
+  async (slug: string) => {
+    const [cat] = await db
+      .select({ id: categories.id })
+      .from(categories)
+      .where(eq(categories.slug, slug))
+      .limit(1);
+    return cat?.id ?? null;
+  },
+  ["category-id-by-slug"],
+  { revalidate: 300, tags: ["categories"] }
+);
 
 export const productService = {
   async list(params: ProductListQuery) {
@@ -15,12 +30,8 @@ export const productService = {
     }
 
     if (category) {
-      const [cat] = await db
-        .select({ id: categories.id })
-        .from(categories)
-        .where(eq(categories.slug, category))
-        .limit(1);
-      if (cat) conditions.push(eq(products.categoryId, cat.id));
+      const catId = await getCategoryIdBySlug(category);
+      if (catId) conditions.push(eq(products.categoryId, catId));
     }
 
     if (search) {
