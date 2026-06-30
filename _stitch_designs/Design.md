@@ -8,7 +8,7 @@
 
 Clinical Ethereal is a design system that marries the sterile precision of medical science with the high-contrast, airy aesthetic of premium fashion editorial. It is defined by "Clinical Precision, Human Performance." We break the "template" look by using exaggerated typographic scales (20rem decorative icons), intentional white space, and a mix of hyper-functional layouts (Bento grids) and organic, floating elements.
 
-
+    
 
 The system relies on "The Ethereal Drift"—subtle, slow-moving background gradients and blurs that prevent the interface from feeling cold or static, despite its clean, clinical white base.
 

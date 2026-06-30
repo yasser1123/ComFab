@@ -44,9 +44,9 @@
   --radius-pill: 9999px;
   --radius-bento: 2.5rem;
 
-  /* --- Fonts (Manrope + Inter) --- */
-  --font-sans: var(--font-sans, "Inter"), var(--font-arabic, "Noto Sans Arabic"), system-ui, -apple-system, sans-serif;
-  --font-heading: var(--font-heading, "Manrope"), var(--font-arabic, "Noto Sans Arabic"), system-ui, sans-serif;
+  /* --- Fonts (IBM Plex Sans Arabic + Manrope + Inter) --- */
+  --font-sans: var(--font-arabic, "IBM Plex Sans Arabic"), var(--font-sans, "Inter"), system-ui, -apple-system, sans-serif;
+  --font-heading: var(--font-heading, "Manrope"), var(--font-arabic, "IBM Plex Sans Arabic"), system-ui, sans-serif;
 
   /* --- Stitch Surface Tokens (raw hex for utility classes) --- */
   --surface: #f8f9fc;

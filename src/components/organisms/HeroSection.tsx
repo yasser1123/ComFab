@@ -1,129 +1,125 @@
 import * as React from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/atoms/Button";
 
 /**
  * HeroSection — Organism
  *
- * Full-width hero with hero_section.png background, editorial headline, and glass overlay.
- * Matches Homepage.html Stitch hero pattern with Clinical Ethereal design tokens.
+ * Full 100vh hero. Hero image rendered inside a padded container with rounded
+ * corners. Text + CTAs are grouped in a glassmorphism card over the image.
+ * No badge text, no stats row.
  */
 
 export interface HeroSectionProps {
-  badgeText?: string;
   headlineStart: string;
   headlineAccent: string;
   headlineEnd?: string;
   subtitle: string;
   primaryCta: { label: string; href: string };
   secondaryCta?: { label: string; href: string };
-  stats?: { value: string; label: string }[];
   className?: string;
 }
 
 export function HeroSection({
-  badgeText,
   headlineStart,
   headlineAccent,
   headlineEnd,
   subtitle,
   primaryCta,
   secondaryCta,
-  stats,
   className,
 }: HeroSectionProps) {
   return (
     <section
       className={cn(
-        "relative min-h-[90vh] md:min-h-[921px] flex items-center px-4 md:px-8 lg:px-24 overflow-hidden",
+        "relative h-screen min-h-[600px] flex items-center px-4 md:px-8 lg:px-12",
         className
       )}
     >
-      {/* Background Layer */}
-      <div className="absolute inset-0 z-0">
-        {/* Ethereal Drift Blobs */}
-        <div className="absolute top-[-10%] right-[-5%] w-[600px] h-[600px] bg-[var(--primary)]/10 rounded-full blur-[120px] animate-gentle-drift pointer-events-none" />
-        <div className="absolute bottom-[-10%] left-[-5%] w-[400px] h-[400px] bg-[var(--secondary)]/10 rounded-full blur-[100px] animate-gentle-drift-reverse pointer-events-none" />
-        {/* Hero Image */}
-        <Image
-          src="/hero_section.png"
-          alt="ComFab Medical Garments"
-          fill
-          priority
-          className="object-cover opacity-40 mix-blend-multiply"
-          sizes="100vw"
-        />
+      {/* Subtle ethereal drift blobs behind everything */}
+      <div className="absolute inset-0 z-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-[-5%] end-[-5%] w-[500px] h-[500px] bg-[var(--primary)]/8 rounded-full blur-[100px] animate-gentle-drift" />
+        <div className="absolute bottom-[-5%] start-[-5%] w-[350px] h-[350px] bg-[var(--secondary)]/8 rounded-full blur-[80px] animate-gentle-drift-reverse" />
       </div>
 
-      {/* Content */}
-      <div className="relative z-10 max-w-4xl space-y-8">
-        {/* Badge */}
-        {badgeText && (
-          <div className="inline-flex items-center gap-2 bg-[var(--secondary)]/10 border border-[var(--secondary)]/20 px-4 py-1.5 rounded-full">
-            <span className="w-2 h-2 rounded-full bg-[var(--secondary)] animate-pulse" />
-            <span className="text-[var(--secondary)] text-xs font-bold tracking-widest uppercase">
-              {badgeText}
+      {/* Hero image — with margins and rounded corners */}
+      <div className="absolute inset-4 md:inset-6 lg:inset-8 z-0 rounded-3xl overflow-hidden">
+        <Image
+          src="/hero_section.png"
+          alt="ComFab - ملابس طبية ضاغطة"
+          fill
+          priority
+          className="object-cover object-center"
+          sizes="(max-width: 768px) 100vw, 100vw"
+        />
+        {/* Light overlay — reduced opacity so image is clear */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-black/10" />
+      </div>
+
+      {/* Content Card — glassmorphism box grouped over the image */}
+      <div className="relative z-10 w-full flex items-end md:items-center h-full pb-10 md:pb-0">
+        <div
+          className="
+            max-w-xl w-full ms-4 md:ms-12 lg:ms-16
+            backdrop-blur-md bg-white/10
+            border border-white/20
+            rounded-3xl p-8 md:p-10
+            shadow-2xl
+          "
+        >
+          {/* Editorial Headline */}
+          <h1 className="font-heading text-4xl md:text-5xl lg:text-6xl font-extrabold tracking-tight leading-[1.15] text-white mb-4">
+            {headlineStart}{" "}
+            <span className="text-[var(--secondary)] italic font-light">
+              {headlineAccent}
             </span>
-          </div>
-        )}
+            {headlineEnd && (
+              <>
+                <br />
+                {headlineEnd}
+              </>
+            )}
+          </h1>
 
-        {/* Editorial Headline */}
-        <h1 className="font-headline text-5xl md:text-8xl font-extrabold tracking-tighter leading-[1.1] md:leading-[0.9] text-[var(--on-surface)]">
-          {headlineStart}{" "}
-          <span className="text-[var(--primary)] italic font-light">
-            {headlineAccent}
-          </span>
-          {headlineEnd && (
-            <>
-              <br />
-              {headlineEnd}
-            </>
-          )}
-        </h1>
+          {/* Subtitle */}
+          <p className="text-white/80 text-base md:text-lg leading-relaxed mb-8 max-w-sm">
+            {subtitle}
+          </p>
 
-        {/* Subtitle */}
-        <p className="font-body text-xl text-[var(--on-surface-variant)] max-w-xl leading-relaxed">
-          {subtitle}
-        </p>
-
-        {/* CTAs */}
-        <div className="flex flex-wrap gap-4 pt-4">
-          <Button
-            size="xl"
-            className="bg-gradient-to-r from-[var(--primary)] to-[var(--primary-container)] text-white px-10 py-5 rounded-full font-bold text-lg shadow-xl shadow-[var(--primary)]/20 hover:scale-[0.97] transition-transform"
-            asChild
-          >
-            <a href={primaryCta.href}>{primaryCta.label}</a>
-          </Button>
-
-          {secondaryCta && (
-            <Button
-              variant="outline"
-              size="xl"
-              className="glass-card px-10 py-5 rounded-full font-bold text-lg text-[var(--primary)] border border-[var(--primary)]/20 hover:bg-white/60 transition-colors"
-              asChild
+          {/* CTAs */}
+          <div className="flex flex-wrap gap-3">
+            <Link
+              href={primaryCta.href}
+              className="
+                inline-flex items-center justify-center
+                bg-[var(--primary)] hover:bg-[var(--primary-container)]
+                text-white font-bold text-sm md:text-base
+                px-7 py-3.5 rounded-full
+                shadow-lg shadow-[var(--primary)]/30
+                transition-all duration-200 hover:scale-[0.98]
+              "
             >
-              <a href={secondaryCta.href}>{secondaryCta.label}</a>
-            </Button>
-          )}
-        </div>
+              {primaryCta.label}
+            </Link>
 
-        {/* Stats Row */}
-        {stats && stats.length > 0 && (
-          <div className="flex flex-wrap gap-8 pt-8">
-            {stats.map((stat, i) => (
-              <div key={i} className="text-center">
-                <span className="block text-3xl md:text-4xl font-headline font-black text-[var(--secondary)] italic">
-                  {stat.value}
-                </span>
-                <span className="text-sm text-[var(--on-surface-variant)] font-medium mt-1 block">
-                  {stat.label}
-                </span>
-              </div>
-            ))}
+            {secondaryCta && (
+              <Link
+                href={secondaryCta.href}
+                className="
+                  inline-flex items-center justify-center
+                  bg-white/15 hover:bg-white/25
+                  text-white font-semibold text-sm md:text-base
+                  px-7 py-3.5 rounded-full
+                  border border-white/30
+                  transition-all duration-200
+                "
+              >
+                {secondaryCta.label}
+              </Link>
+            )}
           </div>
-        )}
+        </div>
       </div>
     </section>
   );

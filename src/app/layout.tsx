@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Manrope, Inter, Noto_Sans_Arabic } from "next/font/google";
+import { Manrope, Inter, IBM_Plex_Sans_Arabic } from "next/font/google";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages } from "next-intl/server";
 import { AuthProvider } from "@/components/providers/AuthProvider";
@@ -20,9 +20,11 @@ const inter = Inter({
   display: "swap",
 });
 
-const notoSansArabic = Noto_Sans_Arabic({
+// IBM Plex Sans Arabic — professional, high-clarity Arabic typeface
+// designed for digital screens with superior legibility at all sizes.
+const ibmPlexSansArabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic"],
-  weight: ["300", "400", "500", "600", "700", "800"],
+  weight: ["300", "400", "500", "600", "700"],
   variable: "--font-arabic",
   display: "swap",
 });
@@ -84,7 +86,7 @@ export default async function RootLayout({
       lang={locale}
       dir={dir}
       suppressHydrationWarning
-      className={`${manrope.variable} ${inter.variable} ${notoSansArabic.variable}`}
+      className={`${manrope.variable} ${inter.variable} ${ibmPlexSansArabic.variable}`}
     >
       <body className="min-h-screen antialiased" suppressHydrationWarning>
         <AuthProvider>
