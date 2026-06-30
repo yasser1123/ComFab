@@ -15,6 +15,7 @@ import {
   Package,
   MapPin,
   ChevronDown,
+  PlayCircle,
 } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import { useState, useRef, useEffect } from "react";
@@ -65,6 +66,7 @@ export function Navbar() {
     { href: "/products", label: t("common.products") },
     { href: "/categories", label: t("common.categories") },
     { href: "/success-stories", label: t("successStories.title") },
+    { href: "/videos", label: "المقاطع التعليمية", icon: PlayCircle },
   ];
 
   return (
@@ -95,8 +97,9 @@ export function Navbar() {
               <Link
                 key={link.href}
                 href={link.href}
-                className="py-1 transition-colors hover:text-[var(--secondary)] text-[var(--on-surface-variant)] border-b-2 border-transparent hover:border-[var(--secondary)]"
+                className="flex items-center gap-1.5 py-1 transition-colors hover:text-[var(--secondary)] text-[var(--on-surface-variant)] border-b-2 border-transparent hover:border-[var(--secondary)]"
               >
+                {link.icon && <link.icon className="h-3.5 w-3.5" />}
                 {link.label}
               </Link>
             ))}
@@ -227,8 +230,9 @@ export function Navbar() {
               key={link.href}
               href={link.href}
               onClick={() => setMobileOpen(false)}
-              className="flex items-center px-3 py-2.5 rounded-xl text-sm font-medium text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)] hover:text-[var(--primary)] transition-colors"
+              className="flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm font-medium text-[var(--on-surface-variant)] hover:bg-[var(--surface-container-low)] hover:text-[var(--primary)] transition-colors"
             >
+              {link.icon && <link.icon className="h-4 w-4" />}
               {link.label}
             </Link>
           ))}

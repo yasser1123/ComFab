@@ -4,10 +4,10 @@ import { productService } from "@/lib/services/product.service";
 import { categoryService } from "@/lib/services/category.service";
 import { ProductGrid } from "@/components/organisms/ProductGrid";
 import { FilterSidebar } from "@/components/organisms/FilterSidebar";
+import { Pagination } from "@/components/atoms/Pagination";
 import { EmptyState } from "@/components/atoms/EmptyState";
 import { SectionLabel } from "@/components/atoms/SectionLabel";
 import { Heading } from "@/components/atoms/Heading";
-
 import { Search } from "lucide-react";
 
 export const metadata: Metadata = {
@@ -16,7 +16,12 @@ export const metadata: Metadata = {
     "تصفح مجموعتنا الكاملة من الملابس الطبية الضاغطة: ملابس علاج الحروق، ملابس شفط الدهون، الجراحة التجميلية، جوارب دوالي الأوردة، ودعامات الرقبة.",
 };
 
-async function ProductGridData({ searchParams }: { searchParams: Record<string, string> }) {
+interface ProductGridDataProps {
+  searchParams: Record<string, string>;
+  basePath: string;
+}
+
+async function ProductGridData({ searchParams, basePath }: ProductGridDataProps) {
   const result = await productService.list({
     page: Number(searchParams.page ?? 1),
     limit: 12,
@@ -36,7 +41,6 @@ async function ProductGridData({ searchParams }: { searchParams: Record<string, 
     );
   }
 
-  // Map backend object to ProductCardProps expected by ProductGrid
   const products = result.data.map((product) => ({
     id: product.id,
     name: product.name,
@@ -48,7 +52,30 @@ async function ProductGridData({ searchParams }: { searchParams: Record<string, 
     isActive: product.isActive,
   }));
 
-  return <ProductGrid products={products} />;
+  // Build extra params for pagination (exclude page itself)
+  const { page: _p, ...paginationExtra } = searchParams;
+  const filteredExtra = Object.fromEntries(
+    Object.entries(paginationExtra).filter(([, v]) => v !== undefined && v !== "")
+  );
+
+  return (
+    <>
+      {/* Result count */}
+      <p className="text-xs text-[var(--outline)] font-medium mb-6 uppercase tracking-widest">
+        {result.pagination.total > 0
+          ? `عرض ${Math.min((result.pagination.page - 1) * result.pagination.limit + 1, result.pagination.total)}–${Math.min(result.pagination.page * result.pagination.limit, result.pagination.total)} من ${result.pagination.total} منتج`
+          : "لا توجد منتجات"}
+      </p>
+      <ProductGrid products={products} />
+      <Pagination
+        page={result.pagination.page}
+        pages={result.pagination.pages}
+        total={result.pagination.total}
+        basePath={basePath}
+        extraParams={filteredExtra}
+      />
+    </>
+  );
 }
 
 export default async function ProductsPage({
@@ -58,7 +85,6 @@ export default async function ProductsPage({
 }) {
   const params = await searchParams;
 
-  // Fetch categories from DB for the filter sidebar
   let dbCategories: { id: string; name: string; nameAr: string; slug: string }[] = [];
   try {
     const cats = await categoryService.listRoots("active");
@@ -79,50 +105,57 @@ export default async function ProductsPage({
   }));
 
   const sizes = [
+    { id: "xs", label: "XS" },
     { id: "s", label: "S" },
     { id: "m", label: "M" },
     { id: "l", label: "L" },
     { id: "xl", label: "XL" },
     { id: "xxl", label: "XXL" },
-    { id: "3xl", label: "3XL" },
   ];
 
-  // Active filter count for display
-  const activeFilters = [params.search, params.category, params.sortBy !== "newest" ? params.sortBy : null].filter(Boolean);
+  const activeFilters = [
+    params.search,
+    params.category,
+    params.sortBy !== "newest" ? params.sortBy : null,
+  ].filter(Boolean);
 
   return (
-    <div className="flex-1">
-      {/* Header — Stitch pattern: label + headline left, count + sort right */}
-      <header className="pt-28 pb-12 px-4 md:px-8 max-w-[1600px] mx-auto">
+    <div className="flex-1" dir="rtl">
+      {/* Header */}
+      <header className="pt-24 pb-12 px-4 md:px-8 max-w-[1600px] mx-auto">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
             <SectionLabel className="mb-2">التسوق</SectionLabel>
             <Heading level={1} className="text-5xl font-extrabold tracking-tighter">
-              المنتجات <span className="text-[var(--primary)] font-light italic">الطبية.</span>
+              المنتجات{" "}
+              <span className="text-[var(--primary)] font-light italic">الطبية.</span>
             </Heading>
           </div>
-          <div className="flex items-center gap-4 text-sm font-medium text-[var(--on-surface-variant)]">
-            {activeFilters.length > 0 && (
-              <span className="text-[var(--secondary)] font-bold">
-                🔍 {activeFilters.length} فلتر نشط
-                {params.search && <span className="ms-2 text-[var(--outline)]">— &quot;{params.search}&quot;</span>}
-              </span>
-            )}
-          </div>
+          {activeFilters.length > 0 && (
+            <div className="flex items-center gap-2 text-sm font-medium text-[var(--secondary)]">
+              <Search className="h-4 w-4" />
+              <span className="font-bold">{activeFilters.length} فلتر نشط</span>
+              {params.search && (
+                <span className="text-[var(--outline)]">— &quot;{params.search}&quot;</span>
+              )}
+            </div>
+          )}
         </div>
       </header>
 
       <div className="px-4 md:px-8 pb-20 max-w-[1600px] mx-auto">
-        <div className="flex flex-col lg:flex-row gap-12">
+        <div className="flex flex-col lg:flex-row gap-10">
           <FilterSidebar
             categories={filterCategories}
             sizes={sizes}
-            className="hidden lg:block lg:w-72"
+            className="hidden lg:block"
           />
 
-          <div className="flex-grow">
-            <Suspense fallback={<ProductGrid loading products={[]} skeletonCount={8} />}>
-              <ProductGridData searchParams={params} />
+          <div className="flex-grow min-w-0">
+            <Suspense
+              fallback={<ProductGrid loading products={[]} skeletonCount={8} />}
+            >
+              <ProductGridData searchParams={params} basePath="/products" />
             </Suspense>
           </div>
         </div>

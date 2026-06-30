@@ -6,14 +6,14 @@ import { cn } from "@/lib/utils";
 import { SizeSelector } from "@/components/molecules/SizeSelector";
 import { Button } from "@/components/atoms/Button";
 import { Heading } from "@/components/atoms/Heading";
-import { Search, X } from "lucide-react";
+import { Search, X, Layers, Ruler, ArrowUpDown } from "lucide-react";
 
 /**
  * FilterSidebar — Organism (Interactive)
  *
- * Sticky sidebar with search, category checkboxes, size selector, and price range.
+ * Sticky sidebar with independent scrolling (does NOT require scrolling the whole
+ * page to reach the bottom filter). Uses overflow-y-auto on the inner div.
  * All filter state is synced to URL search params for shareability and SSR.
- * Fixes GitHub Issues #12 (Filter not working) and #13 (Search not working).
  */
 
 export interface FilterCategory {
@@ -36,23 +36,19 @@ export function FilterSidebar({
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  // Derive current filter state from URL
   const currentSearch = searchParams.get("search") || "";
   const currentCategory = searchParams.get("category") || "";
   const currentSortBy = searchParams.get("sortBy") || "newest";
 
   const [searchTerm, setSearchTerm] = React.useState(currentSearch);
 
-  // Sync search term when URL changes externally
   React.useEffect(() => {
     setSearchTerm(searchParams.get("search") || "");
   }, [searchParams]);
 
-  // Helper to update URL params
   const updateParams = React.useCallback(
     (updates: Record<string, string | null>) => {
       const params = new URLSearchParams(searchParams.toString());
-
       for (const [key, value] of Object.entries(updates)) {
         if (value === null || value === "" || value === "all") {
           params.delete(key);
@@ -60,16 +56,12 @@ export function FilterSidebar({
           params.set(key, value);
         }
       }
-
-      // Reset to page 1 on filter change
       params.delete("page");
-
       router.push(`/products?${params.toString()}`, { scroll: false });
     },
     [router, searchParams]
   );
 
-  // Debounced search
   React.useEffect(() => {
     const timer = setTimeout(() => {
       if (searchTerm !== currentSearch) {
@@ -88,24 +80,30 @@ export function FilterSidebar({
     router.push("/products", { scroll: false });
   };
 
-  const hasActiveFilters = currentSearch || currentCategory || currentSortBy !== "newest";
+  const hasActiveFilters =
+    currentSearch || currentCategory || currentSortBy !== "newest";
 
   return (
-    <aside className={cn("w-full lg:w-72 flex-shrink-0", className)}>
-      <div className="sticky top-32 space-y-10">
+    <aside className={cn("w-full lg:w-64 xl:w-72 flex-shrink-0", className)}>
+      {/*
+       * sticky + max-h + overflow-y-auto = sidebar scrolls independently.
+       * top-24 accounts for the 64px navbar + 32px breathing room.
+       */}
+      <div className="sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pe-2 space-y-8 pb-4">
         {/* Search */}
         <div>
-          <Heading level={5} className="mb-4 flex items-center gap-2">
-            <Search className="h-4 w-4 text-[var(--primary)]" /> البحث
+          <Heading level={5} className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-[var(--on-surface)]">
+            <Search className="h-4 w-4 text-[var(--primary)]" />
+            البحث
           </Heading>
           <div className="relative">
-            <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-[var(--outline)]" />
+            <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-[var(--outline)]" />
             <input
               type="text"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               placeholder="ابحث عن منتج..."
-              className="w-full ps-10 pe-9 py-2.5 rounded-xl bg-[var(--surface-container-high)] text-sm text-[var(--on-surface)] placeholder:text-[var(--outline)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
+              className="w-full ps-9 pe-8 py-2.5 rounded-xl bg-[var(--surface-container-high)] text-sm text-[var(--on-surface)] placeholder:text-[var(--outline)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 transition-all"
             />
             {searchTerm && (
               <button
@@ -113,7 +111,7 @@ export function FilterSidebar({
                 className="absolute end-3 top-1/2 -translate-y-1/2 text-[var(--outline)] hover:text-[var(--primary)] transition-colors"
                 aria-label="مسح البحث"
               >
-                <X className="h-4 w-4" />
+                <X className="h-3.5 w-3.5" />
               </button>
             )}
           </div>
@@ -121,10 +119,11 @@ export function FilterSidebar({
 
         {/* Category */}
         <div>
-          <Heading level={5} className="mb-6 flex items-center gap-2">
-            <span className="text-[var(--primary)]">📂</span> التصنيف
+          <Heading level={5} className="mb-4 flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-[var(--on-surface)]">
+            <Layers className="h-4 w-4 text-[var(--primary)]" />
+            التصنيف
           </Heading>
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {categories.map((cat) => {
               const isChecked = currentCategory === cat.slug;
               return (
@@ -137,9 +136,9 @@ export function FilterSidebar({
                   />
                   <span
                     className={cn(
-                      "transition-colors",
+                      "text-sm transition-colors",
                       isChecked
-                        ? "text-[var(--primary)] font-medium"
+                        ? "text-[var(--primary)] font-semibold"
                         : "text-[var(--on-surface-variant)] group-hover:text-[var(--primary)]"
                     )}
                   >
@@ -154,14 +153,15 @@ export function FilterSidebar({
         {/* Size */}
         {sizes && sizes.length > 0 && (
           <div>
-            <Heading level={5} className="mb-6 flex items-center gap-2">
-              <span className="text-[var(--primary)]">📏</span> المقاس
+            <Heading level={5} className="mb-4 flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-[var(--on-surface)]">
+              <Ruler className="h-4 w-4 text-[var(--primary)]" />
+              المقاس
             </Heading>
             <SizeSelector
               sizes={sizes}
               selectedId={null}
               onSelect={() => {
-                /* TODO: size filter */
+                /* TODO: size URL param */
               }}
             />
           </div>
@@ -169,8 +169,9 @@ export function FilterSidebar({
 
         {/* Sort */}
         <div>
-          <Heading level={5} className="mb-4 flex items-center gap-2">
-            <span className="text-[var(--primary)]">🔃</span> الترتيب
+          <Heading level={5} className="mb-3 flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-[var(--on-surface)]">
+            <ArrowUpDown className="h-4 w-4 text-[var(--primary)]" />
+            الترتيب
           </Heading>
           <select
             value={currentSortBy}
@@ -187,10 +188,10 @@ export function FilterSidebar({
         {hasActiveFilters && (
           <Button
             variant="ghost"
-            className="w-full text-[var(--error)]"
+            className="w-full text-[var(--error)] text-sm"
             onClick={handleClearAll}
           >
-            <X className="h-4 w-4" /> مسح جميع الفلاتر
+            <X className="h-4 w-4 me-1" /> مسح جميع الفلاتر
           </Button>
         )}
       </div>

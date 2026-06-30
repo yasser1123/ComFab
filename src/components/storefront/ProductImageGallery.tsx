@@ -2,69 +2,85 @@
 
 import { useState } from "react";
 import Image from "next/image";
+import { Package } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 /**
  * ProductImageGallery — Client Component
  *
- * Interactive image gallery for the product detail page.
- * Clicking a thumbnail switches the main displayed image.
- * Fixes GitHub Issue #24: Image switching not working.
+ * Matches Stitch Product_Detail.html layout:
+ * - Main image: aspect-[4/5] (tall portrait) with rounded corners
+ * - Thumbnail row: 3 equal squares, clicking switches the main image
+ * - Active thumbnail has a 2px primary border
  */
 
 interface ProductImageGalleryProps {
   images: string[];
   alt: string;
+  badges?: string[];
 }
 
-export function ProductImageGallery({ images, alt }: ProductImageGalleryProps) {
+export function ProductImageGallery({ images, alt, badges }: ProductImageGalleryProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
-
   const hasImages = images && images.length > 0;
 
   if (!hasImages) {
     return (
-      <div className="aspect-square rounded-3xl overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-100">
-        <div className="w-full h-full flex items-center justify-center text-8xl opacity-20">
-          🏥
-        </div>
+      <div className="aspect-[4/5] rounded-3xl overflow-hidden bg-[var(--surface-container-low)] flex items-center justify-center">
+        <Package className="h-24 w-24 text-[var(--outline-variant)] opacity-30" />
       </div>
     );
   }
 
   return (
-    <div>
-      {/* Main Image */}
-      <div className="aspect-square rounded-3xl overflow-hidden bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-100 relative">
+    <div className="space-y-3">
+      {/* Main image — 4/5 portrait like stitch design */}
+      <div className="relative aspect-[4/5] rounded-3xl overflow-hidden bg-[var(--surface-container-low)]">
         <Image
           src={images[selectedIndex]}
           alt={alt}
-          width={600}
-          height={600}
-          className="w-full h-full object-cover transition-opacity duration-300"
+          fill
           priority
+          className="object-cover transition-opacity duration-300"
+          sizes="(max-width: 768px) 100vw, 50vw"
         />
+
+        {/* Medical spec badges top-start */}
+        {badges && badges.length > 0 && (
+          <div className="absolute top-5 start-5 flex flex-col gap-2">
+            {badges.map((badge, i) => (
+              <span
+                key={i}
+                className="backdrop-blur-md bg-white/70 text-[var(--on-surface)] px-3 py-1 rounded-full text-[10px] font-bold tracking-widest uppercase border border-white/30"
+              >
+                {badge}
+              </span>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Thumbnail Strip */}
+      {/* Thumbnails row — 3 equal squares */}
       {images.length > 1 && (
-        <div className="flex gap-3 mt-4">
-          {images.slice(0, 6).map((img, i) => (
+        <div className="grid grid-cols-3 gap-3">
+          {images.slice(0, 3).map((img, i) => (
             <button
               key={i}
               type="button"
               onClick={() => setSelectedIndex(i)}
-              className={`w-20 h-20 rounded-xl overflow-hidden border-2 transition-all duration-200 cursor-pointer ${
+              className={cn(
+                "aspect-square rounded-2xl overflow-hidden border-2 transition-all duration-200",
                 selectedIndex === i
-                  ? "border-[#32b0b0] ring-2 ring-[#32b0b0]/20 scale-105"
-                  : "border-slate-100 hover:border-[#32b0b0]/50"
-              }`}
-              aria-label={`View image ${i + 1}`}
+                  ? "border-[var(--primary)] ring-2 ring-[var(--primary)]/20"
+                  : "border-transparent hover:border-[var(--outline-variant)]"
+              )}
+              aria-label={`صورة ${i + 1}`}
             >
               <Image
                 src={img}
                 alt={`${alt} - ${i + 1}`}
-                width={80}
-                height={80}
+                width={160}
+                height={160}
                 className="w-full h-full object-cover"
               />
             </button>

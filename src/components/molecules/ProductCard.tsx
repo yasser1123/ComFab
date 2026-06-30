@@ -4,6 +4,7 @@ import { cn } from "@/lib/utils";
 import { Badge } from "@/components/atoms/Badge";
 import { AddToWishlist } from "@/components/storefront/AddToWishlist";
 import { QuickAddButton } from "@/components/storefront/QuickAddButton";
+import { Star, Package } from "lucide-react";
 
 /**
  * ProductCard — Molecule
@@ -61,7 +62,7 @@ export function ProductCard({
           />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center">
-            <div className="text-6xl opacity-20">🏥</div>
+            <Package className="h-16 w-16 text-[var(--outline-variant)] opacity-30" />
           </div>
         )}
 
@@ -108,9 +109,9 @@ export function ProductCard({
             {Number(basePrice).toLocaleString("ar-EG")} <span className="text-xs text-[var(--outline)]">ج.م</span>
           </span>
           {rating && (
-            <div className="flex items-center gap-1 text-[var(--tertiary)]">
-              <span className="text-sm">★</span>
-              <span className="text-xs font-bold">{rating}</span>
+            <div className="flex items-center gap-1">
+              <Star className="h-3.5 w-3.5 fill-[var(--tertiary)] text-[var(--tertiary)]" />
+              <span className="text-xs font-bold text-[var(--on-surface)]">{rating}</span>
             </div>
           )}
         </div>
