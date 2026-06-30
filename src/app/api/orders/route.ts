@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { orderService } from "@/lib/services/order.service";
 import { cartService } from "@/lib/services/cart.service";
 import { auth } from "@/lib/auth";
+import { db } from "@/lib/db";
+import { users } from "@/lib/db/schema";
+import { eq } from "drizzle-orm";
 
 /**
  * POST /api/orders — Create an order from the current cart.
@@ -14,6 +17,20 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "يجب تسجيل الدخول لإتمام الطلب" },
         { status: 401 }
+      );
+    }
+
+    // Verify user is active (not blocked)
+    const [dbUser] = await db
+      .select({ isActive: users.isActive })
+      .from(users)
+      .where(eq(users.id, session.user.id))
+      .limit(1);
+
+    if (dbUser && !dbUser.isActive) {
+      return NextResponse.json(
+        { error: "هذا الحساب معطل. يرجى التواصل مع الدعم الفني." },
+        { status: 403 }
       );
     }
 

@@ -48,6 +48,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         );
         if (!isPasswordValid) return null;
 
+        if (!user.isActive) {
+          throw new Error("BlockedAccount");
+        }
+
         return {
           id: user.id,
           email: user.email,
@@ -71,6 +75,19 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     }),
   ],
   callbacks: {
+    async signIn({ user }) {
+      if (user?.id) {
+        const [dbUser] = await db
+          .select({ isActive: users.isActive })
+          .from(users)
+          .where(eq(users.id, user.id))
+          .limit(1);
+        if (dbUser && !dbUser.isActive) {
+          return false; // Deny sign in
+        }
+      }
+      return true;
+    },
     async jwt({ token, user }) {
       if (user) {
         token.role = user.role;
@@ -78,8 +95,31 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.picture = user.image ?? token.picture;
       }
 
+      // Re-check isActive every 5 minutes to invalidate sessions of blocked users
+      // without adding a DB query to every single authenticated request.
+      const nowSecs = Math.floor(Date.now() / 1000);
+      const lastCheck = (token.activeCheckedAt as number) ?? 0;
+      const CHECK_INTERVAL_SECS = 5 * 60; // 5 minutes
+      if (token.id && nowSecs - lastCheck > CHECK_INTERVAL_SECS) {
+        try {
+          const [dbUser] = await db
+            .select({ isActive: users.isActive })
+            .from(users)
+            .where(eq(users.id, token.id as string))
+            .limit(1);
+          if (dbUser && !dbUser.isActive) {
+            token.error = "BlockedAccount";
+          } else {
+            delete token.error;
+          }
+          token.activeCheckedAt = nowSecs;
+        } catch {
+          // keep previous state on transient errors
+        }
+      }
+
       // For doctors, fetch current verification status on each token refresh
-      if (token.role === "doctor" && token.id) {
+      if (token.role === "doctor" && token.id && token.error !== "BlockedAccount") {
         try {
           const [profile] = await db
             .select({ verificationStatus: doctorProfiles.verificationStatus })
@@ -95,6 +135,10 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       return token;
     },
     async session({ session, token }) {
+      if (token.error === "BlockedAccount") {
+        session.user = null as any;
+        return session;
+      }
       if (session.user) {
         session.user.role = token.role as "customer" | "doctor" | "admin";
         session.user.id = token.id as string;

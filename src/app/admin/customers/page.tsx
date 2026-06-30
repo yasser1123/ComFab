@@ -28,6 +28,7 @@ export default function AdminCustomersPage() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [togglingId, setTogglingId] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/admin/customers")
@@ -36,6 +37,31 @@ export default function AdminCustomersPage() {
       .catch(console.error)
       .finally(() => setIsLoading(false));
   }, []);
+
+  const handleToggleBlock = async (userId: string, currentActive: boolean) => {
+    if (!confirm(`Are you sure you want to ${currentActive ? "block" : "unblock"} this customer?`)) {
+      return;
+    }
+    setTogglingId(userId);
+    try {
+      const res = await fetch("/api/admin/settings/customers", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, isActive: !currentActive }),
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.error || "Failed to update customer status");
+      }
+      setCustomers((prev) =>
+        prev.map((c) => (c.id === userId ? { ...c, isActive: !currentActive } : c))
+      );
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Error updating customer");
+    } finally {
+      setTogglingId(null);
+    }
+  };
 
   const filtered = search
     ? customers.filter(
@@ -100,6 +126,7 @@ export default function AdminCustomersPage() {
                   <th className="text-right px-6 py-4">Total Spent</th>
                   <th className="text-left px-6 py-4">Status</th>
                   <th className="text-left px-6 py-4">Joined</th>
+                  <th className="text-right px-6 py-4">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-50">
@@ -155,7 +182,7 @@ export default function AdminCustomersPage() {
                             : "bg-red-50 text-red-600"
                         }`}
                       >
-                        {customer.isActive ? "Active" : "Inactive"}
+                        {customer.isActive ? "Active" : "Blocked"}
                       </span>
                     </td>
                     <td className="px-6 py-4">
@@ -170,6 +197,25 @@ export default function AdminCustomersPage() {
                           }
                         )}
                       </span>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      <button
+                        onClick={() => handleToggleBlock(customer.id, customer.isActive)}
+                        disabled={togglingId === customer.id}
+                        className={`px-3 py-1 rounded-xl text-xs font-semibold border transition-all ${
+                          customer.isActive
+                            ? "text-red-600 border-red-200 hover:bg-red-50"
+                            : "text-green-600 border-green-200 hover:bg-green-50"
+                        }`}
+                      >
+                        {togglingId === customer.id ? (
+                          <Loader2 className="h-3 w-3 animate-spin mx-auto" />
+                        ) : customer.isActive ? (
+                          "Block"
+                        ) : (
+                          "Unblock"
+                        )}
+                      </button>
                     </td>
                   </tr>
                 ))}

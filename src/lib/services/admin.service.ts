@@ -7,7 +7,7 @@ import {
   productReviews,
   doctorProfiles,
 } from "@/lib/db/schema";
-import { eq, count, sum, sql, desc, and, gte } from "drizzle-orm";
+import { eq, count, sum, sql, desc, gte } from "drizzle-orm";
 
 export const adminService = {
   /**
@@ -17,78 +17,63 @@ export const adminService = {
     const now = new Date();
     const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
 
-    // Total revenue
-    const [revenueResult] = await db
-      .select({ total: sum(orders.total) })
-      .from(orders)
-      .where(
-        and(
-          eq(orders.paymentStatus, "paid"),
-        )
-      );
-
-    // Total orders
-    const [ordersResult] = await db
-      .select({ count: count() })
-      .from(orders);
-
-    // Pending orders
-    const [pendingResult] = await db
-      .select({ count: count() })
-      .from(orders)
-      .where(eq(orders.status, "pending"));
-
-    // Total customers
-    const [customersResult] = await db
-      .select({ count: count() })
-      .from(users)
-      .where(eq(users.role, "customer"));
-
-    // Active products
-    const [productsResult] = await db
-      .select({ count: count() })
-      .from(products)
-      .where(eq(products.isActive, true));
-
-    // Active categories
-    const [categoriesResult] = await db
-      .select({ count: count() })
-      .from(categories)
-      .where(eq(categories.status, "active"));
-
-    // Pending reviews
-    const [pendingReviewsResult] = await db
-      .select({ count: count() })
-      .from(productReviews)
-      .where(eq(productReviews.isApproved, false));
-
-    // Recent orders (last 30 days)
-    const [recentOrdersResult] = await db
-      .select({ count: count() })
-      .from(orders)
-      .where(gte(orders.createdAt, thirtyDaysAgo));
-
-    // Revenue last 30 days
-    const [recentRevenueResult] = await db
-      .select({ total: sum(orders.total) })
-      .from(orders)
-      .where(
-        and(
-          gte(orders.createdAt, thirtyDaysAgo),
-        )
-      );
-
-    // Pending doctor applications
-    const [pendingDoctorsResult] = await db
-      .select({ count: count() })
-      .from(doctorProfiles)
-      .where(eq(doctorProfiles.verificationStatus, "pending"));
-
-    // Total approved doctors
-    const [approvedDoctorsResult] = await db
-      .select({ count: count() })
-      .from(doctorProfiles)
-      .where(eq(doctorProfiles.verificationStatus, "approved"));
+    const [
+      [revenueResult],
+      [ordersResult],
+      [pendingResult],
+      [customersResult],
+      [productsResult],
+      [categoriesResult],
+      [pendingReviewsResult],
+      [recentOrdersResult],
+      [recentRevenueResult],
+      [pendingDoctorsResult],
+      [approvedDoctorsResult],
+    ] = await Promise.all([
+      db
+        .select({ total: sum(orders.total) })
+        .from(orders)
+        .where(eq(orders.paymentStatus, "paid")),
+      db
+        .select({ count: count() })
+        .from(orders),
+      db
+        .select({ count: count() })
+        .from(orders)
+        .where(eq(orders.status, "pending")),
+      db
+        .select({ count: count() })
+        .from(users)
+        .where(eq(users.role, "customer")),
+      db
+        .select({ count: count() })
+        .from(products)
+        .where(eq(products.isActive, true)),
+      db
+        .select({ count: count() })
+        .from(categories)
+        .where(eq(categories.status, "active")),
+      db
+        .select({ count: count() })
+        .from(productReviews)
+        .where(eq(productReviews.isApproved, false)),
+      db
+        .select({ count: count() })
+        .from(orders)
+        .where(gte(orders.createdAt, thirtyDaysAgo)),
+      db
+        .select({ total: sum(orders.total) })
+        .from(orders)
+        .where(gte(orders.createdAt, thirtyDaysAgo)),
+      db
+        .select({ count: count() })
+        .from(doctorProfiles)
+        .where(eq(doctorProfiles.verificationStatus, "pending")),
+      db
+        .select({ count: count() })
+        .from(doctorProfiles)
+        .where(eq(doctorProfiles.verificationStatus, "approved")),
+    ]);
 
     return {
       totalRevenue: parseFloat(revenueResult?.total || "0"),

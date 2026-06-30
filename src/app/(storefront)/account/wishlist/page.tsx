@@ -38,14 +38,35 @@ export default function WishlistPage() {
       .finally(() => setIsLoading(false));
   }, []);
 
-  const handleRemove = async (productId: string) => {
+  const [removeError, setRemoveError] = useState<string | null>(null);
+
+  const handleRemove = (productId: string) => {
+    // 1. Snapshot current item for potential rollback
+    const snapshot = items.find((item) => item.productId === productId);
+    const snapshotIndex = items.findIndex((item) => item.productId === productId);
+
+    // 2. Optimistic: remove from UI immediately
     setRemovingId(productId);
-    try {
-      await fetch(`/api/wishlist/${productId}`, { method: "DELETE" });
-      setItems((prev) => prev.filter((item) => item.productId !== productId));
-    } finally {
-      setRemovingId(null);
-    }
+    setRemoveError(null);
+    setItems((prev) => prev.filter((item) => item.productId !== productId));
+
+    // 3. Background: call backend
+    fetch(`/api/wishlist/${productId}`, { method: "DELETE" })
+      .then(async (res) => {
+        if (!res.ok) throw new Error("Failed to remove from wishlist");
+      })
+      .catch(() => {
+        // 4. Rollback: re-insert item at original position
+        if (snapshot) {
+          setItems((prev) => {
+            const next = [...prev];
+            next.splice(snapshotIndex, 0, snapshot);
+            return next;
+          });
+        }
+        setRemoveError("فشل حذف المنتج من المفضلة. حاول مرة أخرى.");
+      })
+      .finally(() => setRemovingId(null));
   };
 
   if (isLoading) {
@@ -64,6 +85,12 @@ export default function WishlistPage() {
           المنتجات التي أعجبتك ({items.length})
         </p>
       </div>
+
+      {removeError && (
+        <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-sm">
+          {removeError}
+        </div>
+      )}
 
       {items.length === 0 ? (
         <div className="bg-white rounded-2xl border border-slate-100 p-12 text-center shadow-sm">

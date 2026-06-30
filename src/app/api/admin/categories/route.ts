@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { auth } from "@/lib/auth";
 import { adminService } from "@/lib/services/admin.service";
 import { db } from "@/lib/db";
@@ -63,6 +64,7 @@ export async function PUT(req: NextRequest) {
       );
     }
 
+    revalidateTag("categories", "max");
     return NextResponse.json({ category: updated });
   } catch (error) {
     console.error("PUT /api/admin/categories error:", error);
@@ -109,6 +111,7 @@ export async function POST(req: NextRequest) {
       })
       .returning();
 
+    revalidateTag("categories", "max");
     return NextResponse.json({ category: created }, { status: 201 });
   } catch (error: unknown) {
     console.error("POST /api/admin/categories error:", error);
@@ -161,6 +164,7 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
+    revalidateTag("categories", "max");
     return NextResponse.json({ deleted: true, category: deleted });
   } catch (error: unknown) {
     console.error("DELETE /api/admin/categories error:", error);

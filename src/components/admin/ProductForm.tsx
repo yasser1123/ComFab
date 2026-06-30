@@ -170,8 +170,8 @@ export function ProductForm({ categories, product }: Props) {
           );
         }
 
-        router.push("/admin/products");
         router.refresh();
+        router.push("/admin/products");
       } catch (err) {
         setError(err instanceof Error ? err.message : "An unexpected error occurred");
       }

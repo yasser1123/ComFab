@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidateTag } from "next/cache";
 import { auth } from "@/lib/auth";
 import { productService } from "@/lib/services/product.service";
 import { createProductSchema, updateProductSchema } from "@/lib/validators";
@@ -65,6 +66,7 @@ export async function POST(req: NextRequest) {
     }
 
     const product = await productService.create(parsed.data);
+    revalidateTag("products", "max");
     return NextResponse.json({ product }, { status: 201 });
   } catch (error) {
     console.error("POST /api/admin/products error:", error);
@@ -121,6 +123,7 @@ export async function PUT(req: NextRequest) {
       );
     }
 
+    revalidateTag("products", "max");
     return NextResponse.json({ product: updated });
   } catch (error) {
     console.error("PUT /api/admin/products error:", error);
@@ -161,6 +164,7 @@ export async function DELETE(req: NextRequest) {
       );
     }
 
+    revalidateTag("products", "max");
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error("DELETE /api/admin/products error:", error);
