@@ -286,7 +286,7 @@ export default async function ProductDetailPage({
 
           {/* Customer Reviews — col-span-5 */}
           <div className="lg:col-span-5">
-            <ProductReviews productId={product.id} initialReviews={reviews} />
+            <ProductReviews productSlug={product.slug} initialReviews={reviews} />
           </div>
         </div>
       </div>

@@ -24,7 +24,7 @@ interface Review {
 }
 
 interface ProductReviewsProps {
-  productId: string;
+  productSlug: string;
   initialReviews: Review[];
 }
 
@@ -83,7 +83,7 @@ function timeAgo(date: string) {
   return `منذ ${Math.floor(diff / 31536000)} سنة`;
 }
 
-export function ProductReviews({ productId, initialReviews }: ProductReviewsProps) {
+export function ProductReviews({ productSlug, initialReviews }: ProductReviewsProps) {
   const { data: session } = useSession();
   const [reviews, setReviews] = React.useState<Review[]>(initialReviews);
   const [rating, setRating] = React.useState(0);
@@ -107,7 +107,7 @@ export function ProductReviews({ productId, initialReviews }: ProductReviewsProp
     setSubmitting(true);
     setError("");
     try {
-      const res = await fetch(`/api/products/${productId}/reviews`, {
+      const res = await fetch(`/api/products/${productSlug}/reviews`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ rating, comment }),
