@@ -1,35 +1,38 @@
 import Link from "next/link";
-import { useTranslations } from "next-intl";
+import Image from "next/image";
+import { Mail, Phone, Facebook, Linkedin, Twitter } from "lucide-react";
 import { NewsletterInput } from "@/components/molecules/NewsletterInput";
 
 /**
- * Footer — Organism
+ * Footer — Organism (Arabic / RTL)
  *
- * 4-column footer with brand, links, contact, and newsletter.
- * Migrated from storefront/Footer.tsx with Clinical Ethereal tokens.
+ * Full-Arabic 4-column footer with brand, links, contact, and newsletter.
  */
 export function Footer() {
-  const t = useTranslations();
-
   return (
-    <footer className="bg-[var(--surface-container-low)]">
+    <footer className="bg-[var(--surface-container-low)]" dir="rtl">
       <div className="container mx-auto px-4 md:px-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-12 py-16">
           {/* Brand */}
-          <div className="space-y-6">
-            <div className="text-lg font-black tracking-tighter text-[var(--primary)]">
-              {t("common.appName")}
-            </div>
+          <div className="space-y-5">
+            <Link href="/" className="inline-block">
+              <Image src="/Logo.png" alt="ComFab" width={72} height={72} />
+            </Link>
             <p className="text-sm leading-relaxed text-[var(--outline)]">
-              {t("footer.aboutDescription")}
+              كومفاب — رائدة في الملابس الطبية الضاغطة المتخصصة لدعم رحلة تعافيك بأعلى معايير الجودة والراحة.
             </p>
             <div className="flex gap-3">
-              {["f", "in", "tw"].map((label) => (
+              {[
+                { icon: Facebook, label: "Facebook" },
+                { icon: Linkedin, label: "LinkedIn" },
+                { icon: Twitter, label: "Twitter" },
+              ].map(({ icon: Icon, label }) => (
                 <div
                   key={label}
-                  className="w-8 h-8 rounded-full bg-[var(--surface-container-highest)] flex items-center justify-center text-[var(--on-surface-variant)] hover:bg-[var(--primary)] hover:text-white transition-colors cursor-pointer text-xs font-bold"
+                  className="w-9 h-9 rounded-full bg-[var(--surface-container-highest)] flex items-center justify-center text-[var(--on-surface-variant)] hover:bg-[var(--primary)] hover:text-white transition-colors cursor-pointer"
+                  aria-label={label}
                 >
-                  {label}
+                  <Icon className="h-4 w-4" />
                 </div>
               ))}
             </div>
@@ -38,15 +41,16 @@ export function Footer() {
           {/* Quick Links */}
           <div>
             <h5 className="uppercase text-xs font-bold tracking-widest mb-6 text-[var(--secondary)]">
-              {t("footer.quickLinks")}
+              روابط سريعة
             </h5>
             <ul className="space-y-4 text-sm">
               {[
-                { href: "/", label: t("common.home") },
-                { href: "/products", label: t("common.products") },
-                { href: "/categories", label: t("common.categories") },
-                { href: "/success-stories", label: t("successStories.title") },
-                { href: "/contact", label: t("footer.contactUs") },
+                { href: "/", label: "الرئيسية" },
+                { href: "/products", label: "المنتجات" },
+                { href: "/categories", label: "الأقسام" },
+                { href: "/videos", label: "المقاطع التعليمية" },
+                { href: "/success-stories", label: "قصص النجاح" },
+                { href: "/contact", label: "تواصل معنا" },
               ].map((link) => (
                 <li key={link.href}>
                   <Link
@@ -63,15 +67,15 @@ export function Footer() {
           {/* Contact */}
           <div>
             <h5 className="uppercase text-xs font-bold tracking-widest mb-6 text-[var(--secondary)]">
-              {t("footer.contactUs")}
+              تواصل معنا
             </h5>
             <ul className="space-y-4 text-sm text-[var(--outline)]">
-              <li className="flex items-center gap-2">
-                <span className="text-[var(--secondary)]">✉</span>
+              <li className="flex items-center gap-3">
+                <Mail className="h-4 w-4 text-[var(--secondary)] shrink-0" />
                 info@comfab.com
               </li>
-              <li className="flex items-center gap-2" dir="ltr">
-                <span className="text-[var(--secondary)]">☎</span>
+              <li className="flex items-center gap-3" dir="ltr">
+                <Phone className="h-4 w-4 text-[var(--secondary)] shrink-0" />
                 +20 123 456 7890
               </li>
             </ul>
@@ -80,16 +84,18 @@ export function Footer() {
           {/* Newsletter */}
           <div>
             <h5 className="uppercase text-xs font-bold tracking-widest mb-6 text-[var(--secondary)]">
-              Newsletter
+              النشرة البريدية
             </h5>
-            <p className="text-sm text-[var(--outline)] mb-4">{t("common.getNotified")}</p>
+            <p className="text-sm text-[var(--outline)] mb-4">
+              اشترك ليصلك كل جديد من منتجاتنا ونصائحنا الطبية.
+            </p>
             <NewsletterInput />
           </div>
         </div>
 
-        <div className="py-8 text-center bg-[var(--surface-container)]/-5">
-          <p className="text-[var(--outline)] text-sm uppercase tracking-[0.2em]">
-            © {new Date().getFullYear()} ComFab. {t("footer.allRightsReserved")}
+        <div className="py-8 border-t border-[var(--outline-variant)]/10 text-center">
+          <p className="text-[var(--outline)] text-sm tracking-wide">
+            © {new Date().getFullYear()} ComFab. جميع الحقوق محفوظة.
           </p>
         </div>
       </div>

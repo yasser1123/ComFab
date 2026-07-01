@@ -216,7 +216,7 @@ export default function CheckoutPage() {
   };
 
   return (
-    <main className="min-h-screen">
+    <main className="min-h-screen" dir="rtl">
       {/* Header */}
       <div className="pt-32 pb-6 px-6 md:px-12 max-w-7xl mx-auto">
           <div className="flex items-center gap-4 mb-8">

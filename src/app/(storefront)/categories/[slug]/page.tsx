@@ -6,6 +6,7 @@ import { ProductGrid } from "@/components/organisms/ProductGrid";
 import { Pagination } from "@/components/atoms/Pagination";
 import { SectionLabel } from "@/components/atoms/SectionLabel";
 import { EmptyState } from "@/components/atoms/EmptyState";
+import { CategorySortSelect } from "@/components/molecules/CategorySortSelect";
 import { ChevronRight, Mail, Package } from "lucide-react";
 import type { Metadata } from "next";
 
@@ -188,21 +189,7 @@ export default async function CategoryPage({
                   </svg>
                   الترتيب
                 </p>
-                <form method="GET" action={`/categories/${slug}`}>
-                  <select
-                    name="sortBy"
-                    defaultValue={sortBy}
-                    onChange={(e) => {
-                      const form = e.currentTarget.form;
-                      if (form) form.submit();
-                    }}
-                    className="w-full px-3 py-2.5 rounded-xl bg-[var(--surface-container-high)] text-sm text-[var(--on-surface)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20 appearance-none cursor-pointer"
-                  >
-                    <option value="newest">الأحدث</option>
-                    <option value="price_asc">السعر: من الأقل</option>
-                    <option value="price_desc">السعر: من الأعلى</option>
-                  </select>
-                </form>
+                <CategorySortSelect slug={slug} currentSort={sortBy} />
               </div>
             </div>
           </aside>

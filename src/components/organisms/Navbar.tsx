@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import type { LucideIcon } from "lucide-react";
 import {
   ShoppingCart,
   Search,
@@ -29,7 +29,6 @@ import { useSession, signOut } from "next-auth/react";
  * Migrated from storefront/Header.tsx with Clinical Ethereal tokens.
  */
 export function Navbar() {
-  const t = useTranslations();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -61,16 +60,16 @@ export function Navbar() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const navLinks = [
-    { href: "/", label: t("common.home") },
-    { href: "/products", label: t("common.products") },
-    { href: "/categories", label: t("common.categories") },
-    { href: "/success-stories", label: t("successStories.title") },
+  const navLinks: { href: string; label: string; icon?: LucideIcon }[] = [
+    { href: "/", label: "الرئيسية" },
+    { href: "/products", label: "المنتجات" },
+    { href: "/categories", label: "الأقسام" },
+    { href: "/success-stories", label: "قصص النجاح" },
     { href: "/videos", label: "المقاطع التعليمية", icon: PlayCircle },
   ];
 
   return (
-    <header className="sticky top-0 z-50 w-full bg-white/70 backdrop-blur-xl shadow-[0_40px_60px_-15px_rgba(0,0,0,0.06)]">
+    <header className="sticky top-0 z-50 w-full bg-white/70 backdrop-blur-xl shadow-[0_40px_60px_-15px_rgba(0,0,0,0.06)]" dir="rtl">
       <div className="container mx-auto flex h-16 items-center justify-around px-4 md:px-8">
         {/* Mobile Menu Toggle + Logo */}
         <div className="flex items-center gap-3 md:hidden">
@@ -116,13 +115,13 @@ export function Navbar() {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={t("common.search") + "..."}
+                placeholder="ابحث عن منتج..."
                 className="bg-transparent border-none focus:ring-0 text-sm w-40 font-[var(--font-sans)] outline-none placeholder:text-[var(--outline-variant)]"
               />
             </div>
           </form>
 
-          <Button variant="ghost" size="icon" aria-label={t("common.search")} className="lg:hidden" onClick={() => setMobileSearchOpen(!mobileSearchOpen)}>
+          <Button variant="ghost" size="icon" aria-label="بحث" className="lg:hidden" onClick={() => setMobileSearchOpen(!mobileSearchOpen)}>
             <Search className="h-5 w-5 text-[var(--on-surface-variant)]" />
           </Button>
 
@@ -199,7 +198,7 @@ export function Navbar() {
               )}
             </div>
           ) : (
-            <Button variant="ghost" size="icon" asChild aria-label={t("common.account")} className="text-[var(--on-surface-variant)] hover:text-[var(--primary)]">
+            <Button variant="ghost" size="icon" asChild aria-label="حسابي" className="text-[var(--on-surface-variant)] hover:text-[var(--primary)]">
               <Link href="/auth/login"><User className="h-5 w-5" /></Link>
             </Button>
           )}
@@ -209,7 +208,7 @@ export function Navbar() {
             variant="ghost"
             size="icon"
             className="relative text-[var(--on-surface-variant)] hover:text-[var(--primary)]"
-            aria-label={t("common.cart")}
+            aria-label="سلة التسوق"
             onClick={openDrawer}
           >
             <ShoppingCart className="h-5 w-5" />
