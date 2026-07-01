@@ -2,16 +2,14 @@ import type { Metadata } from "next";
 import { db } from "@/lib/db";
 import { successStories, categories } from "@/lib/db/schema";
 import { eq, desc, and } from "drizzle-orm";
-import { Heading } from "@/components/atoms/Heading";
 import { SectionLabel } from "@/components/atoms/SectionLabel";
 import { StoryCard } from "@/components/molecules/StoryCard";
 import { EmptyState } from "@/components/atoms/EmptyState";
-import { Button } from "@/components/atoms/Button";
 import Link from "next/link";
 import Image from "next/image";
 import { BookOpen } from "lucide-react";
 
-export const revalidate = 300;
+export const revalidate = 0;
 
 export const metadata: Metadata = {
   title: "قصص نجاح عملائنا | ComFab",
@@ -201,7 +199,7 @@ export default async function SuccessStoriesPage({ searchParams }: Props) {
 
         {stories.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {gridStories.map((story) => (
+            {stories.map((story) => (
               <StoryCard
                 key={story.id}
                 id={story.id}
@@ -220,23 +218,6 @@ export default async function SuccessStoriesPage({ searchParams }: Props) {
           />
         )}
       </section>
-
-      {/* ── CTA ──────────────────────────────────────────────────── */}
-      {stories.length > 0 && (
-        <section className="px-4 md:px-8 lg:px-16 pb-20">
-          <div className="bg-[var(--surface-container-low)] rounded-[2.5rem] p-10 md:p-16 border border-[var(--outline-variant)]/10 text-center max-w-2xl mx-auto">
-            <Heading level={2} className="mb-4">
-              هل لديك قصة نجاح مع كومفاب؟
-            </Heading>
-            <p className="text-[var(--on-surface-variant)] mb-8 leading-relaxed">
-              شارك تجربتك وساعد الآخرين في اتخاذ قرارهم الصحيح
-            </p>
-            <Button size="xl" asChild>
-              <Link href="/contact">شارك قصتك</Link>
-            </Button>
-          </div>
-        </section>
-      )}
     </main>
   );
 }

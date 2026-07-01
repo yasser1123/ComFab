@@ -1,7 +1,7 @@
 "use client";
 
 import { useCartStore } from "@/lib/stores/cart.store";
-import { X, ShoppingBag, Trash2, Minus, Plus } from "lucide-react";
+import { X, ShoppingBag, Trash2, Minus, Plus, Package } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
@@ -36,6 +36,7 @@ export function CartDrawer() {
       <div
         ref={drawerRef}
         className="fixed top-0 end-0 h-full w-full max-w-md bg-white shadow-2xl z-[70] flex flex-col animate-slide-in-right"
+        dir="rtl"
       >
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--surface-container-low)]">
@@ -74,7 +75,7 @@ export function CartDrawer() {
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={item.productImage} alt={item.productNameAr} className="w-full h-full object-cover" />
                   ) : (
-                    <span className="text-3xl opacity-20">🏥</span>
+                    <Package className="h-8 w-8 text-[var(--outline-variant)] opacity-30" />
                   )}
                 </div>
                 <div className="flex-1 min-w-0">
@@ -108,11 +109,6 @@ export function CartDrawer() {
               <span className="text-[var(--outline)] text-sm">المجموع الفرعي</span>
               <span className="font-bold text-lg">{total.toLocaleString("ar-EG")} ج.م</span>
             </div>
-            {total < 1000 && (
-              <div className="text-xs text-center px-4 py-2 rounded-lg bg-[var(--secondary)]/5 text-[var(--secondary)]">
-                أضف <span className="font-bold">{(1000 - total).toLocaleString("ar-EG")} ج.م</span> للحصول على شحن مجاني! 🚚
-              </div>
-            )}
             <div className="space-y-2">
               <Button size="lg" className="w-full gap-2" asChild onClick={closeDrawer}>
                 <Link href="/checkout">إتمام الطلب <span className="text-xs opacity-80">({total.toLocaleString("ar-EG")} ج.م)</span></Link>

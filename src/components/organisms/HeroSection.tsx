@@ -50,7 +50,7 @@ export function HeroSection({
           alt="ComFab - ملابس طبية ضاغطة"
           fill
           priority
-          className="object-cover object-center"
+          className="object-cover object-top"
           sizes="(max-width: 768px) 100vw, 100vw"
         />
         {/* Light overlay — reduced opacity so image is clear */}

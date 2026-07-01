@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/atoms/EmptyState";
 import { CartItemRow } from "@/components/molecules/CartItemRow";
 import { CartSummary } from "@/components/organisms/CartSummary";
 import Link from "next/link";
-import { ArrowLeft, Trash2, ShieldCheck, Truck, RotateCcw, ShoppingBag, Stethoscope } from "lucide-react";
+import { ArrowLeft, Trash2, ShieldCheck, Truck, ShoppingBag, Stethoscope } from "lucide-react";
 
 export default function CartPage() {
   const { data: session } = useSession();
@@ -22,7 +22,7 @@ export default function CartPage() {
   const total = subtotal();
   const discountAmount = discountPercent > 0 ? total * (discountPercent / 100) : 0;
   const totalAfterDiscount = total - discountAmount;
-  const shippingCost = totalAfterDiscount >= 1000 ? 0 : 50;
+  const shippingCost = 50;
   const grandTotal = totalAfterDiscount + shippingCost;
 
   // Fetch doctor discount
@@ -62,7 +62,7 @@ export default function CartPage() {
   }
 
   return (
-    <div className="flex-1">
+    <div className="flex-1" dir="rtl">
       {/* Header — Stitch editorial pattern */}
       <header className="pt-32 pb-12 px-6 md:px-12 max-w-7xl mx-auto">
         <h1 className="font-headline font-extrabold text-5xl md:text-6xl tracking-tighter text-[var(--on-surface)] mb-4">
@@ -108,7 +108,7 @@ export default function CartPage() {
           <div className="lg:col-span-4 space-y-6">
             <CartSummary
               subtotal={total}
-              shipping={shippingCost === 0 ? "free" : shippingCost}
+              shipping={shippingCost}
               total={grandTotal}
               onCheckout={() => window.location.href = "/checkout"}
             />
@@ -132,35 +132,11 @@ export default function CartPage() {
               </div>
             )}
 
-            {/* Free Shipping Progress */}
-            {total < 1000 && (
-              <div className="glass-card rounded-2xl p-6 shadow-sm border border-[var(--outline-variant)]/10 text-center">
-                <p className="text-sm font-medium text-[var(--on-surface-variant)] mb-3 flex items-center justify-center gap-2">
-                  <span>أضف</span>
-                  <span className="font-bold text-[var(--primary)] text-lg">
-                    {(1000 - total).toLocaleString("ar-EG")} ج.م
-                  </span>
-                  <span>للحصول على شحن مجاني 🚚</span>
-                </p>
-                <div className="w-full bg-[var(--surface-container-highest)] rounded-full h-1.5 overflow-hidden">
-                  <div
-                    className="gradient-primary h-full rounded-full transition-all duration-1000 ease-out"
-                    style={{ width: `${Math.min((total / 1000) * 100, 100)}%` }}
-                  />
-                </div>
-              </div>
-            )}
-
-            <Button variant="outline" size="xl" className="w-full" asChild>
-              <Link href="/products">متابعة التسوق</Link>
-            </Button>
-
             {/* Trust Badges */}
-            <div className="grid grid-cols-3 gap-4 pt-4">
+            <div className="grid grid-cols-2 gap-4 pt-4">
               {[
                 { icon: ShieldCheck, label: "دفع آمن" },
                 { icon: Truck, label: "شحن سريع" },
-                { icon: RotateCcw, label: "إرجاع مجاني" },
               ].map((badge) => (
                 <div key={badge.label} className="flex flex-col items-center gap-2 text-center opacity-70">
                   <badge.icon className="h-5 w-5 text-[var(--outline)]" />

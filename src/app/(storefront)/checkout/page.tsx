@@ -106,7 +106,7 @@ export default function CheckoutPage() {
   const count = totalItems();
   const discountAmount = discountPercent > 0 ? total * (discountPercent / 100) : 0;
   const totalAfterDiscount = total - discountAmount;
-  const shippingCost = totalAfterDiscount >= 1000 ? 0 : 50;
+  const shippingCost = 50;
   const grandTotal = totalAfterDiscount + shippingCost;
 
   // Fetch doctor discount whenever cart changes
@@ -775,9 +775,7 @@ export default function CheckoutPage() {
 
                 <div className="flex justify-between">
                   <span>الشحن</span>
-                  <span className={shippingCost === 0 ? "text-[var(--secondary)] font-bold text-xs uppercase tracking-wider" : ""}>
-                    {shippingCost === 0 ? "مجاني" : `${shippingCost.toLocaleString("ar-EG")} ج.م`}
-                  </span>
+                  <span>{shippingCost.toLocaleString("ar-EG")} ج.م</span>
                 </div>
               </div>
 
@@ -788,12 +786,7 @@ export default function CheckoutPage() {
                 </span>
               </div>
 
-              <div className="flex items-center justify-center gap-2 p-4 rounded-xl bg-[var(--secondary)]/10 text-[var(--secondary)] text-sm font-bold">
-                 <Truck className="h-5 w-5" />
-                 {shippingCost === 0
-                  ? "سيتم شحن طلبك مجاناً! 🎉"
-                  : "شحن مجاني للطلبات فوق ١٬٠٠٠ ج.م"}
-              </div>
+
             </div>
           </div>
         </div>
