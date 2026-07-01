@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Loader2,
@@ -11,7 +11,9 @@ import {
   XCircle,
   Search,
   ChevronDown,
+  Eye,
 } from "lucide-react";
+import Link from "next/link";
 
 interface AdminOrder {
   id: string;
@@ -186,7 +188,7 @@ export default function AdminOrdersPage() {
                   const isExpanded = expandedId === order.id;
 
                   return (
-                    <>
+                    <React.Fragment key={order.id}>
                       <tr
                         key={order.id}
                         className="hover:bg-slate-50/50 transition-colors"
@@ -264,21 +266,34 @@ export default function AdminOrdersPage() {
                           </span>
                         </td>
                         <td className="px-6 py-4">
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            className="gap-1 text-xs"
-                            onClick={() =>
-                              setExpandedId(isExpanded ? null : order.id)
-                            }
-                          >
-                            Update
-                            <ChevronDown
-                              className={`h-3 w-3 transition-transform ${
-                                isExpanded ? "rotate-180" : ""
-                              }`}
-                            />
-                          </Button>
+                          <div className="flex items-center gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="gap-1 text-xs text-[#32b0b0] hover:text-[#32b0b0] hover:bg-[#32b0b0]/10"
+                              asChild
+                            >
+                              <Link href={`/admin/orders/${order.id}`}>
+                                <Eye className="h-3.5 w-3.5" />
+                                Inspect
+                              </Link>
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="gap-1 text-xs"
+                              onClick={() =>
+                                setExpandedId(isExpanded ? null : order.id)
+                              }
+                            >
+                              Update
+                              <ChevronDown
+                                className={`h-3 w-3 transition-transform ${
+                                  isExpanded ? "rotate-180" : ""
+                                }`}
+                              />
+                            </Button>
+                          </div>
                         </td>
                       </tr>
 
@@ -333,7 +348,7 @@ export default function AdminOrdersPage() {
                           </td>
                         </tr>
                       )}
-                    </>
+                    </React.Fragment>
                   );
                 })}
               </tbody>
