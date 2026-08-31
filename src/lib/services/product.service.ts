@@ -95,11 +95,20 @@ export const productService = {
     };
   },
 
+  /**
+   * Public product lookup.
+   *
+   * Only returns active products. `is_active: false` is how an admin
+   * unpublishes something, and without this filter the direct URL kept
+   * serving it — with a working add-to-cart button — after it disappeared
+   * from every listing. Admin reads go through `getById`, which deliberately
+   * has no such filter.
+   */
   async getBySlug(slug: string) {
     const [product] = await db
       .select()
       .from(products)
-      .where(eq(products.slug, slug))
+      .where(and(eq(products.slug, slug), eq(products.isActive, true)))
       .limit(1);
 
     if (!product) return null;
