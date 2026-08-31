@@ -169,22 +169,26 @@ export const authenticators = pgTable(
 
 // ─── Addresses ────────────────────────────────────────────────────────────────
 
-export const addresses = pgTable("addresses", {
-  id: uuid("id")
-    .primaryKey()
-    .default(sql`gen_random_uuid()`),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  label: varchar("label", { length: 50 }).notNull().default("home"),
-  line1: text("line1").notNull(),
-  line2: text("line2"),
-  city: text("city").notNull(),
-  state: text("state"),
-  zip: varchar("zip", { length: 20 }),
-  country: text("country").notNull().default("Egypt"),
-  isDefault: boolean("is_default").notNull().default(false),
-});
+export const addresses = pgTable(
+  "addresses",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    label: varchar("label", { length: 50 }).notNull().default("home"),
+    line1: text("line1").notNull(),
+    line2: text("line2"),
+    city: text("city").notNull(),
+    state: text("state"),
+    zip: varchar("zip", { length: 20 }),
+    country: text("country").notNull().default("Egypt"),
+    isDefault: boolean("is_default").notNull().default(false),
+  },
+  (table) => [index("addresses_user_idx").on(table.userId)]
+);
 
 // ─── Categories ───────────────────────────────────────────────────────────────
 
@@ -354,18 +358,26 @@ export const successStories = pgTable(
 
 // ─── Carts ────────────────────────────────────────────────────────────────────
 
-export const carts = pgTable("carts", {
-  id: uuid("id")
-    .primaryKey()
-    .default(sql`gen_random_uuid()`),
-  userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
-  sessionId: text("session_id"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at")
-    .notNull()
-    .defaultNow()
-    .$onUpdate(() => new Date()),
-});
+export const carts = pgTable(
+  "carts",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+    sessionId: text("session_id"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at")
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    // Every cart read resolves the cart by session cookie first.
+    index("carts_session_idx").on(table.sessionId),
+    index("carts_user_idx").on(table.userId),
+  ]
+);
 
 export const cartItems = pgTable(
   "cart_items",

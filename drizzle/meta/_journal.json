@@ -29,6 +29,13 @@
       "when": 1788205069940,
       "tag": "0003_new_apocalypse",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1788206304897,
+      "tag": "0004_rare_salo",
+      "breakpoints": true
     }
   ]
 }
