@@ -402,6 +402,16 @@ export const orders = pgTable(
       .notNull()
       .default("0"),
     tax: decimal("tax", { precision: 10, scale: 2 }).notNull().default("0"),
+    // Amount taken off `subtotal` before shipping and tax. Stored rather than
+    // derived so that `total` is always reconstructible from the row:
+    //   total = subtotal - discountTotal + shippingCost + tax
+    discountTotal: decimal("discount_total", { precision: 10, scale: 2 })
+      .notNull()
+      .default("0"),
+    // Which doctor profile earned the discount, when one applied. Attribution
+    // lives here so a single order answers "who was this discounted for"
+    // without going through the monthly usage roll-up.
+    discountDoctorProfileId: uuid("discount_doctor_profile_id"),
     total: decimal("total", { precision: 10, scale: 2 }).notNull(),
     shippingAddressId: uuid("shipping_address_id").references(
       () => addresses.id

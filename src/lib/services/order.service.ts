@@ -223,6 +223,8 @@ export const orderService = {
           subtotal: String(subtotal),
           shippingCost: String(shippingCost),
           tax: String(tax),
+          discountTotal: String(discountAmount),
+          discountDoctorProfileId: doctorProfileId,
           total: String(total),
           shippingAddressId: data.shippingAddressId ?? null,
           paymentMethod: data.paymentMethod ?? "cash_on_delivery",
