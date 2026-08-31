@@ -47,4 +47,8 @@ playwright-report/
 blob-report/
 
 # Drizzle
-drizzle/meta/
+# NOTE: drizzle/meta/ is intentionally tracked. The journal records which
+# migrations exist and the snapshots are what `drizzle-kit generate` diffs
+# against; without them, migrations cannot be applied in order on a fresh
+# checkout and every generate re-emits the whole schema.
+
