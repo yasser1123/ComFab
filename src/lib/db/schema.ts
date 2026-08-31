@@ -428,6 +428,11 @@ export const orders = pgTable(
       .notNull()
       .default("pending"),
     paymobOrderId: text("paymob_order_id"),
+    // Supplied by the checkout client, one value per checkout attempt. The
+    // unique index below is what actually prevents a double-submit from
+    // creating two orders; the driver has no transactions, so the database
+    // constraint is the only reliable guard.
+    idempotencyKey: varchar("idempotency_key", { length: 100 }),
     trackingNumber: text("tracking_number"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at")
@@ -438,6 +443,9 @@ export const orders = pgTable(
   (table) => [
     index("orders_user_idx").on(table.userId),
     index("orders_status_idx").on(table.status),
+    // Postgres permits many NULLs in a unique index, so orders created without
+    // a key (admin tooling, backfills) are unaffected.
+    uniqueIndex("orders_idempotency_key_idx").on(table.idempotencyKey),
   ]
 );
 

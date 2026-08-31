@@ -20,6 +20,8 @@ export interface CreateOrderInput {
   paymentMethod?: string;
   customerName?: string;
   customerPhone?: string;
+  /** One value per checkout attempt; makes a repeated submit a no-op. */
+  idempotencyKey?: string;
 }
 
 export interface OutOfStockLine {
@@ -44,6 +46,17 @@ export class OutOfStockError extends Error {
     this.name = "OutOfStockError";
     this.lines = lines;
   }
+}
+
+/** Postgres unique-violation SQLSTATE. */
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    ("code" in error
+      ? (error as { code?: string }).code === "23505"
+      : false)
+  ) || (error instanceof Error && /duplicate key|unique constraint/i.test(error.message));
 }
 
 export type OrderStatus =
@@ -84,6 +97,17 @@ export const orderService = {
       .innerJoin(productSizes, eq(cartItems.sizeId, productSizes.id))
       .innerJoin(products, eq(productSizes.productId, products.id))
       .where(eq(cartItems.cartId, data.cartId));
+
+    // Fast path for the common double-submit: if this key already produced an
+    // order, return it without touching stock. The unique index at insert time
+    // is what handles the genuinely concurrent case.
+    if (data.idempotencyKey) {
+      const existing = await this.getByIdempotencyKey(
+        data.idempotencyKey,
+        data.userId
+      );
+      if (existing) return { ...existing, duplicate: true as const };
+    }
 
     if (items.length === 0) {
       throw new Error("Cart is empty");
@@ -213,48 +237,103 @@ export const orderService = {
       const tax = 0;
       const total = subtotalAfterDiscount + shippingCost + tax;
 
-      // 6. Create the order
+      // 6. Create the order.
+      //
+      //    The unique index on idempotency_key is the real double-submit
+      //    guard: two concurrent requests carrying the same key both reach
+      //    here, and Postgres lets exactly one insert win.
       const orderNumber = generateOrderNumber();
 
-      const [order] = await db
-        .insert(orders)
-        .values({
-          userId: data.userId,
-          orderNumber,
-          status: "pending",
-          subtotal: String(subtotal),
-          shippingCost: String(shippingCost),
-          tax: String(tax),
-          discountTotal: String(discountAmount),
-          discountDoctorProfileId: doctorProfileId,
-          total: String(total),
-          shippingAddressId: data.shippingAddressId ?? null,
-          customerName: data.customerName ?? null,
-          customerPhone: data.customerPhone ?? null,
-          paymentMethod: data.paymentMethod ?? "cash_on_delivery",
-          paymentStatus: "pending",
-        })
-        .returning();
+      let order: typeof orders.$inferSelect;
 
-      // 7. Order items, with snapshots
-      await db.insert(orderItems).values(
-        orderItemEntries.map((item) => ({
+      try {
+        [order] = await db
+          .insert(orders)
+          .values({
+            userId: data.userId,
+            orderNumber,
+            status: "pending",
+            subtotal: String(subtotal),
+            shippingCost: String(shippingCost),
+            tax: String(tax),
+            discountTotal: String(discountAmount),
+            discountDoctorProfileId: doctorProfileId,
+            total: String(total),
+            shippingAddressId: data.shippingAddressId ?? null,
+            customerName: data.customerName ?? null,
+            customerPhone: data.customerPhone ?? null,
+            paymentMethod: data.paymentMethod ?? "cash_on_delivery",
+            paymentStatus: "pending",
+            idempotencyKey: data.idempotencyKey ?? null,
+          })
+          .returning();
+      } catch (insertError) {
+        // Lost the race on the idempotency key: the other request created the
+        // order and reserved the stock, so give ours back and return theirs.
+        if (data.idempotencyKey && isUniqueViolation(insertError)) {
+          await releaseReserved();
+          const existing = await this.getByIdempotencyKey(
+            data.idempotencyKey,
+            data.userId
+          );
+          if (existing) return { ...existing, duplicate: true as const };
+        }
+        throw insertError;
+      }
+
+      // 7. Order items, with snapshots.
+      //
+      //    If this fails the order row must not survive: an order with no
+      //    items still counts toward revenue in getDashboardStats.
+      try {
+        await db.insert(orderItems).values(
+          orderItemEntries.map((item) => ({
+            orderId: order.id,
+            ...item,
+          }))
+        );
+      } catch (itemsError) {
+        try {
+          await db.delete(orders).where(eq(orders.id, order.id));
+        } catch (rollbackError) {
+          console.error(
+            "[orderService.create] order row left without items",
+            { orderId: order.id, orderNumber, rollbackError }
+          );
+        }
+        throw itemsError;
+      }
+
+      // 8. Clear the cart. Past this point the order is real, so a failure
+      //    here must not roll it back — a stale cart is recoverable, a lost
+      //    paid order is not.
+      try {
+        await db.delete(cartItems).where(eq(cartItems.cartId, data.cartId));
+      } catch (clearError) {
+        console.error("[orderService.create] failed to clear cart", {
+          cartId: data.cartId,
           orderId: order.id,
-          ...item,
-        }))
-      );
+          clearError,
+        });
+      }
 
-      // 8. Clear the cart
-      await db.delete(cartItems).where(eq(cartItems.cartId, data.cartId));
-
-      // 9. Track doctor usage if a discount was applied
+      // 9. Track doctor usage if a discount was applied. Also non-fatal: the
+      //    order is committed, and the roll-up is reporting data.
       if (doctorProfileId && discountAmount > 0) {
         const totalPieces = items.reduce((sum, item) => sum + item.quantity, 0);
-        await doctorService.incrementUsage(
-          doctorProfileId,
-          totalPieces,
-          discountAmount
-        );
+        try {
+          await doctorService.incrementUsage(
+            doctorProfileId,
+            totalPieces,
+            discountAmount
+          );
+        } catch (usageError) {
+          console.error("[orderService.create] failed to record doctor usage", {
+            doctorProfileId,
+            orderId: order.id,
+            usageError,
+          });
+        }
       }
 
       return {
@@ -267,6 +346,27 @@ export const orderService = {
       await releaseReserved();
       throw error;
     }
+  },
+
+  /**
+   * Find an order previously created with this idempotency key, scoped to the
+   * user who created it.
+   */
+  async getByIdempotencyKey(key: string, userId: string) {
+    const [order] = await db
+      .select()
+      .from(orders)
+      .where(and(eq(orders.idempotencyKey, key), eq(orders.userId, userId)))
+      .limit(1);
+
+    if (!order) return null;
+
+    const items = await db
+      .select()
+      .from(orderItems)
+      .where(eq(orderItems.orderId, order.id));
+
+    return { ...order, items };
   },
 
   /**

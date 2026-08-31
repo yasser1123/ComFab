@@ -90,6 +90,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Cart is empty" }, { status: 400 });
     }
 
+    // One key per checkout attempt, supplied by the client. A repeated submit
+    // returns the original order instead of creating a second one.
+    const idempotencyKey =
+      req.headers.get("Idempotency-Key")?.slice(0, 100) || undefined;
+
     const order = await orderService.create({
       userId: gate.user.id,
       cartId,
@@ -97,6 +102,7 @@ export async function POST(req: NextRequest) {
       paymentMethod,
       customerName: customerInfo.name,
       customerPhone: customerInfo.phone,
+      idempotencyKey,
     });
 
     return NextResponse.json({ order }, { status: 201 });
