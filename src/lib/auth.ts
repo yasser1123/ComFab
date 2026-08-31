@@ -1,4 +1,5 @@
 import NextAuth from "next-auth";
+import { authConfig } from "@/lib/auth.config";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
@@ -16,6 +17,7 @@ import bcrypt from "bcryptjs";
 import { rateLimit } from "@/lib/rate-limit";
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
+  ...authConfig,
   adapter: DrizzleAdapter(db, {
     usersTable: users,
     accountsTable: accounts,
@@ -23,7 +25,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     verificationTokensTable: verificationTokens,
     authenticatorsTable: authenticators,
   }),
-  session: { strategy: "jwt" },
   providers: [
     CredentialsProvider({
       name: "Credentials",
@@ -151,24 +152,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
       return token;
     },
-    async session({ session, token }) {
-      // Surface the block as an error on the session rather than nulling
-      // `session.user`, which is declared non-optional. Every consumer that
-      // read a property off it would have thrown.
-      if (token.error === "BlockedAccount") {
-        session.error = "BlockedAccount";
-        return session;
-      }
-      if (session.user) {
-        session.user.role = token.role as "customer" | "doctor" | "admin";
-        session.user.id = token.id as string;
-        session.user.image = token.picture as string | undefined;
-        if (token.doctorStatus) {
-          session.user.doctorStatus = token.doctorStatus as "pending" | "under_review" | "approved" | "rejected";
-        }
-      }
-      return session;
-    },
+    session: authConfig.callbacks.session,
   },
   events: {
     async createUser({ user }) {
@@ -183,9 +167,5 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           .where(eq(users.id, user.id));
       }
     },
-  },
-  pages: {
-    signIn: "/auth/login",
-    newUser: "/auth/register",
   },
 });
