@@ -45,7 +45,7 @@ const STEPS: { id: Step; label: string; icon: React.ElementType }[] = [
 export default function CheckoutPage() {
   const router = useRouter();
   const { data: session } = useSession();
-  const { items, subtotal, totalItems, clearCart } = useCartStore();
+  const { items, subtotal, totalItems, clearCartLocal } = useCartStore();
   const [currentStep, setCurrentStep] = useState<Step>("info");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -204,8 +204,9 @@ export default function CheckoutPage() {
         throw new Error(data.error || "Failed to create order");
       }
 
-      // Clear local cart
-      clearCart();
+      // orderService.create() has already emptied the server cart, so only the
+      // local copy needs dropping.
+      clearCartLocal();
 
       // Navigate to confirmation page
       router.push(`/order-confirmation?order=${data.order.orderNumber}`);
