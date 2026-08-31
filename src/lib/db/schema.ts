@@ -416,6 +416,13 @@ export const orders = pgTable(
     shippingAddressId: uuid("shipping_address_id").references(
       () => addresses.id
     ),
+    // Contact details captured at checkout. Snapshotted onto the order rather
+    // than read back through `users`, because this is who to call about THIS
+    // delivery — a later profile edit must not rewrite the contact details of
+    // an order already out for delivery. Same reasoning as the *_snapshot
+    // columns on order_items.
+    customerName: varchar("customer_name", { length: 120 }),
+    customerPhone: varchar("customer_phone", { length: 30 }),
     paymentMethod: varchar("payment_method", { length: 50 }),
     paymentStatus: paymentStatusEnum("payment_status")
       .notNull()

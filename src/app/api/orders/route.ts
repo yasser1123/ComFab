@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { orderService, OutOfStockError } from "@/lib/services/order.service";
 import { cartService } from "@/lib/services/cart.service";
-import { auth } from "@/lib/auth";
+import { addressService } from "@/lib/services/address.service";
+import { createOrderSchema } from "@/lib/validators";
 import { requireUser, requireOwnership } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
@@ -9,23 +10,22 @@ import { eq } from "drizzle-orm";
 
 /**
  * POST /api/orders — Create an order from the current cart.
- * Requires authentication.
+ *
+ * Requires authentication. Persists the delivery address and the contact
+ * details captured at checkout: this is a cash-on-delivery shop, so an order
+ * without an address and a phone number is undeliverable.
  */
 export async function POST(req: NextRequest) {
-  try {
-    const session = await auth();
-    if (!session?.user?.id) {
-      return NextResponse.json(
-        { error: "يجب تسجيل الدخول لإتمام الطلب" },
-        { status: 401 }
-      );
-    }
+  const gate = await requireUser();
+  if (!gate.ok) return gate.response;
 
-    // Verify user is active (not blocked)
+  try {
+    // Blocked accounts keep a valid JWT for up to 5 minutes (see the jwt
+    // callback in src/lib/auth.ts), so re-check against the database here.
     const [dbUser] = await db
       .select({ isActive: users.isActive })
       .from(users)
-      .where(eq(users.id, session.user.id))
+      .where(eq(users.id, gate.user.id))
       .limit(1);
 
     if (dbUser && !dbUser.isActive) {
@@ -35,9 +35,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = await req.json();
     const sessionId = req.cookies.get("cart-session")?.value;
-
     if (!sessionId) {
       return NextResponse.json(
         { error: "No active cart session" },
@@ -45,37 +43,60 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const {
-      shippingAddressId,
-      shippingAddress,
-      paymentMethod = "cash_on_delivery",
-      customerInfo,
-    } = body;
+    const body = await req.json();
+    const parsed = createOrderSchema.safeParse(body);
 
-    if (!customerInfo?.name || !customerInfo?.phone) {
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: "Customer name and phone are required" },
+        {
+          error: "Validation failed",
+          details: parsed.error.flatten().fieldErrors,
+        },
         { status: 400 }
       );
     }
 
-    // Find the cart
+    const { customerInfo, shippingAddress, paymentMethod } = parsed.data;
+
+    // Resolve the delivery address to a row that exists and belongs to this
+    // user. A newly typed address is persisted here; it was previously read as
+    // `shippingAddress?.id`, which is always undefined for a new address, so
+    // the order was saved with no address at all.
+    let shippingAddressId: string;
+
+    if (shippingAddress) {
+      const created = await addressService.create(gate.user.id, shippingAddress);
+      shippingAddressId = created.id;
+    } else {
+      const owned = await addressService.getOwned(
+        parsed.data.shippingAddressId!,
+        gate.user.id
+      );
+
+      if (!owned) {
+        return NextResponse.json(
+          { error: "Shipping address not found" },
+          { status: 404 }
+        );
+      }
+
+      shippingAddressId = owned.id;
+    }
+
     const cartId = await cartService.getOrCreate(undefined, sessionId);
     const cartSummary = await cartService.getSummary(cartId);
 
     if (cartSummary.totalItems === 0) {
-      return NextResponse.json(
-        { error: "Cart is empty" },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: "Cart is empty" }, { status: 400 });
     }
 
-    // Create the order with authenticated user
     const order = await orderService.create({
-      userId: session.user.id,
+      userId: gate.user.id,
       cartId,
-      shippingAddressId: shippingAddressId || shippingAddress?.id,
+      shippingAddressId,
       paymentMethod,
+      customerName: customerInfo.name,
+      customerPhone: customerInfo.phone,
     });
 
     return NextResponse.json({ order }, { status: 201 });

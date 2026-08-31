@@ -69,13 +69,6 @@ export const updateCartItemSchema = z.object({
   quantity: z.number().int().positive("Quantity must be positive"),
 });
 
-// ─── Order Validators ────────────────────────────────────────────────────────
-
-export const createOrderSchema = z.object({
-  shippingAddressId: z.string().uuid(),
-  paymentMethod: z.string().min(1),
-});
-
 // ─── Success Story Validators ────────────────────────────────────────────────
 
 export const createSuccessStorySchema = z.object({
@@ -129,6 +122,49 @@ export const createAddressSchema = z.object({
   country: z.string().default("Egypt"),
   isDefault: z.boolean().default(false),
 });
+
+// ─── Order Validators ────────────────────────────────────────────────────────
+
+/** Contact details for the delivery. Required: this is a cash-on-delivery shop. */
+export const customerInfoSchema = z.object({
+  name: z.string().trim().min(2, "Full name is required").max(120),
+  phone: z
+    .string()
+    .trim()
+    .min(7, "A valid phone number is required")
+    .max(30)
+    .regex(/^[+0-9()\s-]+$/, "A valid phone number is required"),
+  email: z.string().email().optional().or(z.literal("")),
+});
+
+/**
+ * Only cash on delivery is implemented. The checkout UI renders card and wallet
+ * options but disables them, and there is no payment integration behind either,
+ * so accepting one here would mark an order paid that nobody had paid for.
+ */
+export const paymentMethodSchema = z.enum(["cash_on_delivery"]);
+
+/**
+ * Order creation payload.
+ *
+ * The customer either picks a saved address or types a new one. Exactly one of
+ * the two must be present, which the refinement below enforces rather than
+ * leaving to the handler.
+ */
+export const createOrderSchema = z
+  .object({
+    customerInfo: customerInfoSchema,
+    shippingAddressId: z.string().uuid().optional(),
+    shippingAddress: createAddressSchema.optional(),
+    paymentMethod: paymentMethodSchema.default("cash_on_delivery"),
+  })
+  .refine(
+    (d) => Boolean(d.shippingAddressId) !== Boolean(d.shippingAddress),
+    {
+      message: "Provide either a saved address id or a new address, not both",
+      path: ["shippingAddress"],
+    }
+  );
 
 // ─── Doctor Validators ───────────────────────────────────────────────────────
 
@@ -195,3 +231,4 @@ export type DoctorReviewInput = z.infer<typeof doctorReviewSchema>;
 export type DiscountTierInput = z.infer<typeof discountTierSchema>;
 export type CreateStoryPayload = z.infer<typeof createStoryPayloadSchema>;
 export type UpdateStoryPayload = z.infer<typeof updateStoryPayloadSchema>;
+export type CustomerInfoInput = z.infer<typeof customerInfoSchema>;

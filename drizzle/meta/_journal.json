@@ -15,6 +15,13 @@
       "when": 1788204481447,
       "tag": "0001_slimy_psynapse",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1788204662121,
+      "tag": "0002_ordinary_marrow",
+      "breakpoints": true
     }
   ]
 }

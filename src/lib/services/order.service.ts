@@ -18,6 +18,8 @@ export interface CreateOrderInput {
   cartId: string;
   shippingAddressId?: string;
   paymentMethod?: string;
+  customerName?: string;
+  customerPhone?: string;
 }
 
 export interface OutOfStockLine {
@@ -227,6 +229,8 @@ export const orderService = {
           discountDoctorProfileId: doctorProfileId,
           total: String(total),
           shippingAddressId: data.shippingAddressId ?? null,
+          customerName: data.customerName ?? null,
+          customerPhone: data.customerPhone ?? null,
           paymentMethod: data.paymentMethod ?? "cash_on_delivery",
           paymentStatus: "pending",
         })

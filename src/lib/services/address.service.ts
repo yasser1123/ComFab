@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { addresses } from "@/lib/db/schema";
-import { eq, and } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 export const addressService = {
   /**
@@ -18,6 +18,22 @@ export const addressService = {
    * Create a new shipping address.
    * If isDefault is true, unset default on all other addresses first.
    */
+  /**
+   * Fetch one address only if it belongs to the given user.
+   *
+   * Returns null for both "no such address" and "someone else's address" so
+   * callers cannot use the difference to probe for valid ids.
+   */
+  async getOwned(id: string, userId: string) {
+    const [address] = await db
+      .select()
+      .from(addresses)
+      .where(and(eq(addresses.id, id), eq(addresses.userId, userId)))
+      .limit(1);
+
+    return address ?? null;
+  },
+
   async create(
     userId: string,
     data: {
