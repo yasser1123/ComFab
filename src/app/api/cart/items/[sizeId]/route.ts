@@ -2,22 +2,23 @@ import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 import { cartService } from "@/lib/services/cart.service";
 import { updateCartItemSchema } from "@/lib/validators";
+import { getCartContext } from "@/lib/cart-context";
 
 type Params = { params: Promise<{ sizeId: string }> };
 
 const sizeIdSchema = z.string().uuid();
 
 /**
- * Resolve the caller's own cart from their session cookie.
+ * Resolve the caller's own cart.
  *
  * Every mutation below is scoped to the cart this returns, which is what makes
  * the routes safe: a line is addressed by (this cart, sizeId), never by a
- * globally unique cart_items id that another shopper could guess.
+ * globally unique cart_items id that another shopper could guess. Ownership is
+ * decided in getCartContext — user id when signed in, signed cookie otherwise.
  */
 async function resolveCart(req: NextRequest): Promise<string | null> {
-  const sessionId = req.cookies.get("cart-session")?.value;
-  if (!sessionId) return null;
-  return cartService.findBySession(sessionId);
+  const context = await getCartContext(req);
+  return context.cartId;
 }
 
 /**

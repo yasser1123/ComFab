@@ -166,6 +166,19 @@ export const cartService = {
   },
 
   /**
+   * Find an existing cart owned by a user, without creating one.
+   */
+  async findByUser(userId: string): Promise<string | null> {
+    const [cart] = await db
+      .select({ id: carts.id })
+      .from(carts)
+      .where(eq(carts.userId, userId))
+      .limit(1);
+
+    return cart?.id ?? null;
+  },
+
+  /**
    * Set the quantity of a line, addressed by (cart, size).
    *
    * Addressing by size within a known cart is what makes this safe: the caller

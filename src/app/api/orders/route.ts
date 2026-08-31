@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { orderService, OutOfStockError } from "@/lib/services/order.service";
 import { cartService } from "@/lib/services/cart.service";
 import { addressService } from "@/lib/services/address.service";
+import { getCartContext } from "@/lib/cart-context";
 import { createOrderSchema } from "@/lib/validators";
 import { requireUser, requireOwnership } from "@/lib/authz";
 import { enforceRateLimit } from "@/lib/rate-limit";
@@ -38,14 +39,6 @@ export async function POST(req: NextRequest) {
       return NextResponse.json(
         { error: "هذا الحساب معطل. يرجى التواصل مع الدعم الفني." },
         { status: 403 }
-      );
-    }
-
-    const sessionId = req.cookies.get("cart-session")?.value;
-    if (!sessionId) {
-      return NextResponse.json(
-        { error: "No active cart session" },
-        { status: 400 }
       );
     }
 
@@ -89,7 +82,15 @@ export async function POST(req: NextRequest) {
       shippingAddressId = owned.id;
     }
 
-    const cartId = await cartService.getOrCreate(undefined, sessionId);
+    // Same ownership rules as the cart routes: the buyer's own cart, resolved
+    // by user id now that they are authenticated. This also folds in a guest
+    // cart if they added items before signing in.
+    const { cartId } = await getCartContext(req);
+
+    if (!cartId) {
+      return NextResponse.json({ error: "Cart is empty" }, { status: 400 });
+    }
+
     const cartSummary = await cartService.getSummary(cartId);
 
     if (cartSummary.totalItems === 0) {
