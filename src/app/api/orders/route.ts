@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { orderService } from "@/lib/services/order.service";
+import { orderService, OutOfStockError } from "@/lib/services/order.service";
 import { cartService } from "@/lib/services/cart.service";
 import { auth } from "@/lib/auth";
 import { requireUser, requireOwnership } from "@/lib/authz";
@@ -81,9 +81,24 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ order }, { status: 201 });
   } catch (error) {
     console.error("POST /api/orders error:", error);
-    const message = error instanceof Error ? error.message : "Failed to create order";
+
+    if (error instanceof OutOfStockError) {
+      return NextResponse.json(
+        {
+          error: "بعض المنتجات لم تعد متاحة بالكمية المطلوبة",
+          lines: error.lines,
+        },
+        { status: 409 }
+      );
+    }
+
+    if (error instanceof Error && error.message === "Cart is empty") {
+      return NextResponse.json({ error: "Cart is empty" }, { status: 400 });
+    }
+
+    // Do not echo internal error messages back to the caller.
     return NextResponse.json(
-      { error: message },
+      { error: "Failed to create order" },
       { status: 500 }
     );
   }
