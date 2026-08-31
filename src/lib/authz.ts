@@ -41,7 +41,9 @@ const forbidden = () =>
 export async function requireUser(): Promise<AuthResult> {
   const session = await auth();
 
-  if (!session?.user?.id) {
+  // A deactivated account keeps a valid JWT until the next refresh, so the
+  // session callback flags it. Treat that as unauthenticated.
+  if (!session?.user?.id || session.error === "BlockedAccount") {
     return { ok: false, response: unauthorized() };
   }
 

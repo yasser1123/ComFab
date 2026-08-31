@@ -135,8 +135,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       return token;
     },
     async session({ session, token }) {
+      // Surface the block as an error on the session rather than nulling
+      // `session.user`, which is declared non-optional. Every consumer that
+      // read a property off it would have thrown.
       if (token.error === "BlockedAccount") {
-        session.user = null as any;
+        session.error = "BlockedAccount";
         return session;
       }
       if (session.user) {
