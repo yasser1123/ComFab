@@ -624,35 +624,47 @@ export const doctorDiscountTiers = pgTable("doctor_discount_tiers", {
 
 // ─── Doctor Profiles ─────────────────────────────────────────────────────────
 
-export const doctorProfiles = pgTable("doctor_profiles", {
-  id: uuid("id")
-    .primaryKey()
-    .default(sql`gen_random_uuid()`),
-  userId: uuid("user_id")
-    .notNull()
-    .unique()
-    .references(() => users.id, { onDelete: "cascade" }),
-  medicalLicenseNumber: varchar("medical_license_number", { length: 100 }).notNull(),
-  specialization: text("specialization").notNull(),
-  hospitalOrClinic: text("hospital_or_clinic"),
-  yearsOfExperience: integer("years_of_experience"),
-  medicalIdUrl: text("medical_id_url").notNull(),
-  licenseDocumentUrl: text("license_document_url"),
-  additionalDocumentUrl: text("additional_document_url"),
-  verificationStatus: doctorVerificationStatusEnum("verification_status")
-    .notNull()
-    .default("pending"),
-  verificationNotes: text("verification_notes"),
-  reviewedBy: uuid("reviewed_by").references(() => users.id),
-  reviewedAt: timestamp("reviewed_at"),
-  discountTierId: uuid("discount_tier_id").references(() => doctorDiscountTiers.id),
-  monthlyQuota: integer("monthly_quota").default(0),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at")
-    .notNull()
+export const doctorProfiles = pgTable(
+  "doctor_profiles",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    userId: uuid("user_id")
+      .notNull()
+      .unique()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // Stored normalised (trimmed, uppercased) by doctorService.submitApplication
+    // so the unique index below cannot be sidestepped with different casing.
+    medicalLicenseNumber: varchar("medical_license_number", {
+      length: 100,
+    }).notNull(),
+    specialization: text("specialization").notNull(),
+    hospitalOrClinic: text("hospital_or_clinic"),
+    yearsOfExperience: integer("years_of_experience"),
+    medicalIdUrl: text("medical_id_url").notNull(),
+    licenseDocumentUrl: text("license_document_url"),
+    additionalDocumentUrl: text("additional_document_url"),
+    verificationStatus: doctorVerificationStatusEnum("verification_status")
+      .notNull()
+      .default("pending"),
+    verificationNotes: text("verification_notes"),
+    reviewedBy: uuid("reviewed_by").references(() => users.id),
+    reviewedAt: timestamp("reviewed_at"),
+    discountTierId: uuid("discount_tier_id").references(() => doctorDiscountTiers.id),
+    monthlyQuota: integer("monthly_quota").default(0),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at")
+      .notNull()
     .defaultNow()
-    .$onUpdate(() => new Date()),
-});
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    // One licence number, one doctor account. Without this, unlimited accounts
+    // could queue for wholesale pricing against the same credential.
+    uniqueIndex("doctor_profiles_license_idx").on(table.medicalLicenseNumber),
+  ]
+);
 
 // ─── Doctor Monthly Usage ────────────────────────────────────────────────────
 

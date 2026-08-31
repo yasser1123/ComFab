@@ -41,12 +41,26 @@ export const doctorService = {
       .where(eq(doctorDiscountTiers.isDefault, true))
       .limit(1);
 
+    // Normalise before storing so the unique index cannot be sidestepped by
+    // casing or surrounding whitespace.
+    const licenseNumber = data.medicalLicenseNumber.trim().toUpperCase();
+
+    const [licenseTaken] = await db
+      .select({ id: doctorProfiles.id })
+      .from(doctorProfiles)
+      .where(eq(doctorProfiles.medicalLicenseNumber, licenseNumber))
+      .limit(1);
+
+    if (licenseTaken) {
+      throw new Error("License number already registered");
+    }
+
     // Create doctor profile
     const [profile] = await db
       .insert(doctorProfiles)
       .values({
         userId,
-        medicalLicenseNumber: data.medicalLicenseNumber,
+        medicalLicenseNumber: licenseNumber,
         specialization: data.specialization,
         hospitalOrClinic: data.hospitalOrClinic || null,
         yearsOfExperience: data.yearsOfExperience ?? null,

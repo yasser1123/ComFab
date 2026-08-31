@@ -94,3 +94,33 @@ export function requireOwnership(
   }
   return { ok: true };
 }
+
+/**
+ * Require a doctor whose application has actually been approved.
+ *
+ * Use this for anything that grants a doctor *privilege* — wholesale pricing,
+ * quota, B2B-only catalogue. Never gate a privilege on `role === "doctor"`:
+ * the role is self-assigned at application time so an applicant can present it
+ * before any human has reviewed their licence. Approval lives in
+ * `doctor_profiles.verification_status`, and only an admin can set it.
+ */
+export async function requireApprovedDoctor(): Promise<AuthResult> {
+  const gate = await requireUser();
+  if (!gate.ok) return gate;
+
+  const { db } = await import("@/lib/db");
+  const { doctorProfiles } = await import("@/lib/db/schema");
+  const { eq } = await import("drizzle-orm");
+
+  const [profile] = await db
+    .select({ status: doctorProfiles.verificationStatus })
+    .from(doctorProfiles)
+    .where(eq(doctorProfiles.userId, gate.user.id))
+    .limit(1);
+
+  if (profile?.status !== "approved") {
+    return { ok: false, response: forbidden() };
+  }
+
+  return gate;
+}

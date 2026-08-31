@@ -30,7 +30,24 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ success: true, profile }, { status: 201 });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "Failed to submit application";
-    return NextResponse.json({ error: message }, { status: 400 });
+    const message =
+      error instanceof Error ? error.message : "Failed to submit application";
+
+    if (message === "License number already registered") {
+      return NextResponse.json(
+        { error: "This medical license number is already registered" },
+        { status: 409 }
+      );
+    }
+
+    if (message === "Doctor application already submitted") {
+      return NextResponse.json({ error: message }, { status: 409 });
+    }
+
+    console.error("POST /api/doctor/apply error:", error);
+    return NextResponse.json(
+      { error: "Failed to submit application" },
+      { status: 400 }
+    );
   }
 }

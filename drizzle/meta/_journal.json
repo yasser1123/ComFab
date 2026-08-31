@@ -36,6 +36,13 @@
       "when": 1788206304897,
       "tag": "0004_rare_salo",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1788219432099,
+      "tag": "0005_charming_nico_minoru",
+      "breakpoints": true
     }
   ]
 }
