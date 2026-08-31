@@ -9,6 +9,12 @@
 >
 > Per your instruction, BLOCKER and HIGH findings state the file and what is wrong. **No fixes are written.**
 
+> **Status:** every BLOCKER and HIGH below has since been fixed on
+> `bugfix/production-blockers`. See [remediation-log.md](remediation-log.md) for
+> the finding-to-commit map, two corrections to this document (H9, H10), and
+> what was deliberately left. This file is kept as originally written, as the
+> record of what the audit found.
+
 **Headline count: 9 BLOCKER, 14 HIGH, 17 MEDIUM, 8 COSMETIC.**
 
 The honest summary: this is a well-structured, feature-complete-looking application with a serious authorization hole, a cart that charges people for items they deleted, and an order record that doesn't add up. None of those are visible by clicking around. All three are in the money path.
