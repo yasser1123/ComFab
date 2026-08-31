@@ -97,6 +97,19 @@ export const createSuccessStorySchema = z.object({
   treatmentDate: z.string().datetime().optional(),
 });
 
+// ─── Success Story Admin Payloads ────────────────────────────────────────────
+
+export const storyStatusSchema = z.enum(["draft", "published", "archived"]);
+
+/** Admin create payload: the public story schema plus admin-only fields. */
+export const createStoryPayloadSchema = createSuccessStorySchema.extend({
+  status: storyStatusSchema.default("draft"),
+  sortOrder: z.number().int().default(0),
+});
+
+/** Admin update payload: every field optional. */
+export const updateStoryPayloadSchema = createStoryPayloadSchema.partial();
+
 // ─── Newsletter Validator ────────────────────────────────────────────────────
 
 export const newsletterSubscribeSchema = z.object({
@@ -180,3 +193,5 @@ export type ProductListQuery = z.infer<typeof productListQuerySchema>;
 export type DoctorApplicationInput = z.infer<typeof doctorApplicationSchema>;
 export type DoctorReviewInput = z.infer<typeof doctorReviewSchema>;
 export type DiscountTierInput = z.infer<typeof discountTierSchema>;
+export type CreateStoryPayload = z.infer<typeof createStoryPayloadSchema>;
+export type UpdateStoryPayload = z.infer<typeof updateStoryPayloadSchema>;
