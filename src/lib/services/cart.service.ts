@@ -149,6 +149,55 @@ export const cartService = {
   },
 
   /**
+   * Find an existing cart for a session without creating one.
+   *
+   * Mutations must not create a cart as a side effect: a PATCH or DELETE
+   * against a session that has no cart is a no-op, not a reason to allocate
+   * a row.
+   */
+  async findBySession(sessionId: string): Promise<string | null> {
+    const [cart] = await db
+      .select({ id: carts.id })
+      .from(carts)
+      .where(eq(carts.sessionId, sessionId))
+      .limit(1);
+
+    return cart?.id ?? null;
+  },
+
+  /**
+   * Set the quantity of a line, addressed by (cart, size).
+   *
+   * Addressing by size within a known cart is what makes this safe: the caller
+   * can only ever reach a line in their own cart, so there is no id to guess.
+   */
+  async setItemQuantity(cartId: string, sizeId: string, quantity: number) {
+    if (quantity <= 0) {
+      return this.removeItemBySize(cartId, sizeId);
+    }
+
+    const [updated] = await db
+      .update(cartItems)
+      .set({ quantity })
+      .where(and(eq(cartItems.cartId, cartId), eq(cartItems.sizeId, sizeId)))
+      .returning();
+
+    return updated ?? null;
+  },
+
+  /**
+   * Remove a line from a cart, addressed by (cart, size).
+   */
+  async removeItemBySize(cartId: string, sizeId: string) {
+    const [deleted] = await db
+      .delete(cartItems)
+      .where(and(eq(cartItems.cartId, cartId), eq(cartItems.sizeId, sizeId)))
+      .returning();
+
+    return deleted ?? null;
+  },
+
+  /**
    * Update quantity of a specific cart item.
    */
   async updateItem(itemId: string, quantity: number) {
