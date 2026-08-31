@@ -7,12 +7,19 @@ interface JsonLdProps {
  * Used for SEO — tells search engines about the content type (Product, Organization, etc.)
  */
 export function JsonLd({ data }: JsonLdProps) {
+  // JSON.stringify does not escape `<`, so a product name containing
+  // "</script>" would close this tag and everything after it would be parsed
+  // as markup. Product names are admin-editable and flow in here via
+  // ProductJsonLd, so escape the three characters that can break out.
+  const json = JSON.stringify(data)
+    .replace(/</g, "\\u003c")
+    .replace(/>/g, "\\u003e")
+    .replace(/&/g, "\\u0026");
+
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{
-        __html: JSON.stringify(data),
-      }}
+      dangerouslySetInnerHTML={{ __html: json }}
     />
   );
 }
