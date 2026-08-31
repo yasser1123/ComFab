@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { videoService } from "@/lib/services/video.service";
 
 /**
@@ -9,6 +10,9 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const limited = enforceRateLimit(req, "video:view", 30, 60_000);
+  if (limited) return limited;
+
   const { id } = await params;
   try {
     const video = await videoService.incrementViewCount(id);

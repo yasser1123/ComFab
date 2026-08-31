@@ -4,6 +4,7 @@ import { cartService } from "@/lib/services/cart.service";
 import { addressService } from "@/lib/services/address.service";
 import { createOrderSchema } from "@/lib/validators";
 import { requireUser, requireOwnership } from "@/lib/authz";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
@@ -16,6 +17,11 @@ import { eq } from "drizzle-orm";
  * without an address and a phone number is undeliverable.
  */
 export async function POST(req: NextRequest) {
+  // Order creation reserves stock and writes several rows; the idempotency key
+  // stops honest double-submits, this stops deliberate flooding.
+  const limited = enforceRateLimit(req, "orders:create", 10, 60_000);
+  if (limited) return limited;
+
   const gate = await requireUser();
   if (!gate.ok) return gate.response;
 
@@ -140,6 +146,11 @@ export async function POST(req: NextRequest) {
  * order numbers.
  */
 export async function GET(req: NextRequest) {
+  // Order numbers embed a base36 timestamp and only four random characters,
+  // so lookups are the enumeration surface even now that auth is required.
+  const limited = enforceRateLimit(req, "orders:lookup", 30, 60_000);
+  if (limited) return limited;
+
   const gate = await requireUser();
   if (!gate.ok) return gate.response;
 

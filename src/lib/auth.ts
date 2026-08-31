@@ -13,6 +13,7 @@ import {
 } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
+import { rateLimit } from "@/lib/rate-limit";
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   adapter: DrizzleAdapter(db, {
@@ -30,8 +31,24 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         if (!credentials?.email || !credentials?.password) return null;
+
+        // Credential stuffing throttle. Keyed by client where the platform
+        // gives us one, and additionally by the email being attacked so that
+        // rotating source addresses does not buy unlimited guesses against a
+        // single account.
+        const email = String(credentials.email).trim().toLowerCase();
+        const ip =
+          request?.headers?.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+          "unknown";
+
+        const byIp = rateLimit(`login:ip:${ip}`, 10, 60_000);
+        const byAccount = rateLimit(`login:email:${email}`, 5, 60_000);
+
+        if (!byIp.ok || !byAccount.ok) {
+          throw new Error("TooManyAttempts");
+        }
 
         const [user] = await db
           .select()

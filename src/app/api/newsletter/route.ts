@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { db } from "@/lib/db";
 import { newsletterSubscribers } from "@/lib/db/schema";
 import { newsletterSubscribeSchema } from "@/lib/validators";
 import { eq } from "drizzle-orm";
 
 export async function POST(req: NextRequest) {
+  const limited = enforceRateLimit(req, "newsletter", 5, 60_000);
+  if (limited) return limited;
+
   try {
     const body = await req.json();
     const parsed = newsletterSubscribeSchema.safeParse(body);

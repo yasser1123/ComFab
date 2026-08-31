@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { z } from "zod";
 import { db } from "@/lib/db";
 import { analyticsEvents } from "@/lib/db/schema";
@@ -28,6 +29,11 @@ const analyticsEventSchema = z.object({
 const MAX_EVENT_DATA_BYTES = 4096;
 
 export async function POST(req: NextRequest) {
+  // Generous: this is a real analytics beacon fired on navigation. The point
+  // is a ceiling on bulk insertion, not on ordinary browsing.
+  const limited = enforceRateLimit(req, "analytics", 60, 60_000);
+  if (limited) return limited;
+
   try {
     const body = await req.json();
     const parsed = analyticsEventSchema.safeParse(body);
