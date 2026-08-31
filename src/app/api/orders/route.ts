@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { orderService } from "@/lib/services/order.service";
 import { cartService } from "@/lib/services/cart.service";
 import { auth } from "@/lib/auth";
+import { requireUser, requireOwnership } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
@@ -89,28 +90,40 @@ export async function POST(req: NextRequest) {
 }
 
 /**
- * GET /api/orders?orderNumber=CF-xxx — Get order by order number.
+ * GET /api/orders?orderNumber=CF-xxx — look up one order.
+ *
+ * Requires a session. A customer may only read their own orders; admins may
+ * read any. An order belonging to someone else returns the same 404 as one
+ * that does not exist, so the endpoint cannot be used to probe for valid
+ * order numbers.
  */
 export async function GET(req: NextRequest) {
+  const gate = await requireUser();
+  if (!gate.ok) return gate.response;
+
   try {
     const { searchParams } = new URL(req.url);
     const orderNumber = searchParams.get("orderNumber");
 
-    if (orderNumber) {
-      const order = await orderService.getByOrderNumber(orderNumber);
-      if (!order) {
-        return NextResponse.json(
-          { error: "Order not found" },
-          { status: 404 }
-        );
-      }
-      return NextResponse.json({ order });
+    if (!orderNumber) {
+      return NextResponse.json(
+        { error: "orderNumber query parameter is required" },
+        { status: 400 }
+      );
     }
 
-    return NextResponse.json(
-      { error: "orderNumber query parameter is required" },
-      { status: 400 }
-    );
+    const order = await orderService.getByOrderNumber(orderNumber);
+
+    if (!order) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+
+    if (gate.user.role !== "admin") {
+      const owned = requireOwnership(gate.user, order.userId, "Order not found");
+      if (!owned.ok) return owned.response;
+    }
+
+    return NextResponse.json({ order });
   } catch (error) {
     console.error("GET /api/orders error:", error);
     return NextResponse.json(
