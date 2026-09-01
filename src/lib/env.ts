@@ -23,7 +23,7 @@ const serverEnvSchema = z.object({
 
   // Optional — features degrade rather than fail when these are absent.
   // Each consumer is responsible for checking before use.
-  NEXTAUTH_URL: z.string().url().optional(),
+  NEXTAUTH_URL: z.url().optional(),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
@@ -34,7 +34,7 @@ const serverEnvSchema = z.object({
   PAYMOB_INTEGRATION_ID: z.string().optional(),
   PAYMOB_IFRAME_ID: z.string().optional(),
   PAYMOB_HMAC_SECRET: z.string().optional(),
-  NEXT_PUBLIC_APP_URL: z.string().url().optional(),
+  NEXT_PUBLIC_APP_URL: z.url().optional(),
   // Shared secret for scheduled jobs. Without it, /api/cron/* refuses to run.
   CRON_SECRET: z.string().optional(),
 });

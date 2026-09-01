@@ -9,7 +9,7 @@ import { requireAdmin } from "@/lib/authz";
 
 type Params = { params: Promise<{ id: string }> };
 
-const idSchema = z.string().uuid();
+const idSchema = z.uuid();
 
 /**
  * GET /api/success-stories/[id] — read one story.

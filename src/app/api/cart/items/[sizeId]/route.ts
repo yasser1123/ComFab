@@ -6,7 +6,7 @@ import { getCartContext } from "@/lib/cart-context";
 
 type Params = { params: Promise<{ sizeId: string }> };
 
-const sizeIdSchema = z.string().uuid();
+const sizeIdSchema = z.uuid();
 
 /**
  * Resolve the caller's own cart.

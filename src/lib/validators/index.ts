@@ -49,14 +49,14 @@ export const createProductSchema = z.object({
   name: z.string().min(1, "Product name is required"),
   nameAr: z.string().min(1, "Arabic product name is required"),
   slug: z.string().min(1),
-  categoryId: z.string().uuid(),
+  categoryId: z.uuid(),
   description: z.string().optional(),
   descriptionAr: z.string().optional(),
   shortDescription: z.string().optional(),
   shortDescriptionAr: z.string().optional(),
   basePrice: z.string().or(z.number()),
   sku: z.string().min(1),
-  images: z.array(z.string().url()).default([]),
+  images: z.array(z.url()).default([]),
   isActive: z.boolean().default(true),
   sizingCustomizable: z.boolean().default(false),
   metadata: z.record(z.string(), z.unknown()).optional(),
@@ -70,10 +70,10 @@ export const createCategorySchema = z.object({
   name: z.string().min(1, "Category name is required"),
   nameAr: z.string().min(1, "Arabic category name is required"),
   slug: z.string().min(1),
-  parentId: z.string().uuid().nullable().optional(),
+  parentId: z.uuid().nullable().optional(),
   description: z.string().optional(),
   descriptionAr: z.string().optional(),
-  imageUrl: z.string().url().optional(),
+  imageUrl: z.url().optional(),
   sortOrder: z.number().int().default(0),
   status: z.enum(["active", "under_development", "inactive"]).default("active"),
   comingSoonMessage: z.string().optional(),
@@ -83,7 +83,7 @@ export const createCategorySchema = z.object({
 // ─── Cart Validators ─────────────────────────────────────────────────────────
 
 export const addToCartSchema = z.object({
-  sizeId: z.string().uuid("Valid size is required"),
+  sizeId: z.uuid("Valid size is required"),
   quantity: z.number().int().positive("Quantity must be positive"),
 });
 
@@ -110,16 +110,16 @@ export const createSuccessStorySchema = z.object({
   excerptAr: z.string().optional(),
   fullStory: z.string().optional(),
   fullStoryAr: z.string().optional(),
-  beforeImages: z.array(z.string().url()).default([]),
-  afterImages: z.array(z.string().url()).default([]),
+  beforeImages: z.array(z.url()).default([]),
+  afterImages: z.array(z.url()).default([]),
   patientName: z.string().optional(),
   isAnonymous: z.boolean().default(true),
   patientQuote: z.string().optional(),
   patientQuoteAr: z.string().optional(),
-  categoryId: z.string().uuid().optional(),
+  categoryId: z.uuid().optional(),
   productSlugs: z.array(z.string()).default([]),
   consentGiven: z.boolean(),
-  treatmentDate: z.string().datetime().optional(),
+  treatmentDate: z.iso.datetime().optional(),
 });
 
 // ─── Success Story Admin Payloads ────────────────────────────────────────────
@@ -139,7 +139,7 @@ export const updateStoryPayloadSchema = createStoryPayloadSchema.partial();
 
 export const newsletterSubscribeSchema = z.object({
   email: emailSchema,
-  categoryId: z.string().uuid().optional(),
+  categoryId: z.uuid().optional(),
 });
 
 // ─── Address Validators ──────────────────────────────────────────────────────
@@ -166,7 +166,7 @@ export const customerInfoSchema = z.object({
     .min(7, "A valid phone number is required")
     .max(30)
     .regex(/^[+0-9()\s-]+$/, "A valid phone number is required"),
-  email: z.string().email().optional().or(z.literal("")),
+  email: z.email().optional().or(z.literal("")),
 });
 
 /**
@@ -186,7 +186,7 @@ export const paymentMethodSchema = z.enum(["cash_on_delivery"]);
 export const createOrderSchema = z
   .object({
     customerInfo: customerInfoSchema,
-    shippingAddressId: z.string().uuid().optional(),
+    shippingAddressId: z.uuid().optional(),
     shippingAddress: createAddressSchema.optional(),
     paymentMethod: paymentMethodSchema.default("cash_on_delivery"),
   })
@@ -238,7 +238,7 @@ export const adminOrderUpdateSchema = z
 
 /** Collection-route variant, which carries the order id in the body. */
 export const adminOrderUpdateByIdSchema = z.intersection(
-  z.object({ orderId: z.string().uuid() }),
+  z.object({ orderId: z.uuid() }),
   adminOrderUpdateSchema
 );
 
@@ -249,15 +249,15 @@ export const doctorApplicationSchema = z.object({
   specialization: z.string().min(2, "Specialization is required"),
   hospitalOrClinic: z.string().optional(),
   yearsOfExperience: z.coerce.number().int().min(0).optional(),
-  medicalIdUrl: z.string().url("Valid medical ID image URL is required"),
-  licenseDocumentUrl: z.string().url().optional().or(z.literal("")),
-  additionalDocumentUrl: z.string().url().optional().or(z.literal("")),
+  medicalIdUrl: z.url("Valid medical ID image URL is required"),
+  licenseDocumentUrl: z.url().optional().or(z.literal("")),
+  additionalDocumentUrl: z.url().optional().or(z.literal("")),
 });
 
 export const doctorReviewSchema = z.object({
   verificationStatus: z.enum(["approved", "rejected", "under_review"]),
   verificationNotes: z.string().optional(),
-  discountTierId: z.string().uuid().optional().nullable(),
+  discountTierId: z.uuid().optional().nullable(),
   monthlyQuota: z.coerce.number().int().min(0).optional(),
 });
 
