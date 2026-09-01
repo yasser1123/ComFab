@@ -40,33 +40,45 @@ export const cartService = {
    * - Creates a new cart if none exists
    */
   async getOrCreate(userId?: string, sessionId?: string): Promise<string> {
-    // Try to find existing cart
-    if (userId) {
-      const [existing] = await db
-        .select({ id: carts.id })
-        .from(carts)
-        .where(eq(carts.userId, userId))
-        .limit(1);
-      if (existing) return existing.id;
-    } else if (sessionId) {
-      const [existing] = await db
-        .select({ id: carts.id })
-        .from(carts)
-        .where(eq(carts.sessionId, sessionId))
-        .limit(1);
-      if (existing) return existing.id;
-    }
+    // Existing cart, if there is one.
+    const existingId = userId
+      ? await this.findByUser(userId)
+      : sessionId
+        ? await this.findBySession(sessionId)
+        : null;
 
-    // Create new cart
+    if (existingId) return existingId;
+
+    // Create, tolerating a concurrent creator.
+    //
+    // This is still read-then-insert, so two simultaneous first-adds both
+    // reach here. The partial unique indexes on carts(session_id) and
+    // carts(user_id) mean one of them loses — onConflictDoNothing turns that
+    // loss into an empty result rather than a thrown unique violation, and
+    // the re-read below picks up the row the winner created.
     const [cart] = await db
       .insert(carts)
       .values({
         userId: userId ?? null,
         sessionId: sessionId ?? null,
       })
+      .onConflictDoNothing()
       .returning({ id: carts.id });
 
-    return cart.id;
+    if (cart) return cart.id;
+
+    const settledId = userId
+      ? await this.findByUser(userId)
+      : sessionId
+        ? await this.findBySession(sessionId)
+        : null;
+
+    if (!settledId) {
+      // Neither inserted nor found: nothing sensible is left to return.
+      throw new Error("Failed to resolve a cart");
+    }
+
+    return settledId;
   },
 
   /**
