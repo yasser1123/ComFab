@@ -64,6 +64,13 @@
       "when": 1788252776350,
       "tag": "0008_happy_puppet_master",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1788253110338,
+      "tag": "0009_same_patriot",
+      "breakpoints": true
     }
   ]
 }

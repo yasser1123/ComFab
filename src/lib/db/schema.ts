@@ -392,9 +392,19 @@ export const carts = pgTable(
       .$onUpdate(() => new Date()),
   },
   (table) => [
-    // Every cart read resolves the cart by session cookie first.
-    index("carts_session_idx").on(table.sessionId),
-    index("carts_user_idx").on(table.userId),
+    // One cart per identity. getOrCreate does a read-then-insert, so without
+    // these two concurrent first-adds create two carts and one of them
+    // silently stops being the cart the order is built from.
+    //
+    // Partial rather than plain: a guest cart has a null user_id and a user
+    // cart has a null session_id, and a unique index must not treat all those
+    // nulls as a single conflicting value.
+    uniqueIndex("carts_session_unique_idx")
+      .on(table.sessionId)
+      .where(sql`${table.sessionId} is not null`),
+    uniqueIndex("carts_user_unique_idx")
+      .on(table.userId)
+      .where(sql`${table.userId} is not null`),
   ]
 );
 
