@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { productService } from "@/lib/services/product.service";
+import { parseProductListQuery } from "@/lib/validators";
 import { categoryService } from "@/lib/services/category.service";
 import { ProductGrid } from "@/components/organisms/ProductGrid";
 import { FilterSidebar } from "@/components/organisms/FilterSidebar";
@@ -22,12 +23,11 @@ interface ProductGridDataProps {
 }
 
 async function ProductGridData({ searchParams, basePath }: ProductGridDataProps) {
+  const query = parseProductListQuery(searchParams);
+
   const result = await productService.list({
-    page: Number(searchParams.page ?? 1),
+    ...query,
     limit: 12,
-    category: searchParams.category,
-    search: searchParams.search,
-    sortBy: (searchParams.sortBy as "newest" | "price_asc" | "price_desc") ?? "newest",
     status: "active",
   });
 

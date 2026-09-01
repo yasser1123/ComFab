@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { categoryService } from "@/lib/services/category.service";
 import { productService } from "@/lib/services/product.service";
+import { parseProductListQuery } from "@/lib/validators";
 import { ProductGrid } from "@/components/organisms/ProductGrid";
 import { Pagination } from "@/components/atoms/Pagination";
 import { SectionLabel } from "@/components/atoms/SectionLabel";
@@ -47,8 +48,9 @@ export default async function CategoryPage({
   if (!category) notFound();
 
   const isComingSoon = category.status !== "active";
-  const currentPage = Number(sp.page ?? 1);
-  const sortBy = (sp.sortBy as "newest" | "price_asc" | "price_desc") ?? "newest";
+  const query = parseProductListQuery(sp);
+  const currentPage = query.page;
+  const sortBy = query.sortBy;
 
   if (isComingSoon) {
     return (

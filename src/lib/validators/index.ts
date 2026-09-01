@@ -257,6 +257,25 @@ export const productListQuerySchema = z.object({
   status: z.enum(["active", "all"]).default("active"),
 });
 
+/**
+ * Parse raw searchParams for a product listing, falling back to defaults.
+ *
+ * `/api/products` uses `productListQuerySchema` directly and returns 400 on
+ * bad input, which is right for an API. A page is different: a stray
+ * `?page=abc` in a shared link should render the catalogue, not an error. So
+ * server components use this, which validates and then degrades.
+ *
+ * Both paths now go through the same schema. Previously the pages cast raw
+ * strings — `Number(searchParams.page ?? 1)` yields NaN for a non-numeric
+ * value, which flowed into the SQL OFFSET.
+ */
+export function parseProductListQuery(
+  raw: Record<string, string | undefined>
+): ProductListQuery {
+  const parsed = productListQuerySchema.safeParse(raw);
+  return parsed.success ? parsed.data : productListQuerySchema.parse({});
+}
+
 // ─── Type Exports ────────────────────────────────────────────────────────────
 
 export type LoginInput = z.infer<typeof loginSchema>;
