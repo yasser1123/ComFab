@@ -69,6 +69,16 @@ export const updateCartItemSchema = z.object({
   quantity: z.number().int().positive("Quantity must be positive"),
 });
 
+// ─── Product Review Validators ───────────────────────────────────────────────
+
+export const createReviewSchema = z.object({
+  // Integer explicitly: the column is an integer, and the route's old
+  // `!rating || rating < 1 || rating > 5` check passed non-numeric values
+  // straight through to Postgres.
+  rating: z.number().int().min(1).max(5),
+  comment: z.string().trim().max(2000).optional(),
+});
+
 // ─── Success Story Validators ────────────────────────────────────────────────
 
 export const createSuccessStorySchema = z.object({
@@ -296,3 +306,4 @@ export type CreateStoryPayload = z.infer<typeof createStoryPayloadSchema>;
 export type UpdateStoryPayload = z.infer<typeof updateStoryPayloadSchema>;
 export type CustomerInfoInput = z.infer<typeof customerInfoSchema>;
 export type AdminOrderUpdateInput = z.infer<typeof adminOrderUpdateSchema>;
+export type CreateReviewInput = z.infer<typeof createReviewSchema>;

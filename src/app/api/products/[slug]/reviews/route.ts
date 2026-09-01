@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { productReviews, products, users } from "@/lib/db/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { revalidateTag } from "next/cache";
+import { createReviewSchema } from "@/lib/validators";
 
 /**
  * GET /api/products/[slug]/reviews
@@ -105,21 +106,23 @@ export async function POST(
     );
   }
 
-  let body: { rating?: number; comment?: string };
+  let raw: unknown;
   try {
-    body = await req.json();
+    raw = await req.json();
   } catch {
     return NextResponse.json({ error: "بيانات غير صالحة" }, { status: 400 });
   }
 
-  const { rating, comment } = body;
+  const parsed = createReviewSchema.safeParse(raw);
 
-  if (!rating || rating < 1 || rating > 5) {
+  if (!parsed.success) {
     return NextResponse.json(
-      { error: "التقييم يجب أن يكون بين 1 و 5" },
+      { error: "التقييم يجب أن يكون رقماً صحيحاً بين 1 و 5" },
       { status: 400 }
     );
   }
+
+  const { rating, comment } = parsed.data;
 
   try {
     const [review] = await db
@@ -128,7 +131,7 @@ export async function POST(
         productId: product.id,
         userId: session.user.id,
         rating,
-        comment: comment?.trim() || null,
+        comment: comment || null,
         isApproved: false,
       })
       .returning();

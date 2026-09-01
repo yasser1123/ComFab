@@ -43,6 +43,13 @@
       "when": 1788219432099,
       "tag": "0005_charming_nico_minoru",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1788252361899,
+      "tag": "0006_silent_colossus",
+      "breakpoints": true
     }
   ]
 }

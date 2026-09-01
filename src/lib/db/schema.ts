@@ -12,6 +12,7 @@ import {
   uniqueIndex,
   index,
   primaryKey,
+  check,
 } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
 import type { AdapterAccountType } from "next-auth/adapters";
@@ -313,12 +314,18 @@ export const productReviews = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    // Range is enforced in the database as well as in the validator: reviews
+    // can be written by any code path (seed script, admin tooling, a future
+    // import), and a 1-5 star rating that can hold 999 is not a rating.
     rating: integer("rating").notNull(),
     comment: text("comment"),
     isApproved: boolean("is_approved").notNull().default(false),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
-  (table) => [index("product_reviews_product_idx").on(table.productId)]
+  (table) => [
+    index("product_reviews_product_idx").on(table.productId),
+    check("product_reviews_rating_range", sql`${table.rating} between 1 and 5`),
+  ]
 );
 
 // ─── Success Stories ──────────────────────────────────────────────────────────

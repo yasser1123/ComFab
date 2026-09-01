@@ -1,0 +1,1 @@
+ALTER TABLE "product_reviews" ADD CONSTRAINT "product_reviews_rating_range" CHECK ("product_reviews"."rating" between 1 and 5);
