@@ -549,3 +549,56 @@ describe("discountTierSchema", () => {
     expect(result.success).toBe(false);
   });
 });
+
+// ─── discountTierSchema: bracket geometry (M6) ──────────────────────────────
+
+describe("discountTierSchema bracket rules", () => {
+  const tier = (tiers: unknown[]) => ({ name: "Wholesale", tiers });
+
+  it("rejects overlapping brackets", () => {
+    const result = discountTierSchema.safeParse(
+      tier([
+        { minQuantity: 10, maxQuantity: 60, discountPercent: 10 },
+        { minQuantity: 50, maxQuantity: null, discountPercent: 20 },
+      ])
+    );
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects duplicate brackets", () => {
+    const result = discountTierSchema.safeParse(
+      tier([
+        { minQuantity: 10, maxQuantity: 49, discountPercent: 10 },
+        { minQuantity: 10, maxQuantity: 49, discountPercent: 25 },
+      ])
+    );
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects more than one open-ended bracket", () => {
+    const result = discountTierSchema.safeParse(
+      tier([
+        { minQuantity: 10, maxQuantity: null, discountPercent: 10 },
+        { minQuantity: 50, maxQuantity: null, discountPercent: 20 },
+      ])
+    );
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a bracket whose max is below its min", () => {
+    const result = discountTierSchema.safeParse(
+      tier([{ minQuantity: 50, maxQuantity: 10, discountPercent: 10 }])
+    );
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts adjacent non-overlapping brackets in any order", () => {
+    const result = discountTierSchema.safeParse(
+      tier([
+        { minQuantity: 50, maxQuantity: null, discountPercent: 20 },
+        { minQuantity: 10, maxQuantity: 49, discountPercent: 10 },
+      ])
+    );
+    expect(result.success).toBe(true);
+  });
+});

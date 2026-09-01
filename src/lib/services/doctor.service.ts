@@ -208,16 +208,21 @@ export const doctorService = {
       discountPercent: number;
     }[];
 
-    let discountPercent = 0;
-    for (const bracket of brackets) {
-      if (
-        quantity >= bracket.minQuantity &&
-        (bracket.maxQuantity === null || quantity <= bracket.maxQuantity)
-      ) {
-        discountPercent = bracket.discountPercent;
-        break;
-      }
-    }
+    // Take the best matching bracket rather than the first.
+    //
+    // Brackets live in a jsonb blob, so historically nothing stopped an admin
+    // saving overlapping ranges, and `break` on first match made the discount
+    // depend on array order — the same doctor could get a different rate after
+    // an unrelated edit reordered the array. Tiers saved through
+    // discountTierSchema can no longer overlap, but tiers already in the
+    // database predate that, so resolve deterministically here too.
+    const discountPercent = brackets
+      .filter(
+        (bracket) =>
+          quantity >= bracket.minQuantity &&
+          (bracket.maxQuantity === null || quantity <= bracket.maxQuantity)
+      )
+      .reduce((best, bracket) => Math.max(best, bracket.discountPercent), 0);
 
     return { discountPercent, tierName: tier.name };
   },

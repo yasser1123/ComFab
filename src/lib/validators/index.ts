@@ -239,16 +239,50 @@ export const doctorReviewSchema = z.object({
   monthlyQuota: z.coerce.number().int().min(0).optional(),
 });
 
+const discountBracketSchema = z
+  .object({
+    minQuantity: z.coerce.number().int().min(1),
+    maxQuantity: z.coerce.number().int().nullable(),
+    discountPercent: z.coerce.number().min(0).max(100),
+  })
+  .refine((b) => b.maxQuantity === null || b.maxQuantity >= b.minQuantity, {
+    message: "maxQuantity must be greater than or equal to minQuantity",
+    path: ["maxQuantity"],
+  });
+
 export const discountTierSchema = z.object({
   name: z.string().min(1, "Tier name is required"),
   description: z.string().optional(),
-  tiers: z.array(
-    z.object({
-      minQuantity: z.coerce.number().int().min(1),
-      maxQuantity: z.coerce.number().int().nullable(),
-      discountPercent: z.coerce.number().min(0).max(100),
-    })
-  ).min(1, "At least one discount bracket is required"),
+  tiers: z
+    .array(discountBracketSchema)
+    .min(1, "At least one discount bracket is required")
+    // Brackets are stored as a jsonb blob, so the database cannot check them.
+    // Without these refinements an admin could save overlapping or duplicated
+    // ranges and the discount a doctor received would depend on array order.
+    .refine(
+      (brackets) =>
+        brackets.filter((b) => b.maxQuantity === null).length <= 1,
+      { message: "Only one open-ended bracket (no maximum) is allowed" }
+    )
+    .refine(
+      (brackets) => {
+        const sorted = [...brackets].sort(
+          (a, b) => a.minQuantity - b.minQuantity
+        );
+
+        for (let i = 0; i < sorted.length - 1; i++) {
+          const current = sorted[i];
+          const next = sorted[i + 1];
+
+          // An open-ended bracket must be the last one.
+          if (current.maxQuantity === null) return false;
+          if (current.maxQuantity >= next.minQuantity) return false;
+        }
+
+        return true;
+      },
+      { message: "Discount brackets must not overlap" }
+    ),
   isDefault: z.boolean().default(false),
   isActive: z.boolean().default(true),
 });
