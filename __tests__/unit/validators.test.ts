@@ -602,3 +602,46 @@ describe("discountTierSchema bracket rules", () => {
     expect(result.success).toBe(true);
   });
 });
+
+// ─── Email normalisation (M7) ───────────────────────────────────────────────
+
+describe("email normalisation", () => {
+  it("lowercases and trims on login", () => {
+    const result = loginSchema.safeParse({
+      email: "  Ahmed.Yasser@Example.COM ",
+      password: "SecureP@ss1",
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.email).toBe("ahmed.yasser@example.com");
+    }
+  });
+
+  it("lowercases and trims on registration", () => {
+    const result = registerSchema.safeParse({
+      email: "New.User@Example.COM",
+      password: "SecureP@ss1",
+      confirmPassword: "SecureP@ss1",
+      firstName: "Ahmed",
+      lastName: "Yasser",
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.email).toBe("new.user@example.com");
+    }
+  });
+
+  it("lowercases on newsletter subscribe", () => {
+    const result = newsletterSubscribeSchema.safeParse({
+      email: "Subscriber@Example.COM",
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.email).toBe("subscriber@example.com");
+    }
+  });
+
+  it("still rejects a malformed address", () => {
+    expect(loginSchema.safeParse({ email: "not-an-email", password: "SecureP@ss1" }).success).toBe(false);
+  });
+});

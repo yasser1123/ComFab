@@ -1,15 +1,37 @@
 import { z } from "zod";
 
+/**
+ * Email, normalised.
+ *
+ * Addresses are stored and compared as typed elsewhere, which let `A@x.com`
+ * and `a@x.com` become two accounts against a column whose unique index
+ * cannot see they are the same. Normalising in the schema means every path
+ * that validates an email — register, login, newsletter — agrees.
+ *
+ * Normalisation runs BEFORE validation, via .pipe(): a padded address such as
+ * "  A@x.com " is trimmed and then checked, rather than failing the format
+ * check on whitespace it was about to remove.
+ *
+ * Only case and surrounding whitespace are touched. Local parts are
+ * technically case-sensitive per RFC 5321, but no mail provider in practice
+ * treats them so, and the alternative here is duplicate accounts.
+ */
+export const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email("Invalid email address"));
+
 // ─── Auth Validators ─────────────────────────────────────────────────────────
 
 export const loginSchema = z.object({
-  email: z.email("Invalid email address"),
+  email: emailSchema,
   password: z.string().min(8, "Password must be at least 8 characters"),
 });
 
 export const registerSchema = z
   .object({
-    email: z.email("Invalid email address"),
+    email: emailSchema,
     password: z.string().min(8, "Password must be at least 8 characters"),
     confirmPassword: z.string(),
     firstName: z.string().min(2, "First name is required"),
@@ -116,7 +138,7 @@ export const updateStoryPayloadSchema = createStoryPayloadSchema.partial();
 // ─── Newsletter Validator ────────────────────────────────────────────────────
 
 export const newsletterSubscribeSchema = z.object({
-  email: z.string().email("Invalid email address"),
+  email: emailSchema,
   categoryId: z.string().uuid().optional(),
 });
 

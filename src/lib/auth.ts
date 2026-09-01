@@ -51,10 +51,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           throw new Error("TooManyAttempts");
         }
 
+        // `email` above is already trimmed and lowercased; look up with that
+        // rather than the raw input, so sign-in matches how registration
+        // stored the address.
         const [user] = await db
           .select()
           .from(users)
-          .where(eq(users.email, credentials.email as string));
+          .where(eq(users.email, email));
 
         if (!user) return null;
 
