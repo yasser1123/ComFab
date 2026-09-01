@@ -35,6 +35,8 @@ const serverEnvSchema = z.object({
   PAYMOB_IFRAME_ID: z.string().optional(),
   PAYMOB_HMAC_SECRET: z.string().optional(),
   NEXT_PUBLIC_APP_URL: z.string().url().optional(),
+  // Shared secret for scheduled jobs. Without it, /api/cron/* refuses to run.
+  CRON_SECRET: z.string().optional(),
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
