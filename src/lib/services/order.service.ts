@@ -7,7 +7,7 @@ import {
   products,
   doctorProfiles,
 } from "@/lib/db/schema";
-import { eq, desc, and, gte, sql } from "drizzle-orm";
+import { eq, desc, and, gte, sql, inArray } from "drizzle-orm";
 import { generateOrderNumber } from "@/lib/utils";
 import { doctorService } from "./doctor.service";
 
@@ -419,18 +419,35 @@ export const orderService = {
       .where(eq(orders.userId, userId))
       .orderBy(desc(orders.createdAt));
 
-    // Load items for each order
-    const ordersWithItems = await Promise.all(
-      userOrders.map(async (order) => {
-        const items = await db
-          .select()
-          .from(orderItems)
-          .where(eq(orderItems.orderId, order.id));
-        return { ...order, items };
-      })
-    );
+    if (userOrders.length === 0) return [];
 
-    return ordersWithItems;
+    // One query for every line across every order, then group in memory.
+    //
+    // This used to issue a query per order inside Promise.all. Over the Neon
+    // HTTP driver each of those is a separate round trip, so a customer with
+    // twenty orders paid for twenty-one sequential-ish round trips to render
+    // one page. Promise.all made them concurrent, not fewer.
+    const orderIds = userOrders.map((order) => order.id);
+
+    const items = await db
+      .select()
+      .from(orderItems)
+      .where(inArray(orderItems.orderId, orderIds));
+
+    const itemsByOrder = new Map<string, typeof items>();
+    for (const item of items) {
+      const bucket = itemsByOrder.get(item.orderId);
+      if (bucket) {
+        bucket.push(item);
+      } else {
+        itemsByOrder.set(item.orderId, [item]);
+      }
+    }
+
+    return userOrders.map((order) => ({
+      ...order,
+      items: itemsByOrder.get(order.id) ?? [],
+    }));
   },
 
   /**
