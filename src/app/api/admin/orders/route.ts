@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { adminService } from "@/lib/services/admin.service";
 import { orderService } from "@/lib/services/order.service";
+import { adminOrderUpdateByIdSchema } from "@/lib/validators";
 
 /**
  * GET /api/admin/orders — List all orders (admin).
@@ -36,16 +37,29 @@ export async function PUT(req: NextRequest) {
   }
 
   try {
-    const { orderId, status, trackingNumber } = await req.json();
+    const parsed = adminOrderUpdateByIdSchema.safeParse(await req.json());
 
-    if (!orderId || !status) {
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: "orderId and status are required" },
+        { error: "Validation failed", details: parsed.error.flatten() },
         { status: 400 }
       );
     }
 
-    const updated = await orderService.updateStatus(orderId, status, trackingNumber);
+    const { orderId, status, trackingNumber } = parsed.data;
+
+    if (!status) {
+      return NextResponse.json(
+        { error: "status is required on this endpoint" },
+        { status: 400 }
+      );
+    }
+
+    const updated = await orderService.updateStatus(
+      orderId,
+      status,
+      trackingNumber ?? undefined
+    );
 
     if (!updated) {
       return NextResponse.json(

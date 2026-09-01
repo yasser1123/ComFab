@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { adminOrderUpdateSchema } from "@/lib/validators";
 import { db } from "@/lib/db";
 import { orders, orderItems, users, addresses } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
@@ -83,19 +84,20 @@ export async function PATCH(
   const { id } = await params;
 
   try {
-    const body = await req.json();
-    const { status, paymentStatus, trackingNumber } = body;
+    const parsed = adminOrderUpdateSchema.safeParse(await req.json());
 
-    if (!status && !paymentStatus && trackingNumber === undefined) {
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: "Provide at least one field to update" },
+        { error: "Validation failed", details: parsed.error.flatten() },
         { status: 400 }
       );
     }
 
+    const { status, paymentStatus, trackingNumber } = parsed.data;
+
     const updateData: Record<string, unknown> = { updatedAt: new Date() };
-    if (status) updateData.status = status;
-    if (paymentStatus) updateData.paymentStatus = paymentStatus;
+    if (status !== undefined) updateData.status = status;
+    if (paymentStatus !== undefined) updateData.paymentStatus = paymentStatus;
     if (trackingNumber !== undefined) updateData.trackingNumber = trackingNumber;
 
     const [updated] = await db

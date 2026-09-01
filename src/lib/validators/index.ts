@@ -166,6 +166,50 @@ export const createOrderSchema = z
     }
   );
 
+// ─── Admin Order Validators ──────────────────────────────────────────────────
+
+export const orderStatusSchema = z.enum([
+  "pending",
+  "confirmed",
+  "processing",
+  "shipped",
+  "delivered",
+  "cancelled",
+]);
+
+export const paymentStatusSchema = z.enum([
+  "pending",
+  "paid",
+  "failed",
+  "refunded",
+]);
+
+/**
+ * Admin order update. Every field optional, but at least one required.
+ *
+ * `status` and `paymentStatus` map onto Postgres enum columns: an unchecked
+ * value reaches the database and comes back as an opaque 500.
+ */
+export const adminOrderUpdateSchema = z
+  .object({
+    status: orderStatusSchema.optional(),
+    paymentStatus: paymentStatusSchema.optional(),
+    trackingNumber: z.string().max(100).nullable().optional(),
+  })
+  .refine(
+    (d) =>
+      d.status !== undefined ||
+      d.paymentStatus !== undefined ||
+      d.trackingNumber !== undefined,
+    { message: "Provide at least one field to update" }
+  );
+
+/** Collection-route variant, which carries the order id in the body. */
+export const adminOrderUpdateByIdSchema = z.intersection(
+  z.object({ orderId: z.string().uuid() }),
+  adminOrderUpdateSchema
+);
+
 // ─── Doctor Validators ───────────────────────────────────────────────────────
 
 export const doctorApplicationSchema = z.object({
@@ -232,3 +276,4 @@ export type DiscountTierInput = z.infer<typeof discountTierSchema>;
 export type CreateStoryPayload = z.infer<typeof createStoryPayloadSchema>;
 export type UpdateStoryPayload = z.infer<typeof updateStoryPayloadSchema>;
 export type CustomerInfoInput = z.infer<typeof customerInfoSchema>;
+export type AdminOrderUpdateInput = z.infer<typeof adminOrderUpdateSchema>;
