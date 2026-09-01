@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { products, productSizes, productTags, categories } from "@/lib/db/schema";
@@ -96,15 +97,21 @@ export const productService = {
   },
 
   /**
-   * Public product lookup.
+   * Public product lookup. Memoised per request with React `cache()`.
    *
    * Only returns active products. `is_active: false` is how an admin
    * unpublishes something, and without this filter the direct URL kept
    * serving it — with a working add-to-cart button — after it disappeared
    * from every listing. Admin reads go through `getById`, which deliberately
    * has no such filter.
+   *
+   * The page calls this twice — once in `generateMetadata` and once in the
+   * component body — which was six Neon round trips per product view, since
+   * each call fans out to product, sizes and tags. `cache()` dedupes within a
+   * single request. It is deliberately not `unstable_cache`: this returns
+   * stock levels, which must not be shared across requests.
    */
-  async getBySlug(slug: string) {
+  getBySlug: cache(async (slug: string) => {
     const [product] = await db
       .select()
       .from(products)
@@ -122,7 +129,7 @@ export const productService = {
     ]);
 
     return { ...product, sizes, tags };
-  },
+  }),
 
   /**
    * Admin: list all products with category info (no active filter).
