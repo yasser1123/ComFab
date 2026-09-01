@@ -258,37 +258,37 @@ export const doctorService = {
     const month = now.getMonth() + 1;
     const year = now.getFullYear();
 
-    // Upsert: insert or update
-    const [existing] = await db
-      .select()
-      .from(doctorMonthlyUsage)
-      .where(
-        and(
-          eq(doctorMonthlyUsage.doctorProfileId, doctorProfileId),
-          eq(doctorMonthlyUsage.month, month),
-          eq(doctorMonthlyUsage.year, year)
-        )
-      )
-      .limit(1);
-
-    if (existing) {
-      await db
-        .update(doctorMonthlyUsage)
-        .set({
-          piecesOrdered: existing.piecesOrdered + pieces,
-          discountTotal: String(
-            parseFloat(existing.discountTotal || "0") + discountAmount
-          ),
-        })
-        .where(eq(doctorMonthlyUsage.id, existing.id));
-    } else {
-      await db.insert(doctorMonthlyUsage).values({
+    // Single atomic upsert.
+    //
+    // This was a read followed by a write. Two orders from the same doctor in
+    // the same month could both read the same row and both write back
+    // `existing + theirs`, losing one increment — or both find no row and race
+    // on the insert, where one violates the unique index and throws. The
+    // uniqueIndex on (doctorProfileId, month, year) exists precisely to make
+    // this safe; it just was not being used.
+    //
+    // The increments are expressed in SQL so the current value is read and
+    // written inside the same statement, which is what makes concurrent
+    // orders additive rather than last-write-wins.
+    await db
+      .insert(doctorMonthlyUsage)
+      .values({
         doctorProfileId,
         month,
         year,
         piecesOrdered: pieces,
         discountTotal: String(discountAmount),
+      })
+      .onConflictDoUpdate({
+        target: [
+          doctorMonthlyUsage.doctorProfileId,
+          doctorMonthlyUsage.month,
+          doctorMonthlyUsage.year,
+        ],
+        set: {
+          piecesOrdered: sql`${doctorMonthlyUsage.piecesOrdered} + ${pieces}`,
+          discountTotal: sql`COALESCE(${doctorMonthlyUsage.discountTotal}, 0) + ${String(discountAmount)}::numeric`,
+        },
       });
-    }
   },
 };
