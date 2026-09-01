@@ -14,6 +14,7 @@ import {
   primaryKey,
   check,
 } from "drizzle-orm/pg-core";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
 import type { AdapterAccountType } from "next-auth/adapters";
 
@@ -199,7 +200,13 @@ export const categories = pgTable(
     id: uuid("id")
       .primaryKey()
       .default(sql`gen_random_uuid()`),
-    parentId: uuid("parent_id"),
+    // Self-reference. The return type annotation is required: without it
+    // TypeScript cannot resolve `categories` while it is still being defined,
+    // which is why this was originally left as a bare column with no foreign
+    // key at all.
+    parentId: uuid("parent_id").references((): AnyPgColumn => categories.id, {
+      onDelete: "set null",
+    }),
     name: text("name").notNull(),
     nameAr: text("name_ar").notNull(),
     slug: text("slug").notNull().unique(),

@@ -57,6 +57,13 @@
       "when": 1788252734234,
       "tag": "0007_huge_jazinda",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1788252776350,
+      "tag": "0008_happy_puppet_master",
+      "breakpoints": true
     }
   ]
 }
