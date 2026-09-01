@@ -319,6 +319,8 @@ export const productListQuerySchema = z.object({
   minPrice: z.coerce.number().optional(),
   maxPrice: z.coerce.number().optional(),
   tags: z.string().optional(), // comma-separated
+  /** Size label, e.g. "M". Matches products offering that size. */
+  size: z.string().max(20).optional(),
   sortBy: z.enum(["price_asc", "price_desc", "newest", "rating"]).default("newest"),
   status: z.enum(["active", "all"]).default("active"),
 });

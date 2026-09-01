@@ -2,7 +2,7 @@ import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { products, productSizes, productTags, categories } from "@/lib/db/schema";
-import { eq, and, or, ilike, gte, lte, desc, asc, count } from "drizzle-orm";
+import { eq, and, or, ilike, gte, lte, desc, asc, count, exists, sql } from "drizzle-orm";
 import type { ProductListQuery, CreateProductInput, UpdateProductInput } from "@/lib/validators";
 
 // Cached category slug → id resolver (300s TTL, invalidated on category mutations)
@@ -19,9 +19,27 @@ const getCategoryIdBySlug = unstable_cache(
   { revalidate: 300, tags: ["categories"] }
 );
 
+/** Distinct active size labels across the catalogue, for the filter sidebar. */
+const getSizeLabels = unstable_cache(
+  async () => {
+    const rows = await db
+      .selectDistinct({ label: productSizes.sizeLabel })
+      .from(productSizes)
+      .where(eq(productSizes.isActive, true))
+      .orderBy(productSizes.sizeLabel);
+
+    return rows.map((row) => row.label);
+  },
+  ["product-size-labels"],
+  { revalidate: 300, tags: ["products"] }
+);
+
 export const productService = {
+  listSizeLabels: getSizeLabels,
+
   async list(params: ProductListQuery) {
-    const { page, limit, category, search, minPrice, maxPrice, sortBy, status } = params;
+    const { page, limit, category, search, minPrice, maxPrice, sortBy, status, size } =
+      params;
     const offset = (page - 1) * limit;
 
     const conditions = [];
@@ -50,6 +68,26 @@ export const productService = {
 
     if (maxPrice !== undefined) {
       conditions.push(lte(products.basePrice, String(maxPrice)));
+    }
+
+    if (size) {
+      // Products offering this size, in an active variant. EXISTS rather than a
+      // join so a product with several matching sizes is not duplicated in the
+      // result or double-counted by the paging total.
+      conditions.push(
+        exists(
+          db
+            .select({ one: sql`1` })
+            .from(productSizes)
+            .where(
+              and(
+                eq(productSizes.productId, products.id),
+                eq(productSizes.sizeLabel, size),
+                eq(productSizes.isActive, true)
+              )
+            )
+        )
+      );
     }
 
     const orderBy =

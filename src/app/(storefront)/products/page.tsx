@@ -98,20 +98,22 @@ export default async function ProductsPage({
     dbCategories = [];
   }
 
+  // Real size labels from the catalogue. These used to be a hardcoded
+  // S-3XL list attached to a selector that did nothing.
+  let sizes: { id: string; label: string }[] = [];
+  try {
+    const labels = await productService.listSizeLabels();
+    sizes = labels.map((label) => ({ id: label, label }));
+  } catch {
+    sizes = [];
+  }
+
   const filterCategories = dbCategories.map((cat) => ({
     id: cat.id,
     label: cat.nameAr || cat.name,
     slug: cat.slug,
   }));
 
-  const sizes = [
-    { id: "xs", label: "XS" },
-    { id: "s", label: "S" },
-    { id: "m", label: "M" },
-    { id: "l", label: "L" },
-    { id: "xl", label: "XL" },
-    { id: "xxl", label: "XXL" },
-  ];
 
   const activeFilters = [
     params.search,
