@@ -132,6 +132,15 @@ export const accounts = pgTable(
   ]
 );
 
+// NOTE: `sessions`, `verificationTokens` and `authenticators` are required by
+// DrizzleAdapter and are never written by this application.
+//
+// src/lib/auth.ts sets `session: { strategy: "jwt" }`, so the adapter keeps no
+// database sessions. There is no email-verification flow, so no verification
+// tokens are issued. There is no WebAuthn code, so no authenticators are
+// registered. They are declared because the adapter's type requires the full
+// set; do not read from them expecting data.
+
 export const sessions = pgTable("sessions", {
   sessionToken: text("sessionToken").primaryKey(),
   userId: uuid("userId")
@@ -442,6 +451,8 @@ export const orders = pgTable(
     shippingCost: decimal("shipping_cost", { precision: 10, scale: 2 })
       .notNull()
       .default("0"),
+    // Always written as 0. orderService.create has no tax rule; the column
+    // exists so adding one later does not require a migration mid-launch.
     tax: decimal("tax", { precision: 10, scale: 2 }).notNull().default("0"),
     // Amount taken off `subtotal` before shipping and tax. Stored rather than
     // derived so that `total` is always reconstructible from the row:
@@ -468,6 +479,9 @@ export const orders = pgTable(
     paymentStatus: paymentStatusEnum("payment_status")
       .notNull()
       .default("pending"),
+    // Unused: no Paymob integration exists. `PAYMOB_*` environment variables
+    // are declared and read by nothing, and checkout is cash-on-delivery only
+    // (see paymentMethodSchema). Reserved for that work.
     paymobOrderId: text("paymob_order_id"),
     // Supplied by the checkout client, one value per checkout attempt. The
     // unique index below is what actually prevents a double-submit from
@@ -600,6 +614,11 @@ export const newsletterSubscribers = pgTable("newsletter_subscribers", {
 
 // ─── Coupons ──────────────────────────────────────────────────────────────────
 
+// NOTE: unused. No service, route, or component references `coupons`. There is
+// no redemption path, and nothing increments `used_count`. Kept because a
+// discount-code feature is clearly intended; treat the shape as a sketch rather
+// than a contract until something implements it.
+
 export const coupons = pgTable("coupons", {
   id: uuid("id")
     .primaryKey()
@@ -615,6 +634,11 @@ export const coupons = pgTable("coupons", {
 });
 
 // ─── Custom Measurements (Phase 2 — Inactive) ───────────────────────────────
+
+// NOTE: unused. Scaffolding for made-to-measure garments, alongside
+// `product_sizes.size_type = 'custom'` and `product_sizes.measurements`. No UI
+// or service writes it. It is the only domain table hanging off an order line
+// (`order_item_id`), which is the part worth preserving if this is built.
 
 export const customMeasurements = pgTable("custom_measurements", {
   id: uuid("id")
