@@ -5,6 +5,7 @@ import { users } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { registerSchema } from "@/lib/validators";
+import { logger } from "@/lib/logger";
 
 /**
  * POST /api/auth/register — Create a new user account.
@@ -68,7 +69,7 @@ export async function POST(req: NextRequest) {
       { status: 201 }
     );
   } catch (error) {
-    console.error("POST /api/auth/register error:", error);
+    logger.error("POST /api/auth/register error:", error);
     return NextResponse.json(
       { error: "Failed to create account" },
       { status: 500 }

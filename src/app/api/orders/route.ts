@@ -9,6 +9,7 @@ import { enforceRateLimit } from "@/lib/rate-limit";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
+import { logger } from "@/lib/logger";
 
 /**
  * POST /api/orders — Create an order from the current cart.
@@ -114,7 +115,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ order }, { status: 201 });
   } catch (error) {
-    console.error("POST /api/orders error:", error);
+    logger.error("POST /api/orders error:", error);
 
     if (error instanceof OutOfStockError) {
       return NextResponse.json(
@@ -179,7 +180,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ order });
   } catch (error) {
-    console.error("GET /api/orders error:", error);
+    logger.error("GET /api/orders error:", error);
     return NextResponse.json(
       { error: "Failed to fetch order" },
       { status: 500 }

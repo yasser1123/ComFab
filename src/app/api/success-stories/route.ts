@@ -5,6 +5,7 @@ import {
 } from "@/lib/services/stories.service";
 import { createStoryPayloadSchema, storyStatusSchema } from "@/lib/validators";
 import { requireAdmin } from "@/lib/authz";
+import { logger } from "@/lib/logger";
 
 /**
  * GET /api/success-stories — list stories.
@@ -27,7 +28,7 @@ export async function GET(req: NextRequest) {
     const stories = await successStoriesService.list({ categoryId, status });
     return NextResponse.json({ stories });
   } catch (error) {
-    console.error("GET /api/success-stories error:", error);
+    logger.error("GET /api/success-stories error:", error);
     return NextResponse.json(
       { error: "Failed to fetch stories" },
       { status: 500 }
@@ -69,7 +70,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 422 });
     }
 
-    console.error("POST /api/success-stories error:", error);
+    logger.error("POST /api/success-stories error:", error);
     return NextResponse.json(
       { error: "Failed to create story" },
       { status: 500 }

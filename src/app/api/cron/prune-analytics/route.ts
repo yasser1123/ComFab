@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { analyticsService } from "@/lib/services/analytics.service";
 import { env } from "@/lib/env";
+import { logger } from "@/lib/logger";
 
 /**
  * GET /api/cron/prune-analytics — delete analytics events past the retention
@@ -17,7 +18,7 @@ export async function GET(req: NextRequest) {
   const secret = env.CRON_SECRET;
 
   if (!secret) {
-    console.error("[cron/prune-analytics] CRON_SECRET is not set");
+    logger.error("[cron/prune-analytics] CRON_SECRET is not set");
     return NextResponse.json({ error: "Not configured" }, { status: 503 });
   }
 
@@ -32,10 +33,10 @@ export async function GET(req: NextRequest) {
 
   try {
     const result = await analyticsService.pruneOlderThan();
-    console.log("[cron/prune-analytics] pruned", result);
+    logger.info("[cron/prune-analytics] pruned", result);
     return NextResponse.json({ success: true, ...result });
   } catch (error) {
-    console.error("[cron/prune-analytics] failed", error);
+    logger.error("[cron/prune-analytics] failed", error);
     return NextResponse.json({ error: "Prune failed" }, { status: 500 });
   }
 }

@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { eq, desc } from "drizzle-orm";
+import { logger } from "@/lib/logger";
 
 /**
  * GET /api/admin/settings/admins — List all admin users.
@@ -30,7 +31,7 @@ export async function GET() {
 
     return NextResponse.json({ admins });
   } catch (error) {
-    console.error("GET /api/admin/settings/admins error:", error);
+    logger.error("GET /api/admin/settings/admins error:", error);
     return NextResponse.json(
       { error: "Failed to fetch admins" },
       { status: 500 }
@@ -93,7 +94,7 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ admin: updated });
   } catch (error) {
-    console.error("POST /api/admin/settings/admins error:", error);
+    logger.error("POST /api/admin/settings/admins error:", error);
     return NextResponse.json(
       { error: "Failed to promote user" },
       { status: 500 }
@@ -144,7 +145,7 @@ export async function DELETE(req: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("DELETE /api/admin/settings/admins error:", error);
+    logger.error("DELETE /api/admin/settings/admins error:", error);
     return NextResponse.json(
       { error: "Failed to demote admin" },
       { status: 500 }

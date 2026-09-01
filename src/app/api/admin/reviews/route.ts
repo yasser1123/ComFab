@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { adminService } from "@/lib/services/admin.service";
+import { logger } from "@/lib/logger";
 
 /**
  * GET /api/admin/reviews — List all reviews (admin).
@@ -15,7 +16,7 @@ export async function GET() {
     const reviews = await adminService.getAllReviews();
     return NextResponse.json({ reviews });
   } catch (error) {
-    console.error("GET /api/admin/reviews error:", error);
+    logger.error("GET /api/admin/reviews error:", error);
     return NextResponse.json(
       { error: "Failed to fetch reviews" },
       { status: 500 }
@@ -54,7 +55,7 @@ export async function PUT(req: NextRequest) {
 
     return NextResponse.json({ review: updated });
   } catch (error) {
-    console.error("PUT /api/admin/reviews error:", error);
+    logger.error("PUT /api/admin/reviews error:", error);
     return NextResponse.json(
       { error: "Failed to update review" },
       { status: 500 }

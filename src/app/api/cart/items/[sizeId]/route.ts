@@ -3,6 +3,7 @@ import { z } from "zod";
 import { cartService } from "@/lib/services/cart.service";
 import { updateCartItemSchema } from "@/lib/validators";
 import { getCartContext } from "@/lib/cart-context";
+import { logger } from "@/lib/logger";
 
 type Params = { params: Promise<{ sizeId: string }> };
 
@@ -59,7 +60,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     const summary = await cartService.getSummary(cartId);
     return NextResponse.json({ item, ...summary });
   } catch (error) {
-    console.error("PATCH /api/cart/items/[sizeId] error:", error);
+    logger.error("PATCH /api/cart/items/[sizeId] error:", error);
     return NextResponse.json(
       { error: "Failed to update item" },
       { status: 500 }
@@ -88,7 +89,7 @@ export async function DELETE(req: NextRequest, { params }: Params) {
     const summary = await cartService.getSummary(cartId);
     return NextResponse.json(summary);
   } catch (error) {
-    console.error("DELETE /api/cart/items/[sizeId] error:", error);
+    logger.error("DELETE /api/cart/items/[sizeId] error:", error);
     return NextResponse.json(
       { error: "Failed to remove item" },
       { status: 500 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { orderService } from "@/lib/services/order.service";
+import { logger } from "@/lib/logger";
 
 /**
  * GET /api/account/orders/[id] — Get a single order detail for the authenticated user.
@@ -29,7 +30,7 @@ export async function GET(
 
     return NextResponse.json({ order });
   } catch (error) {
-    console.error("GET /api/account/orders/[id] error:", error);
+    logger.error("GET /api/account/orders/[id] error:", error);
     return NextResponse.json(
       { error: "Failed to fetch order" },
       { status: 500 }

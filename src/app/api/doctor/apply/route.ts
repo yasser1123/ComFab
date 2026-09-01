@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { doctorService } from "@/lib/services/doctor.service";
 import { doctorApplicationSchema } from "@/lib/validators";
+import { logger } from "@/lib/logger";
 
 export async function POST(req: NextRequest) {
   try {
@@ -44,7 +45,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: message }, { status: 409 });
     }
 
-    console.error("POST /api/doctor/apply error:", error);
+    logger.error("POST /api/doctor/apply error:", error);
     return NextResponse.json(
       { error: "Failed to submit application" },
       { status: 400 }

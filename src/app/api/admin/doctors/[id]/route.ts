@@ -5,6 +5,7 @@ import { doctorProfiles, users, doctorDiscountTiers } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { doctorService } from "@/lib/services/doctor.service";
 import { doctorReviewSchema } from "@/lib/validators";
+import { logger } from "@/lib/logger";
 
 export async function GET(
   _req: NextRequest,
@@ -68,7 +69,7 @@ export async function GET(
       reviewer,
     });
   } catch (error) {
-    console.error("Failed to fetch doctor application:", error);
+    logger.error("Failed to fetch doctor application:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
@@ -106,7 +107,7 @@ export async function PATCH(
 
     return NextResponse.json({ success: true, profile: updated });
   } catch (error) {
-    console.error("Failed to review doctor application:", error);
+    logger.error("Failed to review doctor application:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

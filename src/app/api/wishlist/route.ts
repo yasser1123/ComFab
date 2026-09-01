@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { wishlistService } from "@/lib/services/wishlist.service";
+import { logger } from "@/lib/logger";
 
 /**
  * GET /api/wishlist — List user's wishlist.
@@ -15,7 +16,7 @@ export async function GET() {
     const items = await wishlistService.list(session.user.id);
     return NextResponse.json({ items });
   } catch (error) {
-    console.error("GET /api/wishlist error:", error);
+    logger.error("GET /api/wishlist error:", error);
     return NextResponse.json(
       { error: "Failed to fetch wishlist" },
       { status: 500 }
@@ -60,7 +61,7 @@ export async function POST(req: Request) {
       );
     }
   } catch (error) {
-    console.error("POST /api/wishlist error:", error);
+    logger.error("POST /api/wishlist error:", error);
     return NextResponse.json(
       { error: "Failed to update wishlist" },
       { status: 500 }

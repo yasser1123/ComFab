@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { addressService } from "@/lib/services/address.service";
 import { createAddressSchema } from "@/lib/validators";
+import { logger } from "@/lib/logger";
 
 /**
  * GET /api/account/addresses — List user's shipping addresses.
@@ -39,7 +40,7 @@ export async function POST(req: Request) {
     const address = await addressService.create(session.user.id, result.data);
     return NextResponse.json({ address }, { status: 201 });
   } catch (error) {
-    console.error("POST /api/account/addresses error:", error);
+    logger.error("POST /api/account/addresses error:", error);
     return NextResponse.json(
       { error: "Failed to create address" },
       { status: 500 }

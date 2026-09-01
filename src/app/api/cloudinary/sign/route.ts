@@ -2,6 +2,7 @@ import { v2 as cloudinary } from "cloudinary";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/authz";
+import { logger } from "@/lib/logger";
 
 cloudinary.config({
   cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
@@ -56,7 +57,7 @@ export async function POST(request: Request) {
   try {
     const apiSecret = process.env.CLOUDINARY_API_SECRET;
     if (!apiSecret) {
-      console.error("[cloudinary/sign] CLOUDINARY_API_SECRET is not set");
+      logger.error("[cloudinary/sign] CLOUDINARY_API_SECRET is not set");
       return NextResponse.json(
         { error: "Upload is not configured" },
         { status: 500 }
@@ -103,7 +104,7 @@ export async function POST(request: Request) {
     // valid for these, so the client cannot substitute its own.
     return NextResponse.json({ signature, paramsToSign });
   } catch (error) {
-    console.error("POST /api/cloudinary/sign error:", error);
+    logger.error("POST /api/cloudinary/sign error:", error);
     return NextResponse.json(
       { error: "Failed to generate signature" },
       { status: 500 }

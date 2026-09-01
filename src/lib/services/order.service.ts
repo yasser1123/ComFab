@@ -11,6 +11,7 @@ import { eq, desc, and, gte, sql, inArray } from "drizzle-orm";
 import { generateOrderNumber } from "@/lib/utils";
 import { fromMinor, minorToNumber, percentOfMinor, toMinor } from "@/lib/money";
 import { doctorService } from "./doctor.service";
+import { logger } from "@/lib/logger";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -158,7 +159,7 @@ export const orderService = {
             .where(eq(productSizes.id, line.sizeId));
         } catch (releaseError) {
           // Nothing further we can do automatically; make it findable.
-          console.error(
+          logger.error(
             "[orderService.create] failed to release reserved stock",
             { sizeId: line.sizeId, quantity: line.quantity, releaseError }
           );
@@ -308,7 +309,7 @@ export const orderService = {
         try {
           await db.delete(orders).where(eq(orders.id, order.id));
         } catch (rollbackError) {
-          console.error(
+          logger.error(
             "[orderService.create] order row left without items",
             { orderId: order.id, orderNumber, rollbackError }
           );
@@ -322,7 +323,7 @@ export const orderService = {
       try {
         await db.delete(cartItems).where(eq(cartItems.cartId, data.cartId));
       } catch (clearError) {
-        console.error("[orderService.create] failed to clear cart", {
+        logger.error("[orderService.create] failed to clear cart", {
           cartId: data.cartId,
           orderId: order.id,
           clearError,
@@ -340,7 +341,7 @@ export const orderService = {
             discountAmount
           );
         } catch (usageError) {
-          console.error("[orderService.create] failed to record doctor usage", {
+          logger.error("[orderService.create] failed to record doctor usage", {
             doctorProfileId,
             orderId: order.id,
             usageError,

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { addressService } from "@/lib/services/address.service";
+import { logger } from "@/lib/logger";
 
 /**
  * PUT /api/account/addresses/[id] — Update a shipping address.
@@ -28,7 +29,7 @@ export async function PUT(
 
     return NextResponse.json({ address: updated });
   } catch (error) {
-    console.error("PUT /api/account/addresses/[id] error:", error);
+    logger.error("PUT /api/account/addresses/[id] error:", error);
     return NextResponse.json(
       { error: "Failed to update address" },
       { status: 500 }
@@ -61,7 +62,7 @@ export async function DELETE(
 
     return NextResponse.json({ message: "Address deleted" });
   } catch (error) {
-    console.error("DELETE /api/account/addresses/[id] error:", error);
+    logger.error("DELETE /api/account/addresses/[id] error:", error);
     return NextResponse.json(
       { error: "Failed to delete address" },
       { status: 500 }

@@ -5,6 +5,7 @@ import { productReviews, products, users } from "@/lib/db/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { revalidateTag } from "next/cache";
 import { createReviewSchema } from "@/lib/validators";
+import { logger } from "@/lib/logger";
 
 /**
  * GET /api/products/[slug]/reviews
@@ -57,7 +58,7 @@ export async function GET(
 
     return NextResponse.json(reviews);
   } catch (err) {
-    console.error("[reviews/GET]", err);
+    logger.error("[reviews/GET]", err);
     return NextResponse.json({ error: "فشل تحميل التقييمات" }, { status: 500 });
   }
 }
@@ -143,7 +144,7 @@ export async function POST(
       { status: 201 }
     );
   } catch (err) {
-    console.error("[reviews/POST]", err);
+    logger.error("[reviews/POST]", err);
     return NextResponse.json({ error: "فشل إرسال التقييم" }, { status: 500 });
   }
 }

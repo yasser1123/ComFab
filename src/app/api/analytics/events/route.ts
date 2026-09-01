@@ -6,6 +6,7 @@ import { analyticsEvents } from "@/lib/db/schema";
 import { auth } from "@/lib/auth";
 import { cookies } from "next/headers";
 import crypto from "crypto";
+import { logger } from "@/lib/logger";
 
 /** Must stay in step with the analytics_event_type enum in schema.ts. */
 const eventTypeSchema = z.enum([
@@ -99,7 +100,7 @@ export async function POST(req: NextRequest) {
 
     return response;
   } catch (error) {
-    console.error("Failed to track analytics event:", error);
+    logger.error("Failed to track analytics event:", error);
     return NextResponse.json({ error: "Failed to track event" }, { status: 500 });
   }
 }

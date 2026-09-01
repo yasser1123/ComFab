@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { discountTierService } from "@/lib/services/discount-tier.service";
 import { discountTierSchema } from "@/lib/validators";
+import { logger } from "@/lib/logger";
 
 export async function GET() {
   try {
@@ -13,7 +14,7 @@ export async function GET() {
     const tiers = await discountTierService.list();
     return NextResponse.json({ tiers });
   } catch (error) {
-    console.error("Failed to list discount tiers:", error);
+    logger.error("Failed to list discount tiers:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
@@ -37,7 +38,7 @@ export async function POST(req: NextRequest) {
     const tier = await discountTierService.create(parsed.data);
     return NextResponse.json({ success: true, tier }, { status: 201 });
   } catch (error) {
-    console.error("Failed to create discount tier:", error);
+    logger.error("Failed to create discount tier:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }
@@ -67,7 +68,7 @@ export async function PUT(req: NextRequest) {
     const updated = await discountTierService.update(id, parsed.data);
     return NextResponse.json({ success: true, tier: updated });
   } catch (error) {
-    console.error("Failed to update discount tier:", error);
+    logger.error("Failed to update discount tier:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

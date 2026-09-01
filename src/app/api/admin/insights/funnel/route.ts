@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { analyticsEvents } from "@/lib/db/schema";
 import { auth } from "@/lib/auth";
 import { count, eq } from "drizzle-orm";
+import { logger } from "@/lib/logger";
 
 export async function GET() {
   try {
@@ -35,7 +36,7 @@ export async function GET() {
 
     return NextResponse.json(funnelData);
   } catch (error) {
-    console.error("Failed to fetch funnel insights:", error);
+    logger.error("Failed to fetch funnel insights:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

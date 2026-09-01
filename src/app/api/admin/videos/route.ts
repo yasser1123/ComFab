@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { videoService } from "@/lib/services/video.service";
 import { z } from "zod";
+import { logger } from "@/lib/logger";
 
 const videoSchema = z.object({
   title: z.string().min(1, "Title is required"),
@@ -26,7 +27,7 @@ export async function GET() {
     const videos = await videoService.getAllAdmin();
     return NextResponse.json({ videos });
   } catch (error) {
-    console.error("GET /api/admin/videos error:", error);
+    logger.error("GET /api/admin/videos error:", error);
     return NextResponse.json(
       { error: "Failed to fetch videos" },
       { status: 500 }
@@ -54,7 +55,7 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    console.error("POST /api/admin/videos error:", error);
+    logger.error("POST /api/admin/videos error:", error);
     return NextResponse.json(
       { error: "Failed to create video" },
       { status: 500 }

@@ -6,6 +6,7 @@ import {
 } from "@/lib/services/stories.service";
 import { updateStoryPayloadSchema } from "@/lib/validators";
 import { requireAdmin } from "@/lib/authz";
+import { logger } from "@/lib/logger";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -34,7 +35,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
 
     return NextResponse.json({ story });
   } catch (error) {
-    console.error("GET /api/success-stories/[id] error:", error);
+    logger.error("GET /api/success-stories/[id] error:", error);
     return NextResponse.json(
       { error: "Failed to fetch story" },
       { status: 500 }
@@ -87,7 +88,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       return NextResponse.json({ error: error.message }, { status: 422 });
     }
 
-    console.error("PATCH /api/success-stories/[id] error:", error);
+    logger.error("PATCH /api/success-stories/[id] error:", error);
     return NextResponse.json(
       { error: "Failed to update story" },
       { status: 500 }
@@ -111,7 +112,7 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
     await successStoriesService.delete(id);
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("DELETE /api/success-stories/[id] error:", error);
+    logger.error("DELETE /api/success-stories/[id] error:", error);
     return NextResponse.json(
       { error: "Failed to delete story" },
       { status: 500 }

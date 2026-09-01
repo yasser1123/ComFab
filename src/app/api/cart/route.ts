@@ -3,6 +3,7 @@ import { cartService } from "@/lib/services/cart.service";
 import { addToCartSchema } from "@/lib/validators";
 import { applyCartCookie, getCartContext } from "@/lib/cart-context";
 import { enforceRateLimit } from "@/lib/rate-limit";
+import { logger } from "@/lib/logger";
 
 const EMPTY_CART = { items: [], subtotal: 0, totalItems: 0 };
 
@@ -23,7 +24,7 @@ export async function GET(req: NextRequest) {
     const summary = await cartService.getSummary(context.cartId);
     return applyCartCookie(NextResponse.json(summary), context);
   } catch (error) {
-    console.error("GET /api/cart error:", error);
+    logger.error("GET /api/cart error:", error);
     return NextResponse.json({ error: "Failed to fetch cart" }, { status: 500 });
   }
 }
@@ -57,7 +58,7 @@ export async function POST(req: NextRequest) {
       context
     );
   } catch (error) {
-    console.error("POST /api/cart error:", error);
+    logger.error("POST /api/cart error:", error);
     return NextResponse.json(
       { error: "Failed to add item to cart" },
       { status: 500 }
@@ -79,7 +80,7 @@ export async function DELETE(req: NextRequest) {
     await cartService.clear(context.cartId);
     return applyCartCookie(NextResponse.json(EMPTY_CART), context);
   } catch (error) {
-    console.error("DELETE /api/cart error:", error);
+    logger.error("DELETE /api/cart error:", error);
     return NextResponse.json({ error: "Failed to clear cart" }, { status: 500 });
   }
 }

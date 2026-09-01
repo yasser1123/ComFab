@@ -3,6 +3,7 @@ import { db } from "@/lib/db";
 import { analyticsEvents, orders } from "@/lib/db/schema";
 import { auth } from "@/lib/auth";
 import { count, countDistinct, eq } from "drizzle-orm";
+import { logger } from "@/lib/logger";
 
 export async function GET() {
   try {
@@ -38,7 +39,7 @@ export async function GET() {
       conversionRate: parseFloat(conversionRate),
     });
   } catch (error) {
-    console.error("Failed to fetch overview insights:", error);
+    logger.error("Failed to fetch overview insights:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

@@ -5,6 +5,7 @@ import { adminService } from "@/lib/services/admin.service";
 import { db } from "@/lib/db";
 import { categories } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
+import { logger } from "@/lib/logger";
 
 /**
  * GET /api/admin/categories — List all categories (admin).
@@ -19,7 +20,7 @@ export async function GET() {
     const categories = await adminService.getAllCategories();
     return NextResponse.json({ categories });
   } catch (error) {
-    console.error("GET /api/admin/categories error:", error);
+    logger.error("GET /api/admin/categories error:", error);
     return NextResponse.json(
       { error: "Failed to fetch categories" },
       { status: 500 }
@@ -67,7 +68,7 @@ export async function PUT(req: NextRequest) {
     revalidateTag("categories", "max");
     return NextResponse.json({ category: updated });
   } catch (error) {
-    console.error("PUT /api/admin/categories error:", error);
+    logger.error("PUT /api/admin/categories error:", error);
     return NextResponse.json(
       { error: "Failed to update category" },
       { status: 500 }
@@ -114,7 +115,7 @@ export async function POST(req: NextRequest) {
     revalidateTag("categories", "max");
     return NextResponse.json({ category: created }, { status: 201 });
   } catch (error: unknown) {
-    console.error("POST /api/admin/categories error:", error);
+    logger.error("POST /api/admin/categories error:", error);
 
     // Check for unique constraint violation on slug
     const message = error instanceof Error ? error.message : "";
@@ -167,7 +168,7 @@ export async function DELETE(req: NextRequest) {
     revalidateTag("categories", "max");
     return NextResponse.json({ deleted: true, category: deleted });
   } catch (error: unknown) {
-    console.error("DELETE /api/admin/categories error:", error);
+    logger.error("DELETE /api/admin/categories error:", error);
 
     const message = error instanceof Error ? error.message : "";
     if (message.includes("foreign key") || message.includes("violates")) {

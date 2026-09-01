@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { adminService } from "@/lib/services/admin.service";
 import { orderService } from "@/lib/services/order.service";
 import { adminOrderUpdateByIdSchema } from "@/lib/validators";
+import { logger } from "@/lib/logger";
 
 /**
  * GET /api/admin/orders — List all orders (admin).
@@ -18,7 +19,7 @@ export async function GET(req: NextRequest) {
     const orders = await adminService.getAllOrders(status);
     return NextResponse.json({ orders });
   } catch (error) {
-    console.error("GET /api/admin/orders error:", error);
+    logger.error("GET /api/admin/orders error:", error);
     return NextResponse.json(
       { error: "Failed to fetch orders" },
       { status: 500 }
@@ -70,7 +71,7 @@ export async function PUT(req: NextRequest) {
 
     return NextResponse.json({ order: updated });
   } catch (error) {
-    console.error("PUT /api/admin/orders error:", error);
+    logger.error("PUT /api/admin/orders error:", error);
     return NextResponse.json(
       { error: "Failed to update order" },
       { status: 500 }

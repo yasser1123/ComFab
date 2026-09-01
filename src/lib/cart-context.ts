@@ -7,6 +7,7 @@ import {
   createCartSessionToken,
   verifyCartSessionToken,
 } from "@/lib/cart-session";
+import { logger } from "@/lib/logger";
 
 /**
  * Resolves which cart a request is allowed to act on.
@@ -51,7 +52,7 @@ export async function getCartContext(
       try {
         await cartService.mergeCarts(guest.id, userId);
       } catch (error) {
-        console.error("[cart] failed to merge guest cart", { userId, error });
+        logger.error("[cart] failed to merge guest cart", { userId, error });
       }
     }
 

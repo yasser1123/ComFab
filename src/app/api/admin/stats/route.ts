@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { adminService } from "@/lib/services/admin.service";
+import { logger } from "@/lib/logger";
 
 /**
  * GET /api/admin/stats — Dashboard KPIs.
@@ -18,7 +19,7 @@ export async function GET() {
 
     return NextResponse.json({ stats, recentOrders });
   } catch (error) {
-    console.error("GET /api/admin/stats error:", error);
+    logger.error("GET /api/admin/stats error:", error);
     return NextResponse.json(
       { error: "Failed to fetch stats" },
       { status: 500 }

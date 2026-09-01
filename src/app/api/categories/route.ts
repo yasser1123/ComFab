@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { categoryService } from "@/lib/services/category.service";
+import { logger } from "@/lib/logger";
 
 export async function GET(req: NextRequest) {
   try {
@@ -9,7 +10,7 @@ export async function GET(req: NextRequest) {
     const data = await categoryService.listRoots(status ?? "all");
     return NextResponse.json({ data });
   } catch (error) {
-    console.error("[GET /api/categories]", error);
+    logger.error("[GET /api/categories]", error);
     return NextResponse.json({ error: "Failed to fetch categories" }, { status: 500 });
   }
 }
