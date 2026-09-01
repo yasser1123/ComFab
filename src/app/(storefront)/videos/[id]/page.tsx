@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { videoService } from "@/lib/services/video.service";
 import Link from "next/link";
 import { ChevronRight, ArrowLeft, Eye, Calendar, PlayCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/atoms/Button";
 import { ViewCounter } from "./view-counter";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {

@@ -4,7 +4,7 @@ import { successStories, categories } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
 import Link from "next/link";
 import { ArrowRight, Calendar, Tag } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/atoms/Button";
 
 async function getStory(id: string) {
   try {

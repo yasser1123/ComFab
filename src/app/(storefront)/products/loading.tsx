@@ -1,4 +1,4 @@
-import { ProductCardSkeleton } from "@/components/storefront/ProductCard";
+import { ProductCardSkeleton } from "@/components/molecules/ProductCard";
 
 export default function ProductsLoading() {
   return (

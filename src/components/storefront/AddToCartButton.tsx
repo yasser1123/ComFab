@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ShoppingCart, Check, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/atoms/Button";
 import { useCartStore } from "@/lib/stores/cart.store";
 
 interface AddToCartButtonProps {
