@@ -50,6 +50,13 @@
       "when": 1788252361899,
       "tag": "0006_silent_colossus",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1788252734234,
+      "tag": "0007_huge_jazinda",
+      "breakpoints": true
     }
   ]
 }

@@ -297,7 +297,12 @@ export const productTags = pgTable(
       .references(() => products.id, { onDelete: "cascade" }),
     tag: varchar("tag", { length: 100 }).notNull(),
   },
-  (table) => [index("product_tags_product_idx").on(table.productId)]
+  (table) => [
+    index("product_tags_product_idx").on(table.productId),
+    // productListQuerySchema accepts a `tags` filter; without this, resolving
+    // it is a sequential scan.
+    index("product_tags_tag_idx").on(table.tag),
+  ]
 );
 
 // ─── Product Reviews ──────────────────────────────────────────────────────────
@@ -510,6 +515,9 @@ export const wishlists = pgTable(
       table.userId,
       table.productId
     ),
+    // The composite above is ordered (userId, productId), so it serves
+    // "this user's wishlist" but not "who wishlisted this product".
+    index("wishlists_product_idx").on(table.productId),
   ]
 );
 
@@ -555,6 +563,9 @@ export const analyticsEvents = pgTable(
   (table) => [
     index("analytics_events_type_idx").on(table.eventType),
     index("analytics_events_created_idx").on(table.createdAt),
+    // The table most likely to become the largest here, and the only
+    // attributed dimension that was unindexed.
+    index("analytics_events_user_idx").on(table.userId),
   ]
 );
 
