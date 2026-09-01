@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
-import { successStoriesService } from "@/lib/services/stories.service";
+import {
+  successStoriesService,
+  ConsentRequiredError,
+} from "@/lib/services/stories.service";
 import { updateStoryPayloadSchema } from "@/lib/validators";
 import { requireAdmin } from "@/lib/authz";
 
@@ -80,6 +83,10 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
     return NextResponse.json({ story });
   } catch (error) {
+    if (error instanceof ConsentRequiredError) {
+      return NextResponse.json({ error: error.message }, { status: 422 });
+    }
+
     console.error("PATCH /api/success-stories/[id] error:", error);
     return NextResponse.json(
       { error: "Failed to update story" },

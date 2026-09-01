@@ -27,6 +27,23 @@ export interface CreateStoryInput {
 
 export type UpdateStoryInput = Partial<CreateStoryInput>;
 
+/**
+ * Raised when a story would be published without recorded patient consent.
+ *
+ * These records carry identifiable clinical material — before/after
+ * photographs, patient names, quotes. `consent_given` is the field that says
+ * publishing them is permitted, so it is a precondition of publishing, not a
+ * label attached afterwards.
+ */
+export class ConsentRequiredError extends Error {
+  readonly status = 422;
+
+  constructor() {
+    super("A success story cannot be published without recorded patient consent");
+    this.name = "ConsentRequiredError";
+  }
+}
+
 export const successStoriesService = {
   async list(params: { categoryId?: string; status?: StoryStatus } = {}) {
     const conditions = [];
@@ -76,6 +93,10 @@ export const successStoriesService = {
   },
 
   async create(data: CreateStoryInput) {
+    if ((data.status ?? "draft") === "published" && !data.consentGiven) {
+      throw new ConsentRequiredError();
+    }
+
     const [story] = await db
       .insert(successStories)
       .values({
@@ -103,6 +124,29 @@ export const successStoriesService = {
   },
 
   async update(id: string, data: UpdateStoryInput) {
+    // Publishing is a state the story ends up in, not only a field being set,
+    // so resolve the effective status and consent from the update merged over
+    // what is already stored.
+    if (data.status === "published" || data.consentGiven === false) {
+      const [current] = await db
+        .select({
+          status: successStories.status,
+          consentGiven: successStories.consentGiven,
+        })
+        .from(successStories)
+        .where(eq(successStories.id, id))
+        .limit(1);
+
+      if (current) {
+        const nextStatus = data.status ?? current.status;
+        const nextConsent = data.consentGiven ?? current.consentGiven;
+
+        if (nextStatus === "published" && !nextConsent) {
+          throw new ConsentRequiredError();
+        }
+      }
+    }
+
     const [story] = await db
       .update(successStories)
       .set({

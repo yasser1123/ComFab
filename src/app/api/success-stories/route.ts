@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { successStoriesService } from "@/lib/services/stories.service";
+import {
+  successStoriesService,
+  ConsentRequiredError,
+} from "@/lib/services/stories.service";
 import { createStoryPayloadSchema, storyStatusSchema } from "@/lib/validators";
 import { requireAdmin } from "@/lib/authz";
 
@@ -62,6 +65,10 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ story }, { status: 201 });
   } catch (error) {
+    if (error instanceof ConsentRequiredError) {
+      return NextResponse.json({ error: error.message }, { status: 422 });
+    }
+
     console.error("POST /api/success-stories error:", error);
     return NextResponse.json(
       { error: "Failed to create story" },
