@@ -9,6 +9,7 @@ import {
 } from "@/lib/db/schema";
 import { eq, desc, and, gte, sql, inArray } from "drizzle-orm";
 import { generateOrderNumber } from "@/lib/utils";
+import { fromMinor, minorToNumber, percentOfMinor, toMinor } from "@/lib/money";
 import { doctorService } from "./doctor.service";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -58,6 +59,10 @@ function isUniqueViolation(error: unknown): boolean {
       : false)
   ) || (error instanceof Error && /duplicate key|unique constraint/i.test(error.message));
 }
+
+/** Free shipping at or above 1000 EGP; otherwise a flat 50 EGP. */
+const FREE_SHIPPING_THRESHOLD_MINOR = 100_000;
+const SHIPPING_FLAT_MINOR = 5_000;
 
 export type OrderStatus =
   | "pending"
@@ -213,29 +218,36 @@ export const orderService = {
         discountPercent = discountResult.discountPercent;
       }
 
-      // 5. Totals, computed only from server-side prices.
-      let subtotal = 0;
+      // 5. Totals, computed only from server-side prices, in integer minor
+      //    units. See src/lib/money.ts for why: float arithmetic on prices
+      //    drifts by cents across a large cart, and `total` is the figure the
+      //    customer is charged.
+      let subtotalMinor = 0;
+
       const orderItemEntries = items.map((item) => {
-        const unitPrice =
-          parseFloat(item.productBasePrice) + parseFloat(item.priceModifier);
-        subtotal += unitPrice * item.quantity;
+        const unitPriceMinor =
+          toMinor(item.productBasePrice) + toMinor(item.priceModifier);
+        subtotalMinor += unitPriceMinor * item.quantity;
 
         return {
           sizeId: item.sizeId,
           productNameSnapshot: item.productNameAr || item.productName,
           sizeLabelSnapshot: item.sizeLabel,
-          unitPriceSnapshot: String(unitPrice),
+          unitPriceSnapshot: fromMinor(unitPriceMinor),
           quantity: item.quantity,
         };
       });
 
-      const discountAmount =
-        discountPercent > 0 ? subtotal * (discountPercent / 100) : 0;
-      const subtotalAfterDiscount = subtotal - discountAmount;
+      const discountMinor = percentOfMinor(subtotalMinor, discountPercent);
+      const discountAmount = minorToNumber(discountMinor);
+      const subtotalAfterDiscountMinor = subtotalMinor - discountMinor;
 
-      const shippingCost = subtotalAfterDiscount >= 1000 ? 0 : 50;
-      const tax = 0;
-      const total = subtotalAfterDiscount + shippingCost + tax;
+      const shippingMinor =
+        subtotalAfterDiscountMinor >= FREE_SHIPPING_THRESHOLD_MINOR
+          ? 0
+          : SHIPPING_FLAT_MINOR;
+      const taxMinor = 0;
+      const totalMinor = subtotalAfterDiscountMinor + shippingMinor + taxMinor;
 
       // 6. Create the order.
       //
@@ -253,12 +265,12 @@ export const orderService = {
             userId: data.userId,
             orderNumber,
             status: "pending",
-            subtotal: String(subtotal),
-            shippingCost: String(shippingCost),
-            tax: String(tax),
-            discountTotal: String(discountAmount),
+            subtotal: fromMinor(subtotalMinor),
+            shippingCost: fromMinor(shippingMinor),
+            tax: fromMinor(taxMinor),
+            discountTotal: fromMinor(discountMinor),
             discountDoctorProfileId: doctorProfileId,
-            total: String(total),
+            total: fromMinor(totalMinor),
             shippingAddressId: data.shippingAddressId ?? null,
             customerName: data.customerName ?? null,
             customerPhone: data.customerPhone ?? null,
@@ -319,7 +331,7 @@ export const orderService = {
 
       // 9. Track doctor usage if a discount was applied. Also non-fatal: the
       //    order is committed, and the roll-up is reporting data.
-      if (doctorProfileId && discountAmount > 0) {
+      if (doctorProfileId && discountMinor > 0) {
         const totalPieces = items.reduce((sum, item) => sum + item.quantity, 0);
         try {
           await doctorService.incrementUsage(

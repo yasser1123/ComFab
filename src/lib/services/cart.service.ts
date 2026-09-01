@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { carts, cartItems, productSizes, products } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
+import { minorToNumber, toMinor } from "@/lib/money";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -249,19 +250,19 @@ export const cartService = {
   async getSummary(cartId: string) {
     const items = await this.getItems(cartId);
 
-    let subtotal = 0;
+    // Integer minor units, converted once at the end. See src/lib/money.ts.
+    let subtotalMinor = 0;
     let totalItems = 0;
 
     for (const item of items) {
-      const price =
-        parseFloat(item.size.product.basePrice) +
-        parseFloat(item.size.priceModifier);
-      subtotal += price * item.quantity;
+      const unitPriceMinor =
+        toMinor(item.size.product.basePrice) + toMinor(item.size.priceModifier);
+      subtotalMinor += unitPriceMinor * item.quantity;
       totalItems += item.quantity;
     }
 
     return {
-      subtotal,
+      subtotal: minorToNumber(subtotalMinor),
       totalItems,
       items,
     };
