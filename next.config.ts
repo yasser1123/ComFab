@@ -45,10 +45,16 @@ function buildCsp(): string {
 }
 
 const nextConfig: NextConfig = {
-  allowedDevOrigins: ["*"],
+  // Development only, but a committed wildcard is a wildcard. Restricted to
+  // loopback; add a specific LAN address here when testing from a phone.
+  allowedDevOrigins: ["localhost", "127.0.0.1"],
   poweredByHeader: false,
 
   images: {
+    // Every host listed here can be fetched and re-served through the image
+    // optimiser, so the list is an allowlist and is kept to hosts actually in
+    // use: Cloudinary (uploads), Unsplash (seed data), YouTube (video
+    // thumbnails), Google (OAuth avatars).
     remotePatterns: [
       {
         protocol: "https",
@@ -65,14 +71,6 @@ const nextConfig: NextConfig = {
       {
         protocol: "https",
         hostname: "lh3.googleusercontent.com",
-      },
-      {
-        protocol: "https",
-        hostname: "res.cloudinary.com",
-      },
-      {
-        protocol: "https",
-        hostname: "image.com",
       },
     ],
   },
