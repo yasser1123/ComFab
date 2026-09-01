@@ -44,6 +44,48 @@ corrects the audit where the audit was wrong.
 | H13 | Env unvalidated; no `.env.example` on this branch | `3823416` |
 | H14 | Medical licence numbers not unique | `9489356` |
 
+## MEDIUM — all 17 resolved
+
+| ID | Finding | Commit |
+|---|---|---|
+| M1 | Admin order status/paymentStatus written unvalidated | `b373f6e` |
+| M2 | Server listing pages bypassed the query schema (NaN offset) | `e786577` |
+| M3 | `createOrderSchema` / `createSuccessStorySchema` unused | `6a3eb0d`, `016575c` |
+| M4 | `product_reviews.rating` unconstrained | `8a7ec4c` |
+| M5 | `consent_given` never checked before publishing | `9fe5c73` |
+| M6 | Discount brackets unvalidated; first-match wins | `6e5144a` |
+| M7 | Email stored as typed; case-variant duplicate accounts | `8bdc46f` |
+| M8 | N+1 in `orderService.listByUser` | `48f10d2` |
+| M9 | `getBySlug` queried twice per product page | `321b5fa` |
+| M10 | `incrementUsage` read-then-write instead of upsert | `49062fa` |
+| M11 | No unique constraint on cart identity | `b4b1c8b`, `db96f0a` |
+| M12 | `categories.parent_id` had no foreign key | `d36b6f6` |
+| M13 | Missing indexes on tag / analytics user / wishlist product | `ee0da9d` |
+| M14 | `analytics_events` had no retention policy | `db0297e` |
+| M15 | Money computed in floats | `f2e197a` |
+| M16 | `allowedDevOrigins: ["*"]` | `134fb8f` |
+| M17 | Duplicate and placeholder image hosts | `134fb8f` |
+
+M3 was already closed by the BLOCKER work: `createOrderSchema` came into use
+with B7, and the story schemas with B1.
+
+## COSMETIC — 7 of 8 resolved
+
+| ID | Finding | Commit |
+|---|---|---|
+| C1 | Two parallel UI systems | `aab3130` |
+| C2 | Mixed Zod v3/v4 idioms | `84beeb9` |
+| C3 | Unused `@tanstack/react-query` dependency | `0b820f4` |
+| C4 | `console.*` as the logging strategy | `8da1b8a` |
+| C5 | README described a different project | `3b8e932` |
+| C6 | i18n configured but strings hardcoded | not done — see below |
+| C7 | Unused pagination; size filter that filtered nothing | `d1cadc9` |
+| C8 | Dead schema with nothing marking it dead | `3bdd299` |
+
+C7's pagination half was already wired by the six commits that landed on
+`develop` after the audit snapshot; only the dead size filter remained, and
+that is now functional rather than removed.
+
 Supporting commits: `9729197` (shared authorization helpers — the root cause of
 B1, B2, B8, H1 and H3) and `ee39b0b` (test coverage for the rewritten order
 schema).
@@ -58,6 +100,15 @@ shows only `@radix-ui/react-slot` is imported anywhere; the other twelve have
 zero references. One package was misplaced, not thirteen. The other twelve are
 installed and unused, and were left in `devDependencies` rather than promoted
 or deleted — see `eee8029`.
+
+**C1 was wrong about the cause.** The audit describes "two complete,
+overlapping UI systems" where "neither system won", inferred from duplicated
+filenames and a roughly 50/50 split in import paths. Opening the files shows
+every duplicate was a barrel re-export — `src/components/ui/button.tsx` is
+seven lines and exports nothing of its own. There was one implementation of
+each component throughout, in the atomic-design directories, behind a
+compatibility layer left over from a finished migration. The import counts were
+real; what they counted was old paths, not old implementations.
 
 **H9 was hedged and can now be settled.** The audit said it was uncertain
 whether the middleware import broke the edge build. It does not — the project
@@ -88,10 +139,24 @@ the relevant commit message.
   race (M11), but needs a data migration to deduplicate existing rows first.
 - **E2E is not in CI.** The only database credential available to the workflow
   points at the live database. Needs an ephemeral seeded database first.
-- **MEDIUM and COSMETIC findings** are untouched: the two parallel component
-  systems, the unused `@tanstack/react-query` dependency, `tax` hardcoded to 0,
-  `monthly_quota` never enforced, N+1 in `orderService.listByUser`, and the
-  rest as listed in `gap-analysis.md`.
+- **C6, i18n.** `next-intl` is configured and both catalogues exist, but the
+  storefront pages hardcode Arabic strings and there is no language switcher.
+  Extracting them is mechanical across dozens of files; the reason not to do it
+  blind is that a switcher exposing half-translated pages is worse than no
+  switcher, and which strings are worth translating is a product call about
+  whether English is actually being launched. The setup works — this is
+  content, not plumbing.
+- **`tax` is still hardcoded to 0** and `doctor_profiles.monthly_quota` is
+  still never enforced against `doctor_monthly_usage`. Both are business rules
+  awaiting a decision rather than defects: the column and the quota exist, and
+  nothing can be written until someone says what the rule is.
+- **No error reporting service.** `src/lib/logger.ts` gives structure and a
+  single `emit()` hook, but nothing is sent anywhere. Wiring Sentry needs a DSN
+  and a sampling policy.
+- **CSP `script-src` still carries `unsafe-inline`**, which limits how much the
+  policy actually protects against XSS. Removing it needs per-request nonces
+  from `src/proxy.ts`, and only pays off once the policy is enforcing rather
+  than report-only.
 
 ---
 

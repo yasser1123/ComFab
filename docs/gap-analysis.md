@@ -9,10 +9,11 @@
 >
 > Per your instruction, BLOCKER and HIGH findings state the file and what is wrong. **No fixes are written.**
 
-> **Status:** every BLOCKER and HIGH below has since been fixed on
-> `bugfix/production-blockers`. See [remediation-log.md](remediation-log.md) for
-> the finding-to-commit map, two corrections to this document (H9, H10), and
-> what was deliberately left. This file is kept as originally written, as the
+> **Status:** every BLOCKER, HIGH and MEDIUM below has since been fixed on
+> `bugfix/production-blockers`, along with 7 of the 8 COSMETIC findings (C6,
+> i18n, is deliberately left). See [remediation-log.md](remediation-log.md) for
+> the finding-to-commit map, three corrections to this document (H9, H10, C1),
+> and what was left undone. This file is kept as originally written, as the
 > record of what the audit found.
 
 **Headline count: 9 BLOCKER, 14 HIGH, 17 MEDIUM, 8 COSMETIC.**
