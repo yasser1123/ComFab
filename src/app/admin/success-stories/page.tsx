@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Plus, Pencil, Eye, Trash2 } from "lucide-react";
+import { Plus, Pencil, Eye } from "lucide-react";
+import { DeleteStoryButton } from "@/components/admin/DeleteStoryButton";
 import { Button } from "@/components/atoms/Button";
 import { successStoriesService } from "@/lib/services/stories.service";
 
@@ -123,7 +124,10 @@ export default async function AdminStoriesPage() {
                           <Pencil className="h-4 w-4" />
                         </Link>
                       </Button>
-                      <DeleteStoryButton id={story.id} />
+                      <DeleteStoryButton
+                        id={story.id}
+                        title={story.titleAr || story.title}
+                      />
                     </div>
                   </td>
                 </tr>
@@ -133,22 +137,5 @@ export default async function AdminStoriesPage() {
         )}
       </div>
     </div>
-  );
-}
-
-function DeleteStoryButton({ id }: { id: string }) {
-  return (
-    <form action={`/api/success-stories/${id}`} method="POST">
-      <input type="hidden" name="_method" value="DELETE" />
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-8 w-8 text-red-400 hover:text-red-600 hover:bg-red-50"
-        type="submit"
-        title="حذف"
-      >
-        <Trash2 className="h-4 w-4" />
-      </Button>
-    </form>
   );
 }

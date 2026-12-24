@@ -196,3 +196,40 @@ test("an admin can add a product and its page opens", async ({ page, admin }) =>
     await query("delete from products where slug = $1", [slug]);
   }
 });
+
+test("the admin deletes a story, after being asked", async ({ page, admin }) => {
+  expect(admin.email).toBeTruthy();
+  const title = `قصة تجريبية ${Date.now()}`;
+  const [story] = await query<{ id: string }>(
+    "insert into success_stories (title, title_ar) values ('Test story', $1) returning id",
+    [title]
+  );
+  const stored = () => query("select id from success_stories where id = $1", [story.id]);
+
+  let asked = 0;
+  let answer = false;
+  page.on("dialog", (dialog) => {
+    asked++;
+    return answer ? dialog.accept() : dialog.dismiss();
+  });
+
+  try {
+    await page.goto("/admin/success-stories");
+    const row = content(page).getByRole("row").filter({ hasText: title });
+    const remove = row.getByRole("button", { name: "حذف" });
+
+    // The button is there before the page is live. Press until it asks.
+    await expect(async () => {
+      await remove.click();
+      expect(asked).toBeGreaterThan(0);
+    }).toPass();
+    expect(await stored()).toHaveLength(1);
+
+    answer = true;
+    await remove.click();
+    await expect(row).toHaveCount(0);
+    expect(await stored()).toEqual([]);
+  } finally {
+    await query("delete from success_stories where id = $1", [story.id]);
+  }
+});
