@@ -197,6 +197,43 @@ test("an admin can add a product and its page opens", async ({ page, admin }) =>
   }
 });
 
+test("hiding a product and showing it again leaves its pictures alone", async ({
+  page,
+  admin,
+}) => {
+  expect(admin.email).toBeTruthy();
+  const stored = async () => {
+    const [product] = await query<{ sku: string; is_active: boolean; images: string[] }>(
+      "select sku, is_active, images from products where slug = $1",
+      [ITEM.slug]
+    );
+    return product;
+  };
+  const before = await stored();
+  expect(before.is_active).toBe(true);
+  expect(before.images).not.toEqual([]);
+
+  try {
+    await page.goto("/admin/products");
+    // The list loads twice, the second time for the search box. Wait for both.
+    await page.waitForLoadState("networkidle");
+    const row = content(page).getByRole("row").filter({ hasText: before.sku });
+
+    await row.getByRole("button", { name: "Deactivate", exact: true }).click();
+    await expect(row.getByText("Inactive", { exact: true })).toBeVisible();
+    expect(await stored()).toEqual({ ...before, is_active: false });
+
+    await row.getByRole("button", { name: "Activate", exact: true }).click();
+    await expect(row.getByText("Active", { exact: true })).toBeVisible();
+    expect(await stored()).toEqual(before);
+  } finally {
+    await query("update products set is_active = true, images = $2 where slug = $1", [
+      ITEM.slug,
+      JSON.stringify(before.images),
+    ]);
+  }
+});
+
 test("the admin deletes a story, after being asked", async ({ page, admin }) => {
   expect(admin.email).toBeTruthy();
   const title = `قصة تجريبية ${Date.now()}`;

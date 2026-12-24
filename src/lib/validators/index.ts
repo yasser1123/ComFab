@@ -61,7 +61,12 @@ export const imageSchema = z.union([
   z.string().regex(/^\/(?![/\\])/, "Expected an image address"),
 ]);
 
-export const createProductSchema = z.object({
+/**
+ * The fields alone, without defaults. Defaults belong to creating only: in Zod 4
+ * `.partial()` keeps them, so an update made from the create schema also resets
+ * every field it was not sent. Success stories and discount tiers do the same.
+ */
+const productFields = z.object({
   name: z.string().min(1, "Product name is required"),
   nameAr: z.string().min(1, "Arabic product name is required"),
   slug: z.string().min(1),
@@ -72,13 +77,19 @@ export const createProductSchema = z.object({
   shortDescriptionAr: z.string().optional(),
   basePrice: z.string().or(z.number()),
   sku: z.string().min(1),
-  images: z.array(imageSchema).default([]),
-  isActive: z.boolean().default(true),
-  sizingCustomizable: z.boolean().default(false),
+  images: z.array(imageSchema),
+  isActive: z.boolean(),
+  sizingCustomizable: z.boolean(),
   metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
-export const updateProductSchema = createProductSchema.partial();
+export const createProductSchema = productFields.extend({
+  images: productFields.shape.images.default([]),
+  isActive: productFields.shape.isActive.default(true),
+  sizingCustomizable: productFields.shape.sizingCustomizable.default(false),
+});
+
+export const updateProductSchema = productFields.partial();
 
 /** Units to add to a size, or to take away. The limit is there to catch typos. */
 export const stockChangeSchema = z.object({
@@ -129,23 +140,30 @@ export const createReviewSchema = z.object({
 
 // ─── Success Story Validators ────────────────────────────────────────────────
 
-export const createSuccessStorySchema = z.object({
+const successStoryFields = z.object({
   title: z.string().min(1, "Title is required"),
   titleAr: z.string().min(1, "Arabic title is required"),
   excerpt: z.string().optional(),
   excerptAr: z.string().optional(),
   fullStory: z.string().optional(),
   fullStoryAr: z.string().optional(),
-  beforeImages: z.array(z.url()).default([]),
-  afterImages: z.array(z.url()).default([]),
+  beforeImages: z.array(z.url()),
+  afterImages: z.array(z.url()),
   patientName: z.string().optional(),
-  isAnonymous: z.boolean().default(true),
+  isAnonymous: z.boolean(),
   patientQuote: z.string().optional(),
   patientQuoteAr: z.string().optional(),
   categoryId: z.uuid().optional(),
-  productSlugs: z.array(z.string()).default([]),
+  productSlugs: z.array(z.string()),
   consentGiven: z.boolean(),
   treatmentDate: z.iso.datetime().optional(),
+});
+
+export const createSuccessStorySchema = successStoryFields.extend({
+  beforeImages: successStoryFields.shape.beforeImages.default([]),
+  afterImages: successStoryFields.shape.afterImages.default([]),
+  isAnonymous: successStoryFields.shape.isAnonymous.default(true),
+  productSlugs: successStoryFields.shape.productSlugs.default([]),
 });
 
 // ─── Success Story Admin Payloads ────────────────────────────────────────────
@@ -158,8 +176,10 @@ export const createStoryPayloadSchema = createSuccessStorySchema.extend({
   sortOrder: z.number().int().default(0),
 });
 
-/** Admin update payload: every field optional. */
-export const updateStoryPayloadSchema = createStoryPayloadSchema.partial();
+/** Admin update payload: every field optional, and none filled in. */
+export const updateStoryPayloadSchema = successStoryFields
+  .extend({ status: storyStatusSchema, sortOrder: z.number().int() })
+  .partial();
 
 // ─── Newsletter Validator ────────────────────────────────────────────────────
 
@@ -297,7 +317,7 @@ const discountBracketSchema = z
     path: ["maxQuantity"],
   });
 
-export const discountTierSchema = z.object({
+const discountTierFields = z.object({
   name: z.string().min(1, "Tier name is required"),
   description: z.string().optional(),
   tiers: z
@@ -330,9 +350,16 @@ export const discountTierSchema = z.object({
       },
       { message: "Discount brackets must not overlap" }
     ),
-  isDefault: z.boolean().default(false),
-  isActive: z.boolean().default(true),
+  isDefault: z.boolean(),
+  isActive: z.boolean(),
 });
+
+export const discountTierSchema = discountTierFields.extend({
+  isDefault: discountTierFields.shape.isDefault.default(false),
+  isActive: discountTierFields.shape.isActive.default(true),
+});
+
+export const updateDiscountTierSchema = discountTierFields.partial();
 
 // ─── Query Params ────────────────────────────────────────────────────────────
 
