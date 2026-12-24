@@ -1,5 +1,10 @@
 import { randomInt, randomUUID } from "node:crypto";
-import { test as base, expect, type APIRequestContext } from "@playwright/test";
+import {
+  test as base,
+  expect,
+  type APIRequestContext,
+  type Page,
+} from "@playwright/test";
 import { TEST_ACCOUNTS, TEST_PASSWORD } from "../scripts/seed/test-accounts";
 
 export { expect };
@@ -20,15 +25,31 @@ export async function signIn(request: APIRequestContext, account: Account) {
   expect(session?.user?.email, "signed in").toBe(account.email);
 }
 
+/**
+ * What the shopper sees of the page itself, without the bars around it.
+ *
+ * While React streams a page, a second copy of its text sits in a hidden element
+ * at the end of the document for a moment. Looking by role skips it.
+ */
+export const content = (page: Page) => page.getByRole("main");
+
 /** An address of its own, so one test never uses up another one's rate limit. */
 export const someAddress = () =>
   Array.from({ length: 4 }, () => randomInt(1, 255)).join(".");
+
+/** The script behind the admin's upload button. */
+export const UPLOAD_WIDGET = "https://upload-widget.cloudinary.com/global/all.js";
 
 interface Fixtures {
   /** A new customer, already signed in. */
   shopper: Account;
   /** The shop's admin, already signed in. */
   admin: Account;
+  /**
+   * Answers for every address outside the shop, so no test reaches the internet.
+   * The security policy is still asked about each one first.
+   */
+  noInternet: void;
   /** Fails the test if the page broke, or broke the security policy. */
   pageHealth: void;
 }
@@ -61,6 +82,21 @@ export const test = base.extend<Fixtures>({
     await signIn(context.request, account);
     await provide(account);
   },
+
+  noInternet: [
+    async ({ context }, provide) => {
+      await context.route(/^https:/, (route) =>
+        route.request().url() === UPLOAD_WIDGET
+          ? route.fulfill({
+              contentType: "text/javascript",
+              body: "window.cloudinary = { createUploadWidget: () => ({ open() {}, destroy() {} }) };",
+            })
+          : route.fulfill({ contentType: "text/html", body: "" })
+      );
+      await provide();
+    },
+    { auto: true },
+  ],
 
   pageHealth: [
     async ({ page }, provide) => {

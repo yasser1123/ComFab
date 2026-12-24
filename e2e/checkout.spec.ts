@@ -3,7 +3,7 @@
 import type { Page } from "@playwright/test";
 import { TEST_ACCOUNTS, TEST_PASSWORD } from "../scripts/seed/test-accounts";
 import { getSize, ordersOf, setPrice, setStock } from "./database";
-import { expect, signIn, test } from "./fixtures";
+import { content, expect, signIn, test } from "./fixtures";
 
 async function addToCart(page: Page, slug: string, size: string, quantity = 1) {
   await page.goto(`/products/${slug}`);
@@ -36,6 +36,9 @@ async function fillCheckout(page: Page, options: { savedAddress?: boolean } = {}
   await expect(page.getByRole("heading", { name: "مراجعة الطلب" })).toBeVisible();
 }
 
+/** Why an order was refused. Next keeps an empty alert of its own outside the page. */
+const refusal = (page: Page) => content(page).getByRole("alert");
+
 /** The big number at the end of the summary, as the shopper reads it. */
 const shownTotal = (page: Page) =>
   page.getByText("الإجمالي", { exact: true }).locator("xpath=following-sibling::*[1]");
@@ -51,13 +54,12 @@ test("a guest fills a cart, registers on the way, and the order arrives", async 
   await expect(page).toHaveURL(/\/auth\/login\?callbackUrl=%2Fcheckout/);
   await page.getByRole("link", { name: "إنشاء حساب جديد" }).click();
 
-  const fields = page.locator("form input");
-  await fields.nth(0).fill("منى");
-  await fields.nth(1).fill("تجريبي");
-  await page.locator('input[type="email"]').fill(email);
-  await page.locator('input[type="password"]').nth(0).fill("a-long-password");
-  await page.locator('input[type="password"]').nth(1).fill("a-long-password");
-  await page.locator('button[type="submit"]').click();
+  await page.locator("#register-first-name").fill("منى");
+  await page.locator("#register-last-name").fill("تجريبي");
+  await page.locator("#register-email").fill(email);
+  await page.locator("#register-password").fill("a-long-password");
+  await page.locator("#register-confirm-password").fill("a-long-password");
+  await page.locator("#register-submit").click();
 
   // Back at the checkout, with the cart from before the account existed.
   await expect(page).toHaveURL(/\/checkout$/);
@@ -69,7 +71,7 @@ test("a guest fills a cart, registers on the way, and the order arrives", async 
 
   await expect(page).toHaveURL(/\/order-confirmation\?order=CF-/);
   const orderNumber = new URL(page.url()).searchParams.get("order")!;
-  await expect(page.getByText(orderNumber)).toBeVisible();
+  await expect(content(page).getByText(orderNumber)).toBeVisible();
 
   expect(await ordersOf(email)).toMatchObject([
     {
@@ -86,10 +88,10 @@ test("a guest fills a cart, registers on the way, and the order arrives", async 
   expect((await getSize("abdominal-corset", "XL")).stock).toBe(5);
 
   await page.goto("/account/orders");
-  await expect(page.getByText(orderNumber)).toBeVisible();
-  await expect(page.getByText("٢٬١١٠ ج.م")).toBeVisible();
+  await expect(content(page).getByText(orderNumber)).toBeVisible();
+  await expect(content(page).getByText("٢٬١١٠ ج.م")).toBeVisible();
   await page.goto("/cart");
-  await expect(page.getByText("سلة التسوق فارغة")).toBeVisible();
+  await expect(content(page).getByText("سلة التسوق فارغة")).toBeVisible();
 });
 
 test("the review shows the saved address that was picked", async ({
@@ -128,7 +130,7 @@ test("pressing again after the answer got lost gives the same order", async ({
     { times: 1 }
   );
   await confirm(page).click();
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(refusal(page)).toBeVisible();
 
   await confirm(page).click();
   await expect(page).toHaveURL(/\/order-confirmation\?order=CF-/);
@@ -149,7 +151,7 @@ test("says which item ran out, and orders nothing", async ({ page, shopper }) =>
   await setStock("rigid-neck-collar", "L", 1);
   await confirm(page).click();
 
-  const alert = page.getByRole("alert");
+  const alert = refusal(page);
   await expect(alert).toContainText("دعامة رقبة صلبة (L)");
   await expect(alert).toContainText("المتاح ١ فقط");
   expect(await ordersOf(shopper.email)).toEqual([]);
@@ -165,7 +167,7 @@ test("never charges a total the shopper has not seen", async ({ page, shopper })
   await setPrice("soft-neck-collar", "250.00");
   try {
     await confirm(page).click();
-    await expect(page.getByRole("alert")).toContainText("تغيّر إجمالي الطلب");
+    await expect(refusal(page)).toContainText("تغيّر إجمالي الطلب");
     expect(await ordersOf(shopper.email)).toEqual([]);
 
     await expect(shownTotal(page)).toHaveText("٣٠٠ ج.م");
@@ -195,9 +197,15 @@ test("checkout shows the whole cart, also what was added on another device", asy
 test("a doctor is charged the discount the checkout shows", async ({ page }) => {
   const doctor = { email: TEST_ACCOUNTS.doctor.email, password: TEST_PASSWORD };
   await signIn(page.request, doctor);
+  // The one account here that outlives a test. Whatever an earlier attempt left
+  // behind, start from an empty cart and an address to deliver to.
+  await page.request.delete("/api/cart");
+  await page.request.post("/api/account/addresses", {
+    data: { line1: "٥ شارع العيادة", city: "أسيوط", isDefault: true },
+  });
   await addToCart(page, "compression-shorts", "M", 5);
   await page.goto("/checkout");
-  await fillCheckout(page);
+  await fillCheckout(page, { savedAddress: true });
 
   // 5 x 760 = 3800, less 10% for five pieces, plus 50.
   await expect(page.getByText("خصم الأطباء — 10%")).toBeVisible();

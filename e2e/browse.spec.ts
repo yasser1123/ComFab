@@ -1,11 +1,15 @@
 /** Finding a product: the pages, the filters, and what search engines read. */
 
+import type { Page } from "@playwright/test";
 import { CATALOGUE } from "../scripts/seed/catalogue";
 import { query } from "./database";
-import { expect, test } from "./fixtures";
+import { content, expect, test } from "./fixtures";
 
 const products = CATALOGUE.flatMap((category) => category.products);
-const cards = "main h4, h4";
+
+/** The names on the product cards. Wait for the count above them first. */
+const cardNames = async (page: Page) =>
+  (await content(page).locator("h4").allTextContents()).map((name) => name.trim());
 
 test("the shop is in Arabic, right to left, also in an English browser", async ({
   page,
@@ -22,14 +26,14 @@ test("the shop is in Arabic, right to left, also in an English browser", async (
 
 test("every product can be reached, twelve to a page", async ({ page }) => {
   await page.goto("/products");
-  await expect(page.getByText(`من ${products.length} منتج`)).toBeVisible();
+  await expect(content(page).getByText(`من ${products.length} منتج`)).toBeVisible();
 
-  const firstPage = await page.locator(cards).allTextContents();
+  const firstPage = await cardNames(page);
   await page.goto("/products?page=2");
-  await expect(page.getByText(`من ${products.length} منتج`)).toBeVisible();
-  const secondPage = await page.locator(cards).allTextContents();
+  await expect(content(page).getByText(`من ${products.length} منتج`)).toBeVisible();
+  const secondPage = await cardNames(page);
 
-  const shown = [...firstPage, ...secondPage].map((name) => name.trim());
+  const shown = [...firstPage, ...secondPage];
   for (const { nameAr } of products) expect(shown).toContain(nameAr);
 });
 
@@ -38,8 +42,8 @@ test("filters by category and by size, sorts by price, and searches", async ({
 }) => {
   const namesAt = async (path: string) => {
     await page.goto(path);
-    await expect(page.getByText(/عرض \d+–\d+ من \d+ منتج/)).toBeVisible();
-    return (await page.locator(cards).allTextContents()).map((n) => n.trim());
+    await expect(content(page).getByText(/عرض \d+–\d+ من \d+ منتج/)).toBeVisible();
+    return cardNames(page);
   };
 
   const necks = CATALOGUE.find((c) => c.slug === "neck-holders")!.products;
@@ -55,7 +59,7 @@ test("filters by category and by size, sorts by price, and searches", async ({
   expect((await namesAt("/products?sortBy=price_asc"))[0]).toBe(cheapest.nameAr);
 
   await page.goto("/products?size=XXL");
-  await expect(page.getByText("لا توجد منتجات").first()).toBeVisible();
+  await expect(content(page).getByText("لا توجد منتجات")).toBeVisible();
 });
 
 test("a product page shows its price, and a size that is sold out", async ({
