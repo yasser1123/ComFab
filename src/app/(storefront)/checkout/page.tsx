@@ -4,12 +4,14 @@ import { useCallback, useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useAnalytics } from "@/hooks/use-analytics";
+import { useServerCart } from "@/hooks/use-server-cart";
 import { useCartStore } from "@/lib/stores/cart.store";
 import { fromMinor, minorToNumber } from "@/lib/money";
 import { calculateTotals } from "@/lib/pricing";
 import { Button } from "@/components/atoms/Button";
 import { Heading } from "@/components/atoms/Heading";
 import { Icon } from "@/components/atoms/Icon";
+import { CartLoadFailed } from "@/components/storefront/CartLoadFailed";
 import Link from "next/link";
 import CheckoutLoading from "./loading";
 import {
@@ -54,8 +56,8 @@ const STEPS: { id: Step; label: string; icon: React.ElementType }[] = [
 export default function CheckoutPage() {
   const router = useRouter();
   const { data: session } = useSession();
-  const { items, pricedLines, totalItems, clearCartLocal, syncFromServer } =
-    useCartStore();
+  const { items, pricedLines, totalItems, clearCartLocal } = useCartStore();
+  const { cart, loadCart, retry } = useServerCart();
   const { trackEvent } = useAnalytics();
   const [currentStep, setCurrentStep] = useState<Step>("info");
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -66,20 +68,6 @@ export default function CheckoutPage() {
   const [mustSignIn, setMustSignIn] = useState(false);
   // What is short, by name, when an order is refused for lack of stock.
   const [shortLines, setShortLines] = useState<ShortLine[]>([]);
-
-  // The order is built from the server's cart, not from this browser's copy.
-  // After signing in on another device the two can differ, so show the one that
-  // will be charged.
-  const [cart, setCart] = useState<"loading" | "loaded" | "failed">("loading");
-  const loadCart = useCallback(
-    () =>
-      syncFromServer().then((answered) => setCart(answered ? "loaded" : "failed")),
-    [syncFromServer]
-  );
-
-  useEffect(() => {
-    void loadCart();
-  }, [loadCart]);
 
   // Saved addresses
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
@@ -174,29 +162,14 @@ export default function CheckoutPage() {
   const currentStepIndex = STEPS.findIndex((s) => s.id === currentStep);
 
   // Empty cart guard. Not while submitting: a successful order empties the cart a
-  // moment before the confirmation page opens. And only the server can say that
-  // the cart is empty: until it has answered, this browser just knows of nothing.
+  // moment before the confirmation page opens.
   if (items.length === 0 && !isSubmitting) {
     if (cart === "loading") return <CheckoutLoading />;
 
     if (cart === "failed") {
       return (
         <main className="min-h-screen bg-mesh">
-          <div className="container mx-auto px-4 py-20 text-center">
-            <Heading level={2} className="mb-3">تعذر تحميل السلة</Heading>
-            <p className="text-[var(--on-surface-variant)] mb-8">
-              تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى
-            </p>
-            <Button
-              size="lg"
-              onClick={() => {
-                setCart("loading");
-                void loadCart();
-              }}
-            >
-              إعادة المحاولة
-            </Button>
-          </div>
+          <CartLoadFailed onRetry={retry} />
         </main>
       );
     }

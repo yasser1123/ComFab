@@ -2,25 +2,24 @@
 
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
+import { useServerCart } from "@/hooks/use-server-cart";
 import { useCartStore } from "@/lib/stores/cart.store";
 import { Heading } from "@/components/atoms/Heading";
 import { EmptyState } from "@/components/atoms/EmptyState";
 import { CartItemRow } from "@/components/molecules/CartItemRow";
 import { CartSummary } from "@/components/organisms/CartSummary";
+import { CartLoadFailed } from "@/components/storefront/CartLoadFailed";
 import { minorToNumber } from "@/lib/money";
 import { calculateTotals } from "@/lib/pricing";
+import CartLoading from "./loading";
 import { Trash2, ShieldCheck, Truck, ShoppingBag, Stethoscope } from "lucide-react";
 
 export default function CartPage() {
   const { data: session } = useSession();
-  const { items, updateQuantity, removeItem, clearCart, totalItems, pricedLines, syncFromServer } =
+  const { items, updateQuantity, removeItem, clearCart, totalItems, pricedLines } =
     useCartStore();
 
-  // The server cart is what the order is built from. Reconcile on mount so the
-  // totals shown here are the totals that will actually be charged.
-  useEffect(() => {
-    void syncFromServer();
-  }, [syncFromServer]);
+  const { cart, retry } = useServerCart();
 
   const [discountPercent, setDiscountPercent] = useState(0);
   const [discountTierName, setDiscountTierName] = useState<string | null>(null);
@@ -52,6 +51,9 @@ export default function CartPage() {
   }, [session?.user?.id, items]);
 
   if (items.length === 0) {
+    if (cart === "loading") return <CartLoading />;
+    if (cart === "failed") return <CartLoadFailed onRetry={retry} />;
+
     return (
       <div className="min-h-[70vh] flex items-center justify-center p-4">
         <EmptyState
