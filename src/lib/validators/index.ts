@@ -80,6 +80,16 @@ export const createProductSchema = z.object({
 
 export const updateProductSchema = createProductSchema.partial();
 
+/** Units to add to a size, or to take away. The limit is there to catch typos. */
+export const stockChangeSchema = z.object({
+  change: z
+    .number()
+    .int()
+    .min(-10_000)
+    .max(10_000)
+    .refine((change) => change !== 0, "Nothing to change"),
+});
+
 // ─── Category Validators ─────────────────────────────────────────────────────
 
 export const createCategorySchema = z.object({

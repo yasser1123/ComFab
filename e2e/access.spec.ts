@@ -61,12 +61,14 @@ test("the admin side is closed to customers and to everyone signed out", async (
   expect(shopper.email).toBeTruthy();
   await page.goto("/admin/orders");
   await expect(page).toHaveURL(/\/$/);
+  const { id: sizeId } = await getSize("soft-neck-collar", "M");
 
   const calls = (api: typeof request) => [
     api.get("/api/admin/orders"),
     api.get("/api/admin/stats"),
     api.put("/api/admin/orders", { data: {} }),
     api.post("/api/admin/products", { data: {} }),
+    api.post(`/api/admin/product-sizes/${sizeId}/stock`, { data: { change: 1 } }),
     api.post("/api/success-stories", { data: { title: "x", titleAr: "x" } }),
     api.post("/api/cloudinary/sign", { data: { paramsToSign: {} } }),
   ];

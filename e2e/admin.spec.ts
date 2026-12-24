@@ -118,6 +118,51 @@ test("a change that is not allowed is refused by the server too", async ({
   expect((await getSize(ITEM.slug, ITEM.label)).stock).toBe(stock);
 });
 
+test("the admin restocks a sold-out size, and orders placed meanwhile still count", async ({
+  page,
+  admin,
+  playwright,
+  baseURL,
+}) => {
+  expect(admin.email).toBeTruthy();
+  await setStock(ITEM.slug, ITEM.label, 0);
+  const [product] = await query<{ id: string }>(
+    "select id from products where slug = $1",
+    [ITEM.slug]
+  );
+
+  // The page is live once it asks for this script. See the next test.
+  const uploadScript = page.waitForResponse(UPLOAD_WIDGET);
+  await page.goto(`/admin/products/${product.id}/edit`);
+  await uploadScript;
+
+  const size = content(page).getByRole("group", {
+    name: `Size ${ITEM.label}`,
+    exact: true,
+  });
+  await expect(size.getByText("0 in stock", { exact: true })).toBeVisible();
+  await size.getByLabel("Units").fill("5");
+  await size.getByRole("button", { name: "Add" }).click();
+  await expect(size.getByText("5 in stock", { exact: true })).toBeVisible();
+  expect((await getSize(ITEM.slug, ITEM.label)).stock).toBe(5);
+
+  // Two are sold while this page still says 5.
+  await orderFromNewCustomer(playwright, baseURL);
+  await size.getByLabel("Units").fill("4");
+  await size.getByRole("button", { name: "Add" }).click();
+  await expect(size.getByText("7 in stock", { exact: true })).toBeVisible();
+
+  await size.getByLabel("Units").fill("8");
+  await size.getByRole("button", { name: "Take away" }).click();
+  await expect(size.getByRole("alert")).toContainText("only 7 left");
+  expect((await getSize(ITEM.slug, ITEM.label)).stock).toBe(7);
+
+  await page.goto(`/products/${ITEM.slug}`);
+  await expect(
+    content(page).getByRole("button", { name: ITEM.label, exact: true })
+  ).toBeEnabled();
+});
+
 test("an admin can add a product and its page opens", async ({ page, admin }) => {
   expect(admin.email).toBeTruthy();
   const slug = `e2e-knee-support-${Date.now()}`;

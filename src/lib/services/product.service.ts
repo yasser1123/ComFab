@@ -45,6 +45,17 @@ const getActiveProduct = cache(async (slug: string) => {
   return product ?? null;
 });
 
+/** Fewer units left than were to be taken away. Nothing was changed. */
+export class NotEnoughStockError extends Error {
+  readonly available: number;
+
+  constructor(available: number) {
+    super(`Cannot take away that many: only ${available} left`);
+    this.name = "NotEnoughStockError";
+    this.available = available;
+  }
+}
+
 export const productService = {
   listSizeLabels: getSizeLabels,
 
@@ -259,7 +270,13 @@ export const productService = {
     if (!product) return null;
 
     const [sizes, tags] = await Promise.all([
-      db.select().from(productSizes).where(eq(productSizes.productId, product.id)),
+      // In a fixed order: Postgres moves a row when it is updated, and every
+      // order updates one.
+      db
+        .select()
+        .from(productSizes)
+        .where(eq(productSizes.productId, product.id))
+        .orderBy(asc(productSizes.sizeLabel), asc(productSizes.sku)),
       db.select().from(productTags).where(eq(productTags.productId, product.id)),
     ]);
 
@@ -356,6 +373,35 @@ export const productService = {
       .returning();
 
     return updated ?? null;
+  },
+
+  /**
+   * Admin: add units to a size, or take some away with a negative change.
+   *
+   * Takes the change and not the new total, which would undo every order placed
+   * since the admin opened the page. The check and the change are one statement:
+   * Postgres holds the row while it runs, so an order for the same size waits and
+   * then counts from the new number.
+   *
+   * Returns null when there is no such size.
+   */
+  async changeStock(sizeId: string, change: number) {
+    const after = sql`${productSizes.stockQuantity} + ${change}`;
+
+    const [changed] = await db
+      .update(productSizes)
+      .set({ stockQuantity: after })
+      .where(and(eq(productSizes.id, sizeId), sql`${after} >= 0`))
+      .returning();
+    if (changed) return changed;
+
+    // Nothing matched: either there is no such size, or it has too few.
+    const [size] = await db
+      .select({ available: productSizes.stockQuantity })
+      .from(productSizes)
+      .where(eq(productSizes.id, sizeId));
+    if (!size) return null;
+    throw new NotEnoughStockError(size.available);
   },
 
   /**

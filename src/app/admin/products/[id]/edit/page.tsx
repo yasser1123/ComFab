@@ -8,6 +8,7 @@ import { categories } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import { productService } from "@/lib/services/product.service";
 import { ProductForm } from "@/components/admin/ProductForm";
+import { SizeStock } from "@/components/admin/SizeStock";
 
 async function getActiveCategories() {
   return db
@@ -48,6 +49,14 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
         </div>
       </div>
 
+      <SizeStock
+        sizes={product.sizes.map(({ id, sizeLabel, sku, stockQuantity }) => ({
+          id,
+          sizeLabel,
+          sku,
+          stockQuantity,
+        }))}
+      />
       <ProductForm categories={cats} product={product} />
     </div>
   );
