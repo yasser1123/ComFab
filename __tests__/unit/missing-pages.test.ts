@@ -1,9 +1,13 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import CategoryLayout from "@/app/(storefront)/categories/[slug]/layout";
+import ProductLayout from "@/app/(storefront)/products/[slug]/layout";
 
-const isListed = vi.fn();
-const getCategory = vi.fn();
+const { isListed, getCategory } = vi.hoisted(() => ({
+  isListed: vi.fn(),
+  getCategory: vi.fn(),
+}));
 vi.mock("@/lib/services/product.service", () => ({ productService: { isListed } }));
 vi.mock("@/lib/services/category.service", () => ({
   categoryService: { getBySlug: getCategory },
@@ -12,31 +16,30 @@ vi.mock("@/lib/services/category.service", () => ({
 const STOREFRONT = path.resolve("src/app/(storefront)");
 const NOT_FOUND = { digest: "NEXT_HTTP_ERROR_FALLBACK;404" };
 
-const open = async (page: { default: (props: never) => Promise<unknown> }) =>
-  page.default({
-    children: "the page",
-    params: Promise.resolve({ slug: "some-slug" }),
-  } as never);
+const PROPS = {
+  children: "the page",
+  params: Promise.resolve({ slug: "some-slug" }),
+};
 
 describe.each([
-  ["products", isListed, () => import("@/app/(storefront)/products/[slug]/layout")],
-  ["categories", getCategory, () => import("@/app/(storefront)/categories/[slug]/layout")],
-])("a missing page under /%s", (folder, lookup, layout) => {
+  ["products", isListed, () => ProductLayout(PROPS)],
+  ["categories", getCategory, () => CategoryLayout(PROPS)],
+])("a missing page under /%s", (folder, lookup, open) => {
   beforeEach(() => {
     lookup.mockReset();
   });
 
   it("is refused by the layout, and a real one is let through", async () => {
     lookup.mockResolvedValue(null);
-    await expect(open(await layout())).rejects.toMatchObject(NOT_FOUND);
+    await expect(open()).rejects.toMatchObject(NOT_FOUND);
 
     lookup.mockResolvedValue({ id: "1" });
-    expect(await open(await layout())).toBe("the page");
+    expect(await open()).toBe("the page");
   });
 
   it("is not called missing when the database is what failed", async () => {
     lookup.mockRejectedValue(new Error("connection lost"));
-    await expect(open(await layout())).rejects.toThrow("connection lost");
+    await expect(open()).rejects.toThrow("connection lost");
   });
 
   // A loading.tsx in any folder above starts sending the page, with status 200,
