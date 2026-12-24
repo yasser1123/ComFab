@@ -152,6 +152,9 @@ running it showed more. All of this is on `hardening/safe-orders`.
 | English browsers got `lang="en" dir="ltr"` around Arabic pages | English browsers |
 | The product form crashed without Cloudinary settings | The admin |
 | Registering from checkout could end on the home page | New shoppers |
+| Checkout put the default address back over the one that was picked, every few minutes | Shoppers with two addresses |
+| Stock went down and the admin had no way to raise it | The shop |
+| The delete button in the stories list did nothing | The admin |
 
 ### The proof for the stock
 
