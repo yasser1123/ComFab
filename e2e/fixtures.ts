@@ -34,11 +34,11 @@ interface Fixtures {
 }
 
 export const test = base.extend<Fixtures>({
-  extraHTTPHeaders: async ({}, use) => {
-    await use({ "x-forwarded-for": someAddress() });
+  extraHTTPHeaders: async ({}, provide) => {
+    await provide({ "x-forwarded-for": someAddress() });
   },
 
-  shopper: async ({ context }, use) => {
+  shopper: async ({ context }, provide) => {
     const account = {
       email: `e2e-${randomUUID()}@example.com`,
       password: "e2e-password",
@@ -53,17 +53,17 @@ export const test = base.extend<Fixtures>({
     });
     expect(response.status()).toBe(201);
     await signIn(context.request, account);
-    await use(account);
+    await provide(account);
   },
 
-  admin: async ({ context }, use) => {
+  admin: async ({ context }, provide) => {
     const account = { email: TEST_ACCOUNTS.admin.email, password: TEST_PASSWORD };
     await signIn(context.request, account);
-    await use(account);
+    await provide(account);
   },
 
   pageHealth: [
-    async ({ page }, use) => {
+    async ({ page }, provide) => {
       const problems: string[] = [];
 
       page.on("pageerror", (error) => problems.push(`error: ${error.message}`));
@@ -81,7 +81,7 @@ export const test = base.extend<Fixtures>({
         });
       });
 
-      await use();
+      await provide();
       expect(problems).toEqual([]);
     },
     { auto: true },

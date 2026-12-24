@@ -15,14 +15,20 @@ import {
   users,
 } from "@/lib/db/schema";
 
-/** Empty every table, so no test depends on what another one left. */
+/**
+ * Empty every table, so no test depends on what another one left.
+ *
+ * Deletes rather than truncates: TRUNCATE gives every table and index a new file,
+ * which takes over a second here for a handful of rows. "replica" skips the
+ * foreign keys, so the order does not matter.
+ */
 export async function emptyDatabase() {
   await db.execute(sql`
-    do $$ begin
-      execute (
-        select 'truncate table ' || string_agg(format('%I', tablename), ', ') || ' cascade'
-        from pg_tables where schemaname = 'public'
-      );
+    do $$ declare t text; begin
+      set local session_replication_role = replica;
+      for t in select tablename from pg_tables where schemaname = 'public' loop
+        execute format('delete from %I', t);
+      end loop;
     end $$
   `);
 }

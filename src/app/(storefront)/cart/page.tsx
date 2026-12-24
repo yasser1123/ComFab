@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useCartStore } from "@/lib/stores/cart.store";
-import { Button } from "@/components/atoms/Button";
 import { Heading } from "@/components/atoms/Heading";
 import { EmptyState } from "@/components/atoms/EmptyState";
 import { CartItemRow } from "@/components/molecules/CartItemRow";

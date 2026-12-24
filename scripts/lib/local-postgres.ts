@@ -51,6 +51,10 @@ export async function startLocalPostgres(options: {
     persistent: options.persistent,
     // Windows would otherwise pick its own code page, which cannot store Arabic.
     initdbFlags: ["--encoding=UTF8", "--locale=C"],
+    // Data that is thrown away does not have to survive a power cut.
+    postgresFlags: options.persistent
+      ? []
+      : ["-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"],
     onLog: () => {},
   });
 

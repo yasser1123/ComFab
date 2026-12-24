@@ -19,7 +19,6 @@ import {
   CreditCard,
   Check,
   Loader2,
-  Truck,
   Home,
   Stethoscope,
 } from "lucide-react";

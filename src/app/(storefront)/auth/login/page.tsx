@@ -13,7 +13,6 @@ import {
   Eye,
   EyeOff,
   Loader2,
-  ArrowLeft,
   ShieldCheck,
 } from "lucide-react";
 
