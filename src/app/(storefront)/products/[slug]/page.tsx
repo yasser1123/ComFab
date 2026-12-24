@@ -157,7 +157,9 @@ export default async function ProductDetailPage({
         name={product.nameAr || product.name}
         description={product.shortDescriptionAr || product.shortDescription || undefined}
         price={Number(product.basePrice)}
-        image={(product.images as string[])?.[0]}
+        image={
+          product.images[0] && new URL(product.images[0], baseUrl).href
+        }
         url={`${baseUrl}/products/${product.slug}`}
         availability={standardSizes.some((s) => s.stockQuantity > 0) ? "InStock" : "OutOfStock"}
       />

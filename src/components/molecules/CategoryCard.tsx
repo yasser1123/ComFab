@@ -24,28 +24,15 @@ export interface CategoryCardProps {
   className?: string;
 }
 
-// Curated Unsplash images per category slug (free, no auth)
+// Cover per category slug, for categories that have no picture of their own yet.
+// Drawn for this project: see scripts/draw-catalogue.ts.
 const categoryImages: Record<string, string> = {
-  "burns-garments":
-    "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=600&q=80&fit=crop",
-  "cosmetic-surgery":
-    "https://images.unsplash.com/photo-1612349317150-e413f6a5b16d?w=600&q=80&fit=crop",
-  liposuction:
-    "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=600&q=80&fit=crop",
-  "varicose-veins":
-    "https://images.unsplash.com/photo-1505751172876-fa1923c5c528?w=600&q=80&fit=crop",
-  "neck-holders":
-    "https://images.unsplash.com/photo-1559757148-5c350d0d3c56?w=600&q=80&fit=crop",
-  "hernia-belts":
-    "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?w=600&q=80&fit=crop",
-  "belly-belts":
-    "https://images.unsplash.com/photo-1559757148-5c350d0d3c56?w=600&q=80&fit=crop",
-  "cream-products":
-    "https://images.unsplash.com/photo-1556228578-0d85b1a4d571?w=600&q=80&fit=crop",
-  "sports-therapy":
-    "https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=600&q=80&fit=crop",
-  "diet-support":
-    "https://images.unsplash.com/photo-1490645935967-10de6ba17061?w=600&q=80&fit=crop",
+  "burns-garments": "/catalogue/burn-vest.webp",
+  "cosmetic-surgery": "/catalogue/post-op-bra.webp",
+  liposuction: "/catalogue/lipo-bodysuit.webp",
+  "varicose-veins": "/catalogue/knee-high-stockings.webp",
+  "neck-holders": "/catalogue/soft-neck-collar.webp",
+  "hernia-belts": "/catalogue/hernia-belt.webp",
 };
 
 // Fallback gradient per slug (when image fails or no image)
