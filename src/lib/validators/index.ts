@@ -1,6 +1,12 @@
 import { z } from "zod";
 import { ORDER_STATUSES } from "@/lib/order-status";
 
+// Zod compiles its schemas with `new Function` when the browser lets it, and
+// tries as soon as the first one is made. The security policy forbids that, so
+// every page with a form reported a violation. This has to come before the
+// schemas. The browser gets all of its schemas from this file.
+z.config({ jitless: true });
+
 /**
  * Email, normalised.
  *
