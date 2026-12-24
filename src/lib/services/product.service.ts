@@ -59,16 +59,12 @@ export class NotEnoughStockError extends Error {
 export const productService = {
   listSizeLabels: getSizeLabels,
 
+  /** The products the shop shows. The admin's list, with the hidden ones, is listAdmin. */
   async list(params: ProductListQuery) {
-    const { page, limit, category, search, minPrice, maxPrice, sortBy, status, size } =
-      params;
+    const { page, limit, category, search, minPrice, maxPrice, sortBy, size } = params;
     const offset = (page - 1) * limit;
 
-    const conditions = [];
-
-    if (status === "active") {
-      conditions.push(eq(products.isActive, true));
-    }
+    const conditions = [eq(products.isActive, true)];
 
     if (category) {
       const catId = await getCategoryIdBySlug(category);
@@ -135,14 +131,14 @@ export const productService = {
           categoryId: products.categoryId,
         })
         .from(products)
-        .where(conditions.length ? and(...conditions) : undefined)
+        .where(and(...conditions))
         .orderBy(orderBy)
         .limit(limit)
         .offset(offset),
       db
         .select({ total: count() })
         .from(products)
-        .where(conditions.length ? and(...conditions) : undefined),
+        .where(and(...conditions)),
     ]);
 
     return {

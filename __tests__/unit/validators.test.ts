@@ -310,8 +310,12 @@ describe("productListQuerySchema", () => {
       expect(result.data.page).toBe(1);
       expect(result.data.limit).toBe(20);
       expect(result.data.sortBy).toBe("newest");
-      expect(result.data.status).toBe("active");
     }
+  });
+
+  // Anyone may send this query, so it has no way to ask for hidden products.
+  it("does not pass on a status", () => {
+    expect(productListQuerySchema.parse({ status: "all" })).not.toHaveProperty("status");
   });
 
   it("rejects negative page", () => {

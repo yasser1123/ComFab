@@ -28,7 +28,6 @@ async function ProductGridData({ searchParams, basePath }: ProductGridDataProps)
   const result = await productService.list({
     ...query,
     limit: 12,
-    status: "active",
   });
 
   if (result.data.length === 0) {

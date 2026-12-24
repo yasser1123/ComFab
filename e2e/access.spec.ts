@@ -1,6 +1,6 @@
 /** Who may see and change what. */
 
-import { getSize, ordersOf } from "./database";
+import { getSize, ordersOf, query } from "./database";
 import { expect, signIn, someAddress, test } from "./fixtures";
 
 test("a customer cannot read another customer's order", async ({
@@ -77,6 +77,25 @@ test("the admin side is closed to customers and to everyone signed out", async (
     ...calls(request),
   ])) {
     expect([401, 403], response.url()).toContain(response.status());
+  }
+});
+
+test("nobody can ask the public list for hidden products", async ({ request }) => {
+  const slug = "chin-strap";
+  const listed = async (parameters: string) => {
+    const response = await request.get(`/api/products?limit=100${parameters}`);
+    expect(response.status()).toBe(200);
+    const { data } = await response.json();
+    return data.map((product: { slug: string }) => product.slug);
+  };
+  expect(await listed("")).toContain(slug);
+
+  await query("update products set is_active = false where slug = $1", [slug]);
+  try {
+    expect(await listed("")).not.toContain(slug);
+    expect(await listed("&status=all")).not.toContain(slug);
+  } finally {
+    await query("update products set is_active = true where slug = $1", [slug]);
   }
 });
 

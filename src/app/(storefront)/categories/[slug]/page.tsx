@@ -91,7 +91,6 @@ export default async function CategoryPage({
       limit: 12,
       category: slug,
       sortBy,
-      status: "active",
     });
   } catch {
     /* keep empty */
