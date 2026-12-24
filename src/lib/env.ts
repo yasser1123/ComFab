@@ -4,7 +4,7 @@ import { z } from "zod";
  * Validated server environment.
  *
  * Previously every consumer reached into `process.env` directly and asserted
- * non-null, e.g. `neon(process.env.DATABASE_URL!)` at module load in
+ * non-null, e.g. `process.env.DATABASE_URL!` at module load in
  * src/lib/db/index.ts. A missing or malformed value produced an opaque
  * failure on the first request that happened to touch the database, rather
  * than a clear failure at boot.
@@ -20,6 +20,10 @@ const serverEnvSchema = z.object({
       message: "DATABASE_URL must be a postgres connection string",
     }),
   AUTH_SECRET: z.string().min(1, "AUTH_SECRET is required"),
+
+  // Connections per server instance. Keep it low on serverless, where many
+  // instances share one database.
+  DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
 
   // Optional — features degrade rather than fail when these are absent.
   // Each consumer is responsible for checking before use.

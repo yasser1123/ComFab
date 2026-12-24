@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { productService } from "@/lib/services/product.service";
 import { createProductSchema, updateProductSchema } from "@/lib/validators";
 import { z } from "zod";
+import { isUniqueViolation } from "@/lib/db/errors";
 import { logger } from "@/lib/logger";
 
 /**
@@ -71,9 +72,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ product }, { status: 201 });
   } catch (error) {
     logger.error("POST /api/admin/products error:", error);
-    // Handle unique constraint violations
-    const message = error instanceof Error ? error.message : "Failed to create product";
-    if (message.includes("unique") || message.includes("duplicate")) {
+    if (isUniqueViolation(error)) {
       return NextResponse.json(
         { error: "A product with that slug or SKU already exists" },
         { status: 409 }
