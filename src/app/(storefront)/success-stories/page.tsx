@@ -96,13 +96,13 @@ export default async function SuccessStoriesPage({ searchParams }: Props) {
               >
                 تصفح المنتجات
               </Link>
-              <Link
-                href="/contact"
+              <a
+                href="mailto:info@comfab.com"
                 className="text-[var(--primary)] font-bold text-sm flex items-center gap-2 group"
               >
                 شارك قصتك
                 <span className="group-hover:translate-x-1 transition-transform">→</span>
-              </Link>
+              </a>
             </div>
           </div>
 

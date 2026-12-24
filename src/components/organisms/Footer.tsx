@@ -50,7 +50,6 @@ export function Footer() {
                 { href: "/categories", label: "الأقسام" },
                 { href: "/videos", label: "المقاطع التعليمية" },
                 { href: "/success-stories", label: "قصص النجاح" },
-                { href: "/contact", label: "تواصل معنا" },
               ].map((link) => (
                 <li key={link.href}>
                   <Link
@@ -72,7 +71,9 @@ export function Footer() {
             <ul className="space-y-4 text-sm text-[var(--outline)]">
               <li className="flex items-center gap-3">
                 <Mail className="h-4 w-4 text-[var(--secondary)] shrink-0" />
-                info@comfab.com
+                <a href="mailto:info@comfab.com" className="hover:text-[var(--primary)] transition-colors">
+                  info@comfab.com
+                </a>
               </li>
               <li className="flex items-center gap-3" dir="ltr">
                 <Phone className="h-4 w-4 text-[var(--secondary)] shrink-0" />
