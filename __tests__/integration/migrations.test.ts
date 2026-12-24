@@ -8,7 +8,7 @@
 import { readFileSync } from "node:fs";
 import { sql } from "drizzle-orm";
 import { Client } from "pg";
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { afterEach, beforeEach, expect, it } from "vitest";
 import { db } from "@/lib/db";
 
 const NAME = `comfab_migrations_${process.pid}`;
@@ -29,7 +29,7 @@ async function migrate(from: number, to = journal.entries.length - 1) {
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
-beforeAll(async () => {
+beforeEach(async () => {
   await db.execute(sql.raw(`create database ${NAME}`));
   const url = new URL(process.env.DATABASE_URL!);
   url.pathname = `/${NAME}`;
@@ -37,7 +37,7 @@ beforeAll(async () => {
   await client.connect();
 });
 
-afterAll(async () => {
+afterEach(async () => {
   await client.end();
   await db.execute(sql.raw(`drop database ${NAME} with (force)`));
 });
@@ -83,3 +83,41 @@ it("folds duplicate carts and duplicate lines without losing a single item", asy
   const { rows: orders } = await client.query("select stock_reserved from orders");
   expect(orders).toEqual([{ stock_reserved: false }]);
 });
+
+it.each(["users", "newsletter_subscribers"])(
+  "lower-cases the emails in %s, except where two would become the same",
+  async (table) => {
+    await migrate(0, 10);
+    const emails = async () =>
+      (await client.query(`select email from ${table} order by id`)).rows.map(
+        (row) => row.email
+      );
+    const add = (n: number, email: string) =>
+      client.query(`insert into ${table} (id, email) values ($1, $2)`, [id(n), email]);
+
+    await add(1, " Mixed.Case@Example.com ");
+    await add(2, "plain@example.com");
+    // One of these is stored right already. Neither may change.
+    await add(3, "Twice@example.com");
+    await add(4, "twice@example.com");
+    // Neither of these is.
+    await add(5, "Both@example.com");
+    await add(6, "BOTH@example.com");
+
+    await migrate(11, 11);
+
+    const after = [
+      "mixed.case@example.com",
+      "plain@example.com",
+      "Twice@example.com",
+      "twice@example.com",
+      "Both@example.com",
+      "BOTH@example.com",
+    ];
+    expect(await emails()).toEqual(after);
+
+    // Running it again changes nothing.
+    await migrate(11, 11);
+    expect(await emails()).toEqual(after);
+  }
+);
