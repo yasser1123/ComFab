@@ -63,6 +63,7 @@ export default function CheckoutPage() {
   // network blip cannot create two orders. Reset only after one succeeds.
   const idempotencyKey = useRef<string>(crypto.randomUUID());
   const [error, setError] = useState("");
+  const [mustSignIn, setMustSignIn] = useState(false);
   // What is short, by name, when an order is refused for lack of stock.
   const [shortLines, setShortLines] = useState<ShortLine[]>([]);
 
@@ -82,8 +83,14 @@ export default function CheckoutPage() {
 
   // Saved addresses
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
-  const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
-  const [useNewAddress, setUseNewAddress] = useState(false);
+  // What the shopper picked, and only that: the id of a saved address, or "new".
+  // Until they do, the default address stands in, or the form for a new one if
+  // there is none. Worked out below and not stored, so that saved addresses that
+  // arrive late, or never, cannot replace anything.
+  const [pickedAddress, setPickedAddress] = useState<string | null>(null);
+  const standIn = savedAddresses.find((a) => a.isDefault) ?? savedAddresses[0];
+  const deliverTo = pickedAddress ?? standIn?.id ?? "new";
+  const useNewAddress = deliverTo === "new";
 
   // Form state
   const [typed, setTyped] = useState<{ name?: string; email?: string; phone?: string }>({});
@@ -102,27 +109,22 @@ export default function CheckoutPage() {
     state: "",
     zip: "",
   });
+  /** Typing an address is picking it. */
+  const typeAddress = (field: Partial<typeof shippingAddress>) => {
+    setShippingAddress((address) => ({ ...address, ...field }));
+    setPickedAddress("new");
+  };
 
   // Fetch saved addresses. Once per account: the session is asked for again every
-  // few minutes, as a new object each time, and running this again would put the
-  // default address back over the one that was picked.
+  // few minutes, as a new object each time.
   const userId = session?.user?.id;
   useEffect(() => {
     if (userId) {
       fetch("/api/account/addresses")
         .then((res) => res.json())
-        .then((data) => {
-          const addrs = data.addresses || [];
-          setSavedAddresses(addrs);
-          const defaultAddr = addrs.find((a: SavedAddress) => a.isDefault);
-          if (defaultAddr) {
-            setSelectedAddressId(defaultAddr.id);
-          } else if (addrs.length > 0) {
-            setSelectedAddressId(addrs[0].id);
-          } else {
-            setUseNewAddress(true);
-          }
-        });
+        .then((data) => setSavedAddresses(data.addresses ?? []))
+        // Without them the form for a new address is open, and that is enough.
+        .catch(() => {});
     }
   }, [userId]);
 
@@ -149,7 +151,7 @@ export default function CheckoutPage() {
 
   const selectedAddress = useNewAddress
     ? shippingAddress
-    : savedAddresses.find((address) => address.id === selectedAddressId);
+    : savedAddresses.find((address) => address.id === deliverTo);
 
   // Fetch doctor discount whenever cart changes
   const loadDiscount = useCallback(
@@ -239,7 +241,7 @@ export default function CheckoutPage() {
         if (useNewAddress) {
           return shippingAddress.line1.trim() && shippingAddress.city.trim();
         }
-        return !!selectedAddressId;
+        return true;
       case "payment":
         return !!paymentMethod;
       case "review":
@@ -252,6 +254,7 @@ export default function CheckoutPage() {
   const handleSubmitOrder = async () => {
     setIsSubmitting(true);
     setError("");
+    setMustSignIn(false);
     setShortLines([]);
 
     try {
@@ -264,7 +267,7 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           customerInfo,
           shippingAddress: useNewAddress ? shippingAddress : undefined,
-          shippingAddressId: !useNewAddress ? selectedAddressId : undefined,
+          shippingAddressId: !useNewAddress ? deliverTo : undefined,
           paymentMethod,
           // The amount on this page. The server refuses the order if it would
           // charge anything else.
@@ -285,7 +288,12 @@ export default function CheckoutPage() {
           await loadCart();
           await loadDiscount(useCartStore.getState().totalItems());
         }
-        setError(data.error || "تعذر تأكيد الطلب. حاول مرة أخرى");
+        setMustSignIn(res.status === 401);
+        setError(
+          res.status === 401
+            ? "انتهت مدة تسجيل الدخول. سجّل الدخول من جديد ثم أكّد الطلب."
+            : data.error || "تعذر تأكيد الطلب. حاول مرة أخرى"
+        );
         setIsSubmitting(false);
         return;
       }
@@ -458,17 +466,14 @@ export default function CheckoutPage() {
                         <button
                           key={addr.id}
                           type="button"
-                          onClick={() => {
-                            setSelectedAddressId(addr.id);
-                            setUseNewAddress(false);
-                          }}
+                          onClick={() => setPickedAddress(addr.id)}
                           className={`flex items-start gap-3 p-5 rounded-2xl border-2 text-start transition-all ${
-                            !useNewAddress && selectedAddressId === addr.id
+                            deliverTo === addr.id
                               ? "border-[var(--primary)] bg-[var(--primary)]/5 shadow-sm"
                               : "border-[var(--outline-variant)]/20 bg-white hover:border-[var(--outline)]"
                           }`}
                         >
-                          <Home className={`h-5 w-5 shrink-0 mt-0.5 ${!useNewAddress && selectedAddressId === addr.id ? 'text-[var(--primary)]' : 'text-[var(--outline)]'}`} />
+                          <Home className={`h-5 w-5 shrink-0 mt-0.5 ${deliverTo === addr.id ? 'text-[var(--primary)]' : 'text-[var(--outline)]'}`} />
                           <div className="flex-1">
                             <div className="flex items-center gap-2 mb-2">
                               <span className="font-bold text-sm text-[var(--on-surface)]">
@@ -487,7 +492,7 @@ export default function CheckoutPage() {
                               {addr.city}{addr.state ? `, ${addr.state}` : ""}
                             </p>
                           </div>
-                          {!useNewAddress && selectedAddressId === addr.id && (
+                          {deliverTo === addr.id && (
                             <div className="w-5 h-5 rounded-full gradient-primary flex items-center justify-center shrink-0">
                               <Check className="h-3 w-3 text-white" />
                             </div>
@@ -498,10 +503,7 @@ export default function CheckoutPage() {
                       {/* Use new address toggle */}
                       <button
                         type="button"
-                        onClick={() => {
-                          setUseNewAddress(true);
-                          setSelectedAddressId(null);
-                        }}
+                        onClick={() => setPickedAddress("new")}
                         className={`flex items-center justify-center gap-3 p-5 rounded-2xl border-2 border-dashed text-center transition-all ${
                           useNewAddress
                             ? "border-[var(--primary)] bg-[var(--primary)]/5 text-[var(--primary)]"
@@ -515,7 +517,7 @@ export default function CheckoutPage() {
                   )}
 
                   {/* New Address Form */}
-                  {(useNewAddress || savedAddresses.length === 0) && (
+                  {useNewAddress && (
                     <div className="space-y-5 bg-[var(--surface-container-lowest)] p-6 rounded-2xl border border-[var(--outline-variant)]/10">
                       <div>
                         <label htmlFor="checkout-line1" className="block text-sm font-bold mb-2">
@@ -525,12 +527,7 @@ export default function CheckoutPage() {
                           id="checkout-line1"
                           type="text"
                           value={shippingAddress.line1}
-                          onChange={(e) =>
-                            setShippingAddress({
-                              ...shippingAddress,
-                              line1: e.target.value,
-                            })
-                          }
+                          onChange={(e) => typeAddress({ line1: e.target.value })}
                           placeholder="الشارع، رقم المبنى"
                           className="w-full px-5 py-3.5 rounded-xl border border-[var(--outline-variant)]/20 focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 outline-none transition-all text-sm bg-white"
                         />
@@ -545,12 +542,7 @@ export default function CheckoutPage() {
                           id="checkout-line2"
                           type="text"
                           value={shippingAddress.line2}
-                          onChange={(e) =>
-                            setShippingAddress({
-                              ...shippingAddress,
-                              line2: e.target.value,
-                            })
-                          }
+                          onChange={(e) => typeAddress({ line2: e.target.value })}
                           placeholder="الشقة، الدور"
                           className="w-full px-5 py-3.5 rounded-xl border border-[var(--outline-variant)]/20 focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 outline-none transition-all text-sm bg-white"
                         />
@@ -565,12 +557,7 @@ export default function CheckoutPage() {
                             id="checkout-city"
                             type="text"
                             value={shippingAddress.city}
-                            onChange={(e) =>
-                              setShippingAddress({
-                                ...shippingAddress,
-                                city: e.target.value,
-                              })
-                            }
+                            onChange={(e) => typeAddress({ city: e.target.value })}
                             placeholder="القاهرة"
                             className="w-full px-5 py-3.5 rounded-xl border border-[var(--outline-variant)]/20 focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 outline-none transition-all text-sm bg-white"
                           />
@@ -583,12 +570,7 @@ export default function CheckoutPage() {
                             id="checkout-state"
                             type="text"
                             value={shippingAddress.state}
-                            onChange={(e) =>
-                              setShippingAddress({
-                                ...shippingAddress,
-                                state: e.target.value,
-                              })
-                            }
+                            onChange={(e) => typeAddress({ state: e.target.value })}
                             placeholder="القاهرة"
                             className="w-full px-5 py-3.5 rounded-xl border border-[var(--outline-variant)]/20 focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 outline-none transition-all text-sm bg-white"
                           />
@@ -776,6 +758,11 @@ export default function CheckoutPage() {
                       className="p-4 rounded-xl bg-[var(--error-container)]/30 border border-[var(--error)]/20 text-[var(--error)] text-sm font-semibold"
                     >
                       {error}
+                      {mustSignIn && (
+                        <Link href="/auth/login?callbackUrl=/checkout" className="block mt-2 underline">
+                          تسجيل الدخول
+                        </Link>
+                      )}
                       {shortLines.length > 0 && (
                         <ul className="mt-2 space-y-1 font-medium">
                           {shortLines.map((line) => (

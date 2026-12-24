@@ -125,6 +125,114 @@ it("a refreshed session does not change the address that was picked", async () =
   expect(pageText()).not.toContain("١ شارع البيت");
 });
 
+describe("saved addresses", () => {
+  /** What was sent to be ordered. */
+  let ordered: { shippingAddress?: { line1: string }; shippingAddressId?: string };
+
+  beforeEach(() => {
+    signedIn();
+    answers["/api/orders"] = async (init) => {
+      ordered = JSON.parse(init!.body as string);
+      return Response.json({ order: { orderNumber: "CF-1" } });
+    };
+  });
+
+  async function openAddressStep() {
+    await show(<CheckoutPage />);
+    await type("#checkout-phone", "01000000000");
+    await click("استمرار");
+  }
+
+  async function typeAddress() {
+    await type("#checkout-line1", "٣ شارع جديد");
+    await type("#checkout-city", "طنطا");
+  }
+
+  /** From the address to the end. */
+  async function finish() {
+    await click("استمرار");
+    await click("استمرار");
+    await click("تأكيد الطلب");
+  }
+
+  function arriveLate() {
+    let answer!: (response: Response) => void;
+    answers["/api/account/addresses"] = () => new Promise((resolve) => (answer = resolve));
+    return () => act(async () => answer(Response.json({ addresses: ADDRESSES })));
+  }
+
+  it("that arrive late do not replace a new one being typed", async () => {
+    const arrive = arriveLate();
+    await openAddressStep();
+    await type("#checkout-line1", "٣ شارع جديد");
+    await arrive();
+
+    expect(value("line1")).toBe("٣ شارع جديد");
+    // They are there to be picked, though.
+    expect(pageText()).toContain("١ شارع البيت");
+
+    await type("#checkout-city", "طنطا");
+    await finish();
+    expect(ordered.shippingAddress).toMatchObject({ line1: "٣ شارع جديد", city: "طنطا" });
+    expect(ordered.shippingAddressId).toBeUndefined();
+  });
+
+  it("that arrive at the review do not change where the order goes", async () => {
+    const arrive = arriveLate();
+    await openAddressStep();
+    await typeAddress();
+    await click("استمرار");
+    await click("استمرار");
+    await arrive();
+    expect(pageText()).toContain("٣ شارع جديد");
+
+    await click("تأكيد الطلب");
+    expect(ordered.shippingAddress).toMatchObject({ line1: "٣ شارع جديد" });
+    expect(ordered.shippingAddressId).toBeUndefined();
+  });
+
+  it("that arrive late still offer the default to who has typed nothing", async () => {
+    const arrive = arriveLate();
+    await openAddressStep();
+    await arrive();
+    await finish();
+
+    expect(ordered.shippingAddressId).toBe("a");
+    expect(ordered.shippingAddress).toBeUndefined();
+  });
+
+  it.each([
+    ["there is no connection", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["the server fails", async () => Response.json({ error: "x" }, { status: 500 })],
+    ["something else answers", async () => new Response("<html>", { status: 502 })],
+    ["there are none", async () => Response.json({ addresses: [] })],
+  ])("leave the form for a new one open when %s", async (_, answer) => {
+    answers["/api/account/addresses"] = answer;
+    await openAddressStep();
+    await typeAddress();
+    await finish();
+
+    expect(ordered.shippingAddress).toMatchObject({ line1: "٣ شارع جديد", city: "طنطا" });
+  });
+});
+
+it("says in Arabic that the login has expired, and where to sign in again", async () => {
+  signedIn();
+  answers["/api/orders"] = async () =>
+    Response.json({ error: "Unauthorized" }, { status: 401 });
+  await show(<CheckoutPage />);
+  await type("#checkout-phone", "01000000000");
+  for (let step = 0; step < 3; step++) await click("استمرار");
+  await click("تأكيد الطلب");
+
+  const alert = document.querySelector("[role=alert]")!;
+  expect(alert.textContent).toContain("انتهت مدة تسجيل الدخول");
+  expect(alert.textContent).not.toMatch(/[a-z]/i);
+  expect(alert.querySelector("a")!.getAttribute("href")).toBe(
+    "/auth/login?callbackUrl=/checkout"
+  );
+});
+
 describe("when the connection drops while ordering", () => {
   const alert = () => document.querySelector("[role=alert]")?.textContent;
 
