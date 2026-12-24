@@ -3,6 +3,7 @@ import {
   test as base,
   expect,
   type APIRequestContext,
+  type BrowserContext,
   type Page,
 } from "@playwright/test";
 import { TEST_ACCOUNTS, TEST_PASSWORD } from "../scripts/seed/test-accounts";
@@ -13,6 +14,11 @@ export interface Account {
   email: string;
   password: string;
 }
+
+const ADMIN: Account = {
+  email: TEST_ACCOUNTS.admin.email,
+  password: TEST_PASSWORD,
+};
 
 /** Sign in the way the login form does, and keep the session in this context. */
 export async function signIn(request: APIRequestContext, account: Account) {
@@ -54,7 +60,25 @@ interface Fixtures {
   pageHealth: void;
 }
 
-export const test = base.extend<Fixtures>({
+type Cookies = Awaited<ReturnType<BrowserContext["cookies"]>>;
+
+export const test = base.extend<Fixtures, { adminCookies: Cookies }>({
+  // Signed in once for the whole run. The shop stops an account after five tries a
+  // minute, which is right, and more tests than that need the admin.
+  adminCookies: [
+    async ({ playwright }, provide, { project }) => {
+      const request = await playwright.request.newContext({
+        baseURL: project.use.baseURL,
+        extraHTTPHeaders: { "x-forwarded-for": someAddress() },
+      });
+      await signIn(request, ADMIN);
+      const { cookies } = await request.storageState();
+      await request.dispose();
+      await provide(cookies);
+    },
+    { scope: "worker" },
+  ],
+
   extraHTTPHeaders: async ({}, provide) => {
     await provide({ "x-forwarded-for": someAddress() });
   },
@@ -77,10 +101,9 @@ export const test = base.extend<Fixtures>({
     await provide(account);
   },
 
-  admin: async ({ context }, provide) => {
-    const account = { email: TEST_ACCOUNTS.admin.email, password: TEST_PASSWORD };
-    await signIn(context.request, account);
-    await provide(account);
+  admin: async ({ context, adminCookies }, provide) => {
+    await context.addCookies(adminCookies);
+    await provide(ADMIN);
   },
 
   noInternet: [
