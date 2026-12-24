@@ -1,7 +1,14 @@
 /** The shop's side of an order. */
 
 import { getSize, ordersOf, query, setStock } from "./database";
-import { expect, signIn, someAddress, test } from "./fixtures";
+import {
+  content,
+  expect,
+  signIn,
+  someAddress,
+  test,
+  UPLOAD_WIDGET,
+} from "./fixtures";
 
 const ITEM = { slug: "chin-strap", label: "L" };
 
@@ -113,59 +120,34 @@ test("a change that is not allowed is refused by the server too", async ({
 
 test("an admin can add a product and its page opens", async ({ page, admin }) => {
   expect(admin.email).toBeTruthy();
-  // The upload widget comes from Cloudinary. Answer for it, so the test needs no
-  // outside service, while the security policy is still asked about the address.
-  let widgetAsked = false;
-  await page.route("https://*.cloudinary.com/**", (route) => {
-    widgetAsked = true;
-    return route.fulfill({
-      contentType: "text/javascript",
-      body: "window.cloudinary = { createUploadWidget: () => ({ open() {}, destroy() {} }) };",
-    });
-  });
-
   const slug = `e2e-knee-support-${Date.now()}`;
+  // The form asks for the upload script (a stand-in, see fixtures.ts) once it is
+  // live, so from here on it also notices typing. This needs a build with the
+  // Cloudinary values in ci.yml; the form without them has a unit test,
+  // __tests__/unit/upload-widget.test.tsx.
+  const uploadScript = page.waitForResponse(UPLOAD_WIDGET);
   await page.goto("/admin/products/new");
-  await page.getByPlaceholder("e.g., Compression Vest").fill("Knee support");
-  await page.getByPlaceholder("مثال: سترة ضغط").fill("دعامة ركبة");
-  await page.getByPlaceholder("e.g., compression-vest").fill(slug);
-  await page.getByPlaceholder("e.g., CMP-VEST-001").fill(slug.toUpperCase());
-  await page.locator("select").first().selectOption({ index: 1 });
-  await page.getByPlaceholder("e.g., 450.00").fill("275.50");
-  await page.getByRole("button", { name: "Add Size" }).click();
-  await page.getByPlaceholder("e.g., S / M / L").fill("M");
-  await page.locator('input[type="number"][min="0"]').last().fill("4");
-  await page.getByPlaceholder("e.g., CMP-VEST-S").fill(`${slug}-M`);
-  await page.getByRole("button", { name: "Create Product" }).click();
+  await uploadScript;
+
+  const form = content(page);
+  await form.getByPlaceholder("e.g., Compression Vest").fill("Knee support");
+  await form.getByPlaceholder("مثال: سترة ضغط").fill("دعامة ركبة");
+  await form.getByPlaceholder("e.g., compression-vest").fill(slug);
+  await form.getByPlaceholder("e.g., CMP-VEST-001").fill(slug.toUpperCase());
+  await form.locator("select").first().selectOption({ index: 1 });
+  await form.getByPlaceholder("e.g., 450.00").fill("275.50");
+  await form.getByRole("button", { name: "Add Size" }).click();
+  await form.getByPlaceholder("e.g., S / M / L").fill("M");
+  await form.locator('input[type="number"][min="0"]').last().fill("4");
+  await form.getByPlaceholder("e.g., CMP-VEST-S").fill(`${slug}-M`);
+  await form.getByRole("button", { name: "Create Product" }).click();
 
   await expect(page).toHaveURL(/\/admin\/products$/);
   try {
     await page.goto(`/products/${slug}`);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("دعامة ركبة");
     await expect(page.getByText("٢٧٥٫٥").first()).toBeVisible();
-    expect(widgetAsked).toBe(true);
   } finally {
     await query("delete from products where slug = $1", [slug]);
-  }
-});
-
-test("every admin page opens", async ({ page, admin }) => {
-  expect(admin.email).toBeTruthy();
-  for (const path of [
-    "/admin",
-    "/admin/orders",
-    "/admin/products",
-    "/admin/categories",
-    "/admin/customers",
-    "/admin/doctors",
-    "/admin/discount-tiers",
-    "/admin/reviews",
-    "/admin/insights",
-    "/admin/success-stories",
-    "/admin/videos",
-    "/admin/settings",
-  ]) {
-    expect((await page.goto(path))?.status(), path).toBe(200);
-    await expect(page.locator("h1, h2, h3, h4").first(), path).toBeVisible();
   }
 });

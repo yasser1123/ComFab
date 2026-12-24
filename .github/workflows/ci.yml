@@ -73,6 +73,11 @@ jobs:
     # Playwright 1.59 has no browser build for the image behind "latest" yet.
     runs-on: ubuntu-24.04
     services: *postgres
+    env:
+      # Made up. They turn the admin's upload button on, so that the security
+      # policy is checked with it. The tests answer in place of Cloudinary.
+      NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: demo-not-real
+      NEXT_PUBLIC_CLOUDINARY_API_KEY: demo-not-real
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
