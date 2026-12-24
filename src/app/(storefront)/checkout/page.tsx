@@ -78,11 +78,14 @@ export default function CheckoutPage() {
   const [useNewAddress, setUseNewAddress] = useState(false);
 
   // Form state
-  const [customerInfo, setCustomerInfo] = useState({
-    name: "",
-    email: "",
-    phone: "",
-  });
+  const [typed, setTyped] = useState<{ name?: string; email?: string; phone?: string }>({});
+  // The account's name and email only stand in for what was not typed. Kept
+  // apart, so that a session that loads late cannot replace anything.
+  const customerInfo = {
+    name: typed.name ?? session?.user?.name ?? "",
+    email: typed.email ?? session?.user?.email ?? "",
+    phone: typed.phone ?? "",
+  };
 
   const [shippingAddress, setShippingAddress] = useState({
     line1: "",
@@ -92,15 +95,12 @@ export default function CheckoutPage() {
     zip: "",
   });
 
-  // Pre-fill from session & fetch saved addresses
+  // Fetch saved addresses. Once per account: the session is asked for again every
+  // few minutes, as a new object each time, and running this again would put the
+  // default address back over the one that was picked.
+  const userId = session?.user?.id;
   useEffect(() => {
-    if (session?.user) {
-      setCustomerInfo((prev) => ({
-        ...prev,
-        name: session.user.name || prev.name,
-        email: session.user.email || prev.email,
-      }));
-
+    if (userId) {
       fetch("/api/account/addresses")
         .then((res) => res.json())
         .then((data) => {
@@ -116,7 +116,7 @@ export default function CheckoutPage() {
           }
         });
     }
-  }, [session]);
+  }, [userId]);
 
   const [paymentMethod, setPaymentMethod] = useState("cash_on_delivery");
 
@@ -354,7 +354,7 @@ export default function CheckoutPage() {
                         type="text"
                         value={customerInfo.name}
                         onChange={(e) =>
-                          setCustomerInfo({ ...customerInfo, name: e.target.value })
+                          setTyped({ ...typed, name: e.target.value })
                         }
                         placeholder="محمد أحمد"
                         className="w-full px-5 py-3.5 rounded-xl border border-[var(--outline-variant)]/20 focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 outline-none transition-all text-sm bg-white"
@@ -370,7 +370,7 @@ export default function CheckoutPage() {
                         type="tel"
                         value={customerInfo.phone}
                         onChange={(e) =>
-                          setCustomerInfo({ ...customerInfo, phone: e.target.value })
+                          setTyped({ ...typed, phone: e.target.value })
                         }
                         placeholder="01xxxxxxxxx"
                         className="w-full px-5 py-3.5 rounded-xl border border-[var(--outline-variant)]/20 focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 outline-none transition-all text-sm bg-white"
@@ -388,7 +388,7 @@ export default function CheckoutPage() {
                         type="email"
                         value={customerInfo.email}
                         onChange={(e) =>
-                          setCustomerInfo({ ...customerInfo, email: e.target.value })
+                          setTyped({ ...typed, email: e.target.value })
                         }
                         placeholder="example@email.com"
                         className="w-full px-5 py-3.5 rounded-xl border border-[var(--outline-variant)]/20 focus:border-[var(--primary)] focus:ring-2 focus:ring-[var(--primary)]/20 outline-none transition-all text-sm bg-white"
