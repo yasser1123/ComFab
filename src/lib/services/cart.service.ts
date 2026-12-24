@@ -175,6 +175,22 @@ export const cartService = {
   },
 
   /**
+   * Give a cart another session id. False when there is no cart under the old one.
+   *
+   * One statement, so of several requests that try at once exactly one gets true:
+   * Postgres makes the others wait for it, and then the old id matches nothing.
+   */
+  async moveSession(from: string, to: string): Promise<boolean> {
+    const moved = await db
+      .update(carts)
+      .set({ sessionId: to })
+      .where(eq(carts.sessionId, from))
+      .returning({ id: carts.id });
+
+    return moved.length > 0;
+  },
+
+  /**
    * Find an existing cart owned by a user, without creating one.
    */
   async findByUser(

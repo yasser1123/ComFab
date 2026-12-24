@@ -1,6 +1,8 @@
 /** Cart changes that arrive together. */
 
-import { beforeEach, describe, expect, it } from "vitest";
+import { NextRequest } from "next/server";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { GET } from "@/app/api/cart/route";
 import { db } from "@/lib/db";
 import { carts } from "@/lib/db/schema";
 import { cartService } from "@/lib/services/cart.service";
@@ -11,6 +13,9 @@ import {
   cartContents,
   emptyDatabase,
 } from "./helpers";
+
+// Everyone here is a guest, or calls the service directly.
+vi.mock("@/lib/auth", () => ({ auth: async () => null }));
 
 beforeEach(emptyDatabase);
 
@@ -25,6 +30,53 @@ describe("adding to a cart", () => {
     await tenTimes(() => cartService.addItem(cartId, { sizeId: size.id, quantity: 1 }));
 
     expect(await cartContents(cartId)).toEqual([{ sizeId: size.id, quantity: 10 }]);
+  });
+});
+
+describe("a cart from before cookies were signed", () => {
+  const OLD = "sess_1700000000000_abcd1234";
+
+  async function oldCart() {
+    const { size } = await addProduct();
+    const cartId = await cartService.getOrCreate(undefined, OLD);
+    await cartService.addItem(cartId, { sizeId: size.id, quantity: 2 });
+    return { cartId, lines: [{ sizeId: size.id, quantity: 2 }] };
+  }
+
+  it("moves to one new id when ten requests try at once", async () => {
+    const { cartId, lines } = await oldCart();
+    const newIds = Array.from({ length: 10 }, (_, i) => `new-${i}`);
+
+    const { kept, refused } = await allAtOnce(
+      newIds.map((id) => () => cartService.moveSession(OLD, id))
+    );
+
+    expect(refused).toEqual([]);
+    expect(kept.filter(Boolean)).toHaveLength(1);
+    const winner = newIds[kept.indexOf(true)];
+    expect(await cartService.findBySession(winner)).toBe(cartId);
+    expect(await cartService.findBySession(OLD)).toBeNull();
+    expect(await cartContents(cartId)).toEqual(lines);
+    expect(await db.select().from(carts)).toHaveLength(1);
+  });
+
+  it("is still the shopper's after ten requests with the old cookie", async () => {
+    await oldCart();
+    const open = (cookie: string) =>
+      GET(
+        new NextRequest("http://localhost/api/cart", {
+          headers: { cookie: `cart-session=${cookie}` },
+        })
+      );
+    const itemsWith = async (cookie: string) =>
+      (await (await open(cookie)).json()).totalItems;
+
+    const { kept } = await tenTimes(() => open(OLD));
+
+    const cookies = kept.flatMap((r) => r.cookies.get("cart-session")?.value ?? []);
+    expect(cookies).toHaveLength(1);
+    expect(await itemsWith(cookies[0])).toBe(2);
+    expect(await itemsWith(OLD)).toBe(0);
   });
 });
 

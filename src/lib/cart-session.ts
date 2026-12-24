@@ -20,7 +20,7 @@ import { env } from "@/lib/env";
 const COOKIE_NAME = "cart-session";
 const SEPARATOR = ".";
 
-/** Cookies issued by the previous scheme, accepted during migration. */
+/** Cookies issued by the previous scheme. They open a cart until it is moved. */
 const LEGACY_PATTERN = /^sess_\d+_[a-z0-9]+$/i;
 
 function hmac(value: string): string {
@@ -30,15 +30,16 @@ function hmac(value: string): string {
     .digest("base64url");
 }
 
-export function createCartSessionToken(): string {
+/** A new session: the id to store with the cart, and the cookie that proves it. */
+export function createCartSession(): { id: string; token: string } {
   const id = crypto.randomUUID();
-  return `${id}${SEPARATOR}${hmac(id)}`;
+  return { id, token: `${id}${SEPARATOR}${hmac(id)}` };
 }
 
 export interface CartSession {
   /** The stable identifier stored in carts.session_id. */
   id: string;
-  /** True when the cookie should be re-issued (legacy value upgraded). */
+  /** True for an old, unsigned cookie. See `signOldCart` in cart-context.ts. */
   needsRefresh: boolean;
 }
 
@@ -47,8 +48,8 @@ export interface CartSession {
  *
  * Returns null for anything unsigned, tampered with, or absent — with one
  * exception: cookies matching the old `sess_...` format are accepted and
- * flagged for re-issue, so shoppers who already hold one do not silently
- * lose their cart when this ships.
+ * flagged, so shoppers who already hold one do not lose their cart. That lasts
+ * until they open the cart, which gives it a signed id.
  */
 export function verifyCartSessionToken(
   token: string | undefined

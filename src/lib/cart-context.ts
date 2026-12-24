@@ -4,7 +4,7 @@ import { cartService } from "@/lib/services/cart.service";
 import {
   CART_COOKIE_NAME,
   CART_COOKIE_OPTIONS,
-  createCartSessionToken,
+  createCartSession,
   verifyCartSessionToken,
 } from "@/lib/cart-session";
 import { logger } from "@/lib/logger";
@@ -27,6 +27,8 @@ export interface CartContext {
   cartId: string | null;
   /** Set when a cookie must be written back on the response. */
   issueToken?: string;
+  /** The old, unsigned id this cart was found by. */
+  oldSessionId?: string;
 }
 
 interface Options {
@@ -63,28 +65,47 @@ export async function getCartContext(
     return { cartId: await cartService.findByUser(userId) };
   }
 
-  if (guest) {
+  if (guest?.needsRefresh) {
+    // An old cookie opens the cart it has, and never makes one: without a cart it
+    // is treated like no cookie, below.
+    const cartId = await cartService.findBySession(guest.id);
+    if (cartId) return { cartId, oldSessionId: guest.id };
+  } else if (guest) {
     const cartId = options.create
       ? await cartService.getOrCreate(undefined, guest.id)
       : await cartService.findBySession(guest.id);
-
-    // Re-issue legacy cookies in the signed format.
-    return guest.needsRefresh
-      ? { cartId, issueToken: createCartSessionToken() }
-      : { cartId };
+    return { cartId };
   }
 
   if (!options.create) {
     return { cartId: null };
   }
 
-  const token = createCartSessionToken();
-  const id = verifyCartSessionToken(token)!.id;
+  const { id, token } = createCartSession();
 
   return {
     cartId: await cartService.getOrCreate(undefined, id),
     issueToken: token,
   };
+}
+
+/**
+ * Move a cart that was found by an old cookie to a new, signed one.
+ *
+ * Only for opening the cart, and only as the last thing before the answer: from
+ * here on the old cookie opens nothing, so the new one has to arrive. A request
+ * that adds or changes something leaves the cart where it is. The shopper may have
+ * sent the next one already, with the old cookie.
+ *
+ * Several requests can get here together. One of them moves the cart, and only
+ * that one may send a cookie: any other id has no cart behind it.
+ */
+export async function signOldCart(context: CartContext): Promise<CartContext> {
+  if (!context.oldSessionId) return context;
+
+  const { id, token } = createCartSession();
+  const moved = await cartService.moveSession(context.oldSessionId, id);
+  return moved ? { ...context, issueToken: token } : context;
 }
 
 /** Attach a freshly issued cart cookie to a response, when one is pending. */
