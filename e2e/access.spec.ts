@@ -1,0 +1,117 @@
+/** Who may see and change what. */
+
+import { getSize, ordersOf } from "./database";
+import { expect, signIn, someAddress, test } from "./fixtures";
+
+test("a customer cannot read another customer's order", async ({
+  page,
+  shopper,
+  playwright,
+  baseURL,
+}) => {
+  const { id: sizeId } = await getSize("soft-neck-collar", "M");
+  await page.request.post("/api/cart", { data: { sizeId, quantity: 1 } });
+  await page.request.post("/api/orders", {
+    data: {
+      customerInfo: { name: "منى تجريبي", phone: "01000000000" },
+      shippingAddress: { line1: "1 Example Street", city: "Cairo" },
+    },
+  });
+  const [order] = await ordersOf(shopper.email);
+  const paths = [
+    `/api/orders?orderNumber=${order.order_number}`,
+    `/api/account/orders/${order.id}`,
+  ];
+  for (const path of paths) {
+    expect((await page.request.get(path)).status(), path).toBe(200);
+  }
+
+  const stranger = await playwright.request.newContext({
+    baseURL,
+    extraHTTPHeaders: { "x-forwarded-for": someAddress() },
+  });
+  for (const path of paths) {
+    expect((await stranger.get(path)).status(), path).toBe(401);
+  }
+
+  const account = {
+    email: `stranger-${Date.now()}@example.com`,
+    password: "e2e-password",
+  };
+  await stranger.post("/api/auth/register", {
+    data: {
+      ...account,
+      confirmPassword: account.password,
+      firstName: "غريب",
+      lastName: "تجريبي",
+    },
+  });
+  await signIn(stranger, account);
+  for (const path of paths) {
+    expect((await stranger.get(path)).status(), path).toBe(404);
+  }
+  await stranger.dispose();
+});
+
+test("the admin side is closed to customers and to everyone signed out", async ({
+  page,
+  shopper,
+  request,
+}) => {
+  expect(shopper.email).toBeTruthy();
+  await page.goto("/admin/orders");
+  await expect(page).toHaveURL(/\/$/);
+
+  const calls = (api: typeof request) => [
+    api.get("/api/admin/orders"),
+    api.get("/api/admin/stats"),
+    api.put("/api/admin/orders", { data: {} }),
+    api.post("/api/admin/products", { data: {} }),
+    api.post("/api/success-stories", { data: { title: "x", titleAr: "x" } }),
+    api.post("/api/cloudinary/sign", { data: { paramsToSign: {} } }),
+  ];
+  for (const response of await Promise.all([
+    ...calls(page.request),
+    ...calls(request),
+  ])) {
+    expect([401, 403], response.url()).toContain(response.status());
+  }
+});
+
+test("a made-up cart cookie gets nobody's cart", async ({ playwright, baseURL }) => {
+  const { id: sizeId } = await getSize("soft-neck-collar", "M");
+  const guest = await playwright.request.newContext({ baseURL });
+  await guest.post("/api/cart", { data: { sizeId, quantity: 1 } });
+  const { cookies } = await guest.storageState();
+  const cart = cookies.find((cookie) => cookie.name === "cart-session")!;
+  expect((await (await guest.get("/api/cart")).json()).totalItems).toBe(1);
+
+  const [id] = cart.value.split(".");
+  const forger = await playwright.request.newContext({
+    baseURL,
+    extraHTTPHeaders: { cookie: `cart-session=${id}.AAAA` },
+  });
+  expect((await (await forger.get("/api/cart")).json()).totalItems).toBe(0);
+
+  await guest.dispose();
+  await forger.dispose();
+});
+
+test("a wrong password says so, and signing in never leads off the site", async ({
+  page,
+  shopper,
+  context,
+}) => {
+  await context.clearCookies();
+  await page.goto("/auth/login?callbackUrl=https://evil.example/steal");
+  await page.locator("#login-email").fill(shopper.email);
+  await page.locator("#login-password").fill("not-the-password");
+  await page.locator("#login-submit").click();
+  await expect(
+    page.getByText("البريد الإلكتروني أو كلمة المرور غير صحيحة")
+  ).toBeVisible();
+
+  await page.locator("#login-password").fill(shopper.password);
+  await page.locator("#login-submit").click();
+  await expect(page).toHaveURL(/\/account$/);
+});

@@ -1,34 +1,46 @@
 import { defineConfig, devices } from "@playwright/test";
+import { loadEnv } from "./scripts/lib/load-env";
+
+loadEnv();
+
+/**
+ * End-to-end tests against the production build, on a local database.
+ *
+ *   npm run db:local                  in one terminal
+ *   npm run build && npm run test:e2e in another
+ *
+ * The production build and not `next dev`, because that is what customers get:
+ * the security headers differ, and so do the errors.
+ */
+const port = Number(process.env.PORT ?? 3000);
+const baseURL = `http://localhost:${port}`;
 
 export default defineConfig({
   testDir: "./e2e",
-  fullyParallel: true,
+  // One page at a time. The tests share a database, and one browser page is all
+  // a small machine has room for next to the server.
+  workers: 1,
+  fullyParallel: false,
   forbidOnly: !!process.env.CI,
-  retries: process.env.CI ? 2 : 1,
-  workers: process.env.CI ? 1 : 3,
-  reporter: "html",
-  // Generous timeout: Neon HTTP from Egypt → US-East-1 adds ~250ms/query.
-  // Pages with 3–5 queries on first load can take 2–4s. 60s covers cold starts.
-  timeout: 60_000,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI
+    ? [["list"], ["html", { open: "never" }]]
+    : [["list"]],
+  timeout: 45_000,
   use: {
-    baseURL: "http://localhost:3000",
-    trace: "on-first-retry",
+    baseURL,
+    trace: "retain-on-failure",
     screenshot: "only-on-failure",
-    // Allow slow navigations from DB-heavy pages
-    navigationTimeout: 45_000,
-    actionTimeout: 15_000,
+    navigationTimeout: 20_000,
+    actionTimeout: 10_000,
+    // An English browser on purpose. The shop is in Arabic for everyone.
+    locale: "en-US",
   },
-  projects: [
-    {
-      name: "chromium",
-      use: { ...devices["Desktop Chrome"] },
-    },
-  ],
-  /* Start local dev server before running e2e tests */
+  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: {
-    command: "npm run dev",
-    url: "http://localhost:3000",
+    command: `npm run start -- --port ${port}`,
+    url: `${baseURL}/robots.txt`,
     reuseExistingServer: !process.env.CI,
-    timeout: 120_000,
+    timeout: 60_000,
   },
 });
