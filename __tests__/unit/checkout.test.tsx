@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 /** What the checkout page does while things load late, or do not load. */
 
+import { act } from "react";
+import { renderToString } from "react-dom/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import CheckoutPage from "@/app/(storefront)/checkout/page";
 import { useCartStore } from "@/lib/stores/cart.store";
@@ -168,5 +170,39 @@ describe("when the connection drops while ordering", () => {
     await fillAndConfirm();
 
     expect(alert()).toBe("سلة التسوق فارغة");
+  });
+});
+
+describe("an empty cart", () => {
+  const EMPTY = "السلة فارغة";
+
+  it("is not announced before the server has answered", async () => {
+    let answer!: (response: Response) => void;
+    answers["/api/cart"] = () => new Promise((resolve) => (answer = resolve));
+
+    await show(<CheckoutPage />);
+    expect(pageText()).not.toContain(EMPTY);
+
+    await act(async () => answer(Response.json({ items: [] })));
+    expect(pageText()).toContain(EMPTY);
+  });
+
+  it("is not in the page the server sends", () => {
+    expect(renderToString(<CheckoutPage />)).not.toContain(EMPTY);
+  });
+
+  it.each([
+    ["the server fails", async () => Response.json({ error: "x" }, { status: 500 })],
+    ["there is no connection", () => Promise.reject(new TypeError("Failed to fetch"))],
+  ])("is not announced when %s, and the shopper can try again", async (_, cart) => {
+    const works = answers["/api/cart"];
+    answers["/api/cart"] = cart;
+    await show(<CheckoutPage />);
+    expect(pageText()).not.toContain(EMPTY);
+    expect(pageText()).toContain("تعذر تحميل السلة");
+
+    answers["/api/cart"] = works;
+    await click("إعادة المحاولة");
+    expect(pageText()).toContain("كم ضاغط");
   });
 });

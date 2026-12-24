@@ -11,6 +11,7 @@ import { Button } from "@/components/atoms/Button";
 import { Heading } from "@/components/atoms/Heading";
 import { Icon } from "@/components/atoms/Icon";
 import Link from "next/link";
+import CheckoutLoading from "./loading";
 import {
   ArrowLeft,
   ArrowRight,
@@ -68,9 +69,16 @@ export default function CheckoutPage() {
   // The order is built from the server's cart, not from this browser's copy.
   // After signing in on another device the two can differ, so show the one that
   // will be charged.
+  const [cart, setCart] = useState<"loading" | "loaded" | "failed">("loading");
+  const loadCart = useCallback(
+    () =>
+      syncFromServer().then((answered) => setCart(answered ? "loaded" : "failed")),
+    [syncFromServer]
+  );
+
   useEffect(() => {
-    void syncFromServer();
-  }, [syncFromServer]);
+    void loadCart();
+  }, [loadCart]);
 
   // Saved addresses
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
@@ -164,8 +172,33 @@ export default function CheckoutPage() {
   const currentStepIndex = STEPS.findIndex((s) => s.id === currentStep);
 
   // Empty cart guard. Not while submitting: a successful order empties the cart a
-  // moment before the confirmation page opens.
+  // moment before the confirmation page opens. And only the server can say that
+  // the cart is empty: until it has answered, this browser just knows of nothing.
   if (items.length === 0 && !isSubmitting) {
+    if (cart === "loading") return <CheckoutLoading />;
+
+    if (cart === "failed") {
+      return (
+        <main className="min-h-screen bg-mesh">
+          <div className="container mx-auto px-4 py-20 text-center">
+            <Heading level={2} className="mb-3">تعذر تحميل السلة</Heading>
+            <p className="text-[var(--on-surface-variant)] mb-8">
+              تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى
+            </p>
+            <Button
+              size="lg"
+              onClick={() => {
+                setCart("loading");
+                void loadCart();
+              }}
+            >
+              إعادة المحاولة
+            </Button>
+          </div>
+        </main>
+      );
+    }
+
     return (
       <main className="min-h-screen bg-mesh">
         <div className="container mx-auto px-4 py-20 text-center">
@@ -249,7 +282,7 @@ export default function CheckoutPage() {
         // has, so the shopper sees it before trying again.
         if (res.status === 409) {
           setShortLines(data.lines ?? []);
-          await syncFromServer();
+          await loadCart();
           await loadDiscount(useCartStore.getState().totalItems());
         }
         setError(data.error || "تعذر تأكيد الطلب. حاول مرة أخرى");

@@ -56,7 +56,8 @@ interface CartState {
   clearCartLocal: () => void;
   setItems: (items: CartItemData[]) => void;
   setLoading: (loading: boolean) => void;
-  syncFromServer: () => Promise<void>;
+  /** False when the server did not answer, so `items` may be out of date. */
+  syncFromServer: () => Promise<boolean>;
   toggleDrawer: () => void;
   openDrawer: () => void;
   closeDrawer: () => void;
@@ -103,13 +104,15 @@ export const useCartStore = create<CartState>()(
       const reconcile = async () => {
         try {
           const res = await fetch("/api/cart");
-          if (!res.ok) return;
+          if (!res.ok) return false;
           const data = await res.json();
           const rows: ServerCartItem[] = data.items ?? [];
           set({ items: rows.map(toCartItemData) });
+          return true;
         } catch {
           // Offline or transient: keep the optimistic state and try again on
           // the next mutation.
+          return false;
         }
       };
 
