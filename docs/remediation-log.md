@@ -117,65 +117,107 @@ round trip on page navigations.
 
 ---
 
-## Not fixed, and why
+## Second round, December 2026
 
-Each of these was reachable but deliberately left, with the reason recorded in
-the relevant commit message.
+The first round was never built, and its tests could not run without the live
+database. It was built and tested in December: it compiled on the first try, and
+running it showed more. All of this is on `hardening/safe-orders`.
 
-- **Real transactions.** `drizzle-orm/neon-http` has none. `3404a4a` rebuilds
-  the guarantees from a unique constraint plus explicit compensation, which
-  covers application-level failures but not a process killed mid-sequence.
-  Closing that means moving to `neon-serverless` (WebSocket pool) — a driver
-  swap touching every service.
-- **Rate limiting is in-process.** On Vercel the real ceiling is
-  `limit x warm instances`. Swap the map in `src/lib/rate-limit.ts` for Redis
-  or Vercel KV; no call site changes.
-- **CSP ships report-only.** An enforcing policy that is slightly wrong takes
-  the site down, and it could not be observed in a browser here. Promote it
-  after watching the console across storefront, checkout and admin upload.
-- **Stock is not returned on cancellation.** `updateStatus` can move an order
-  to `cancelled` without restoring inventory. Needs the order state machine.
-- **`carts.session_id` has no unique constraint.** Would fix the duplicate-cart
-  race (M11), but needs a data migration to deduplicate existing rows first.
-- **E2E is not in CI.** The only database credential available to the workflow
-  points at the live database. Needs an ephemeral seeded database first.
-- **C6, i18n.** `next-intl` is configured and both catalogues exist, but the
-  storefront pages hardcode Arabic strings and there is no language switcher.
-  Extracting them is mechanical across dozens of files; the reason not to do it
-  blind is that a switcher exposing half-translated pages is worse than no
-  switcher, and which strings are worth translating is a product call about
-  whether English is actually being launched. The setup works — this is
-  content, not plumbing.
-- **`tax` is still hardcoded to 0** and `doctor_profiles.monthly_quota` is
-  still never enforced against `doctor_monthly_usage`. Both are business rules
-  awaiting a decision rather than defects: the column and the quota exist, and
-  nothing can be written until someone says what the rule is.
-- **No error reporting service.** `src/lib/logger.ts` gives structure and a
-  single `emit()` hook, but nothing is sent anywhere. Wiring Sentry needs a DSN
-  and a sampling policy.
-- **CSP `script-src` still carries `unsafe-inline`**, which limits how much the
-  policy actually protects against XSS. Removing it needs per-request nonces
-  from `src/proxy.ts`, and only pays off once the policy is enforcing rather
-  than report-only.
+### From the first round's "not fixed" list
+
+| Item | Now |
+|---|---|
+| Real transactions | Done. The driver is `pg`, and an order is one transaction |
+| Stock is not returned on cancellation | Done, once, with rules for every status change |
+| `carts.session_id` has no unique constraint | It has one since migration `0009` |
+| E2E is not in CI | Done, on an empty Postgres. CI uses no repository secret |
+| CSP ships report-only | Enforced. The browser tests open every page and fail on a violation |
+
+### Found by running it
+
+| Problem | Who felt it |
+|---|---|
+| Migration `0009` counted moved cart lines twice when the kept cart had the same size on two lines | A shopper would have paid for items never added |
+| A server that died half-way left an order without items, and stock missing | The shop |
+| Submitting again after an order went through answered "Cart is empty" | A shopper with a bad connection |
+| Delivery was shown as 50 EGP and recorded as 0 from 1000 EGP up | Every large order |
+| Checkout listed this browser's cart, and the order used the server's | A shopper with two devices |
+| M6 was fixed for the order but not for the cart, which still took the first matching bracket | Doctors |
+| Two requests right after signing in could both merge the guest cart, doubling it | Shoppers |
+| Two quick taps on "add" could count as one, or make two lines | Shoppers |
+| The delivery name and phone were stored (B7) and shown nowhere | The shop, for every order |
+| A duplicate slug or SKU answered 500: the check read a message the ORM had wrapped | The admin |
+| Any page with items in the cart failed to match the server's HTML | Every shopper |
+| A missing product answered 200, so search engines kept it | The shop |
+| English browsers got `lang="en" dir="ltr"` around Arabic pages | English browsers |
+| The product form crashed without Cloudinary settings | The admin |
+| Registering from checkout could end on the home page | New shoppers |
+
+### The proof for the stock
+
+`__tests__/integration/orders-at-once.test.ts`: twenty shoppers order the last
+item at the same moment, twelve rounds. On `main` as it was, all twenty were
+accepted in every round. Now one is. `orders-crash.test.ts` kills the process
+placing an order at three points, and nothing is left behind.
 
 ---
 
-## Before merging
+## Not fixed, and why
 
-1. `npm run build` — commits from `ee39b0b` onward are typechecked and unit
-   tested but were NOT build-verified. This environment lost network access to
-   `fonts.googleapis.com`, and `next/font` fails the build fetching Manrope,
-   Inter and IBM Plex Sans Arabic. Unrelated to these changes, but it means the
-   bundle was not compiled.
-2. Smoke-test sign-in and an `/admin` redirect. `ad6cee4` changes how
-   middleware resolves the session; if it were wrong, routing fails closed.
-3. Apply migrations `0001`–`0005`. Before `0005`, check for duplicate licence
-   numbers — `CREATE UNIQUE INDEX` fails if any exist:
+- **Rate limiting is in-process.** On Vercel the real ceiling is
+  `limit x warm instances`. Swap the map in `src/lib/rate-limit.ts` for Redis
+  or Vercel KV; no call site changes.
+- **C6, English.** The shop is in Arabic only and now says so to the browser.
+  `next-intl` and both catalogues are there, but the pages hold their Arabic text
+  themselves. Whether to offer English is a product decision.
+- **`tax` is 0** and `doctor_profiles.monthly_quota` is not enforced. Both wait
+  for someone to say what the rule is.
+- **No error reporting service.** `src/lib/logger.ts` has one place to add it.
+  It needs an account and a decision on what to send.
+- **`script-src` still allows `unsafe-inline`**, which Next's own inline scripts
+  need. Removing it takes a nonce per request from `src/proxy.ts`.
+- **The Cloudinary upload window has not been tried against the policy.** The
+  tests answer in its place, so they prove that its address is allowed, not that
+  everything it opens is. Upload one picture before relying on it.
+- **Three advisories remain in production packages**, all in the copy of Zod 3
+  inside `next-cloudinary`, which only the admin's upload button uses. The offered
+  fix is an older major version of it.
+
+---
+
+## Before deploying
+
+1. Look for rows that the new rules would refuse. Each of these should return
+   nothing. Fix what they show first, or the migration stops there.
 
    ```sql
+   -- 0005: one account per medical licence
    SELECT medical_license_number, COUNT(*) FROM doctor_profiles
    GROUP BY 1 HAVING COUNT(*) > 1;
+
+   -- 0006: ratings from 1 to 5
+   SELECT id, rating FROM product_reviews WHERE rating NOT BETWEEN 1 AND 5;
+
+   -- 0008: parent categories that do not exist
+   SELECT c.id, c.slug FROM categories c
+   LEFT JOIN categories p ON p.id = c.parent_id
+   WHERE c.parent_id IS NOT NULL AND p.id IS NULL;
+
+   -- 0010: stock below zero
+   SELECT id, sku, stock_quantity FROM product_sizes WHERE stock_quantity < 0;
    ```
 
-4. Existing shoppers keep their carts: legacy `sess_...` cookies are still
-   accepted and re-issued signed (`3311881`).
+2. Take a backup, then `npm run db:migrate` applies `0001` to `0010`. `0009` and
+   `0010` fold duplicate carts and cart lines together. Try them on a copy first:
+   Neon can branch the database.
+3. Deploy the code right after the migrations, not before: it needs the new
+   columns.
+4. Use the pooled address in `DATABASE_URL`. The new driver keeps connections
+   open, and has only been tested on an ordinary Postgres, never on Neon. Place
+   one test order on a preview before the real switch.
+5. Count the stock. `main` never took anything out of it, so the numbers in the
+   live database are whatever was typed in when each product was created.
+6. Smoke-test sign-in and an `/admin` redirect.
+7. Existing shoppers keep their carts: legacy `sess_...` cookies are still
+   accepted and re-issued signed (`3311881`). Orders placed before this do not
+   return stock when cancelled, because they never took any.
