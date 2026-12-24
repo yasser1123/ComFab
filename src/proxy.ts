@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import NextAuth from "next-auth";
 import { authConfig } from "@/lib/auth.config";
+import { returnPath } from "@/lib/return-path";
 
 // Deliberately NOT `import { auth } from "@/lib/auth"`. That pulls the Drizzle
 // adapter, the Neon client and bcryptjs into the middleware bundle, and runs a
@@ -32,13 +33,16 @@ export default async function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
-  // Redirect logged-in users away from auth pages
+  // Redirect logged-in users away from auth pages, to wherever they were going.
+  // The page itself does the same after signing in, and the two race: sending
+  // people home from here took shoppers away from the checkout they came from.
   const authPaths = ["/auth/login", "/auth/register"];
   const isAuthPage = authPaths.some(
     (path) => pathname === path || pathname.startsWith(path + "/")
   );
   if (isAuthPage && user) {
-    return NextResponse.redirect(new URL("/", request.url));
+    const destination = returnPath(request.nextUrl.searchParams.get("callbackUrl"));
+    return NextResponse.redirect(new URL(destination, request.url));
   }
 
   return NextResponse.next();
