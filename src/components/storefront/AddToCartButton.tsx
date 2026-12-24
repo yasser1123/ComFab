@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { ShoppingCart, Check, Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/atoms/Button";
 import { useCartStore } from "@/lib/stores/cart.store";
 
 interface AddToCartButtonProps {
@@ -50,17 +50,7 @@ export function AddToCartButton({ sizes, product }: AddToCartButtonProps) {
       stock: selectedSize.stockQuantity,
     });
 
-    // Sync to server
-    try {
-      await fetch("/api/cart", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sizeId: selectedSizeId, quantity }),
-      });
-    } catch (err) {
-      console.error("Failed to sync cart to server:", err);
-    }
-
+    // addItem() syncs to the server itself; see src/lib/stores/cart.store.ts
     setStatus("success");
     openDrawer();
 

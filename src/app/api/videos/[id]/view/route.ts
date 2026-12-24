@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { enforceRateLimit } from "@/lib/rate-limit";
 import { videoService } from "@/lib/services/video.service";
+import { logger } from "@/lib/logger";
 
 /**
  * POST /api/videos/[id]/view
@@ -9,6 +11,9 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const limited = enforceRateLimit(req, "video:view", 30, 60_000);
+  if (limited) return limited;
+
   const { id } = await params;
   try {
     const video = await videoService.incrementViewCount(id);
@@ -17,7 +22,7 @@ export async function POST(
     }
     return NextResponse.json({ success: true, viewCount: video.viewCount });
   } catch (error) {
-    console.error("POST /api/videos/[id]/view error:", error);
+    logger.error("POST /api/videos/[id]/view error:", error);
     return NextResponse.json(
       { error: "Failed to increment view count" },
       { status: 500 }

@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "doctor_profiles_license_idx" ON "doctor_profiles" USING btree ("medical_license_number");

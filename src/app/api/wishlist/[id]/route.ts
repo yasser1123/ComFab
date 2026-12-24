@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { wishlistService } from "@/lib/services/wishlist.service";
+import { logger } from "@/lib/logger";
 
 /**
  * DELETE /api/wishlist/[id] — Remove a product from the wishlist by product ID.
@@ -27,7 +28,7 @@ export async function DELETE(
 
     return NextResponse.json({ message: "Removed from wishlist" });
   } catch (error) {
-    console.error("DELETE /api/wishlist/[id] error:", error);
+    logger.error("DELETE /api/wishlist/[id] error:", error);
     return NextResponse.json(
       { error: "Failed to remove from wishlist" },
       { status: 500 }

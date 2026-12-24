@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { adminOrderUpdateSchema } from "@/lib/validators";
 import { db } from "@/lib/db";
 import { orders, orderItems, users, addresses } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
-import { orderService } from "@/lib/services/order.service";
+import { logger } from "@/lib/logger";
 
 /**
  * GET /api/admin/orders/[id] — Get single order with items and address.
@@ -62,7 +63,7 @@ export async function GET(
 
     return NextResponse.json({ order: { ...order, items } });
   } catch (error) {
-    console.error("GET /api/admin/orders/[id] error:", error);
+    logger.error("GET /api/admin/orders/[id] error:", error);
     return NextResponse.json({ error: "Failed to fetch order" }, { status: 500 });
   }
 }
@@ -83,19 +84,20 @@ export async function PATCH(
   const { id } = await params;
 
   try {
-    const body = await req.json();
-    const { status, paymentStatus, trackingNumber } = body;
+    const parsed = adminOrderUpdateSchema.safeParse(await req.json());
 
-    if (!status && !paymentStatus && trackingNumber === undefined) {
+    if (!parsed.success) {
       return NextResponse.json(
-        { error: "Provide at least one field to update" },
+        { error: "Validation failed", details: parsed.error.flatten() },
         { status: 400 }
       );
     }
 
+    const { status, paymentStatus, trackingNumber } = parsed.data;
+
     const updateData: Record<string, unknown> = { updatedAt: new Date() };
-    if (status) updateData.status = status;
-    if (paymentStatus) updateData.paymentStatus = paymentStatus;
+    if (status !== undefined) updateData.status = status;
+    if (paymentStatus !== undefined) updateData.paymentStatus = paymentStatus;
     if (trackingNumber !== undefined) updateData.trackingNumber = trackingNumber;
 
     const [updated] = await db
@@ -110,7 +112,7 @@ export async function PATCH(
 
     return NextResponse.json({ order: updated });
   } catch (error) {
-    console.error("PATCH /api/admin/orders/[id] error:", error);
+    logger.error("PATCH /api/admin/orders/[id] error:", error);
     return NextResponse.json({ error: "Failed to update order" }, { status: 500 });
   }
 }

@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { users } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
+import { logger } from "@/lib/logger";
 
 /**
  * PUT /api/admin/settings/customers — Toggle customer is_active (block/unblock).
@@ -39,7 +40,7 @@ export async function PUT(req: NextRequest) {
 
     return NextResponse.json({ customer: updated });
   } catch (error) {
-    console.error("PUT /api/admin/settings/customers error:", error);
+    logger.error("PUT /api/admin/settings/customers error:", error);
     return NextResponse.json(
       { error: "Failed to update customer" },
       { status: 500 }

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Plus, Pencil, Eye, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/atoms/Button";
 import { successStoriesService } from "@/lib/services/stories.service";
 
 const statusStyles: Record<string, string> = {

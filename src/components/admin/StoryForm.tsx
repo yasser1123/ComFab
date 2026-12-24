@@ -2,7 +2,7 @@
 
 import { useState, useTransition, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/atoms/Button";
 import { CloudinaryUploadWidget } from "@/components/ui/CloudinaryUploadWidget";
 import { Save, Loader2 } from "lucide-react";
 

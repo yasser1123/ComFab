@@ -5,7 +5,7 @@ import {
   Users, Loader2, Search, ShieldBan, ShieldCheck,
   Mail, Phone, AlertCircle, CheckCircle2,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/atoms/Button";
 
 interface Customer {
   id: string;

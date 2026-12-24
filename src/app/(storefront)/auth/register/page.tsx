@@ -5,7 +5,7 @@ import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { registerSchema } from "@/lib/validators";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/atoms/Button";
 import {
   Mail, Lock, Eye, EyeOff, Loader2, ArrowLeft, User, Phone, UserPlus,
   Stethoscope, Upload, Award, Building, Calendar,

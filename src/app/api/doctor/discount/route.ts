@@ -3,6 +3,7 @@ import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { doctorProfiles, doctorDiscountTiers } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
+import { logger } from "@/lib/logger";
 
 /**
  * GET /api/doctor/discount?quantity=N
@@ -69,7 +70,7 @@ export async function GET(req: NextRequest) {
       currentQuantity: quantity,
     });
   } catch (error) {
-    console.error("Failed to calculate discount:", error);
+    logger.error("Failed to calculate discount:", error);
     return NextResponse.json({ discountPercent: 0, tierName: null });
   }
 }

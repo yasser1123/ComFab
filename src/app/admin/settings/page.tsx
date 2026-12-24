@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Store, Save, Loader2, ImageIcon, Type } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/atoms/Button";
 
 /**
  * Settings > Store Settings (stub page)

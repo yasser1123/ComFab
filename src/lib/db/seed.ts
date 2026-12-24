@@ -9,6 +9,7 @@ import { drizzle } from "drizzle-orm/neon-http";
 import { eq } from "drizzle-orm";
 import * as schema from "./schema";
 import dotenv from "dotenv";
+import { logger } from "@/lib/logger";
 
 dotenv.config();
 
@@ -346,22 +347,22 @@ const GUEST_USER = {
 // ─── Seed Function ─────────────────────────────────────────────────────────────
 
 async function seed() {
-  console.log("🌱 Starting seed...\n");
+  logger.info("🌱 Starting seed...\n");
 
   // 1. Seed Guest User (for guest checkout)
-  console.log("👤 Seeding guest user...");
+  logger.info("👤 Seeding guest user...");
   try {
     await db
       .insert(schema.users)
       .values(GUEST_USER)
       .onConflictDoNothing({ target: schema.users.id });
-    console.log("   ✅ Guest user ready");
+    logger.info("   ✅ Guest user ready");
   } catch {
-    console.log("   ⚠️  Guest user may already exist, skipping");
+    logger.info("   ⚠️  Guest user may already exist, skipping");
   }
 
   // 2. Seed Categories
-  console.log("\n📁 Seeding categories...");
+  logger.info("\n📁 Seeding categories...");
   const categoryMap: Record<string, string> = {};
 
   for (const cat of CATEGORIES) {
@@ -374,7 +375,7 @@ async function seed() {
 
       if (created) {
         categoryMap[cat.slug] = created.id;
-        console.log(`   ✅ ${cat.nameAr} (${cat.slug})`);
+        logger.info(`   ✅ ${cat.nameAr} (${cat.slug})`);
       } else {
         // Already exists, fetch ID
         const [existing] = await db
@@ -386,22 +387,22 @@ async function seed() {
           .limit(1);
         if (existing) {
           categoryMap[cat.slug] = existing.id;
-          console.log(`   ⏭️  ${cat.nameAr} (already exists)`);
+          logger.info(`   ⏭️  ${cat.nameAr} (already exists)`);
         }
       }
     } catch (err) {
       const e = err as Error;
-      console.log(`   ⚠️  ${cat.nameAr}: ${e.message?.slice(0, 60)}`);
+      logger.info(`   ⚠️  ${cat.nameAr}: ${e.message?.slice(0, 60)}`);
     }
   }
 
   // 3. Seed Products + Sizes
-  console.log("\n🛍️ Seeding products...");
+  logger.info("\n🛍️ Seeding products...");
 
   for (const prod of PRODUCTS) {
     const categoryId = categoryMap[prod.categorySlug];
     if (!categoryId) {
-      console.log(`   ⚠️  Skipping ${prod.nameAr} — category not found`);
+      logger.info(`   ⚠️  Skipping ${prod.nameAr} — category not found`);
       continue;
     }
 
@@ -426,7 +427,7 @@ async function seed() {
         .returning({ id: schema.products.id });
 
       if (created) {
-        console.log(`   ✅ ${prod.nameAr} (${prod.sku})`);
+        logger.info(`   ✅ ${prod.nameAr} (${prod.sku})`);
 
         // Insert sizes
         for (const size of prod.sizes) {
@@ -443,24 +444,24 @@ async function seed() {
             })
             .onConflictDoNothing({ target: schema.productSizes.sku });
         }
-        console.log(`      📏 ${prod.sizes.length} sizes added`);
+        logger.info(`      📏 ${prod.sizes.length} sizes added`);
       } else {
-        console.log(`   ⏭️  ${prod.nameAr} (already exists)`);
+        logger.info(`   ⏭️  ${prod.nameAr} (already exists)`);
       }
     } catch (err) {
       const e = err as Error;
-      console.log(`   ⚠️  ${prod.nameAr}: ${e.message?.slice(0, 80)}`);
+      logger.info(`   ⚠️  ${prod.nameAr}: ${e.message?.slice(0, 80)}`);
     }
   }
 
-  console.log("\n✨ Seed complete!\n");
-  console.log("Summary:");
-  console.log(`  📁 ${CATEGORIES.length} categories`);
-  console.log(`  🛍️ ${PRODUCTS.length} products`);
-  console.log(
+  logger.info("\n✨ Seed complete!\n");
+  logger.info("Summary:");
+  logger.info(`  📁 ${CATEGORIES.length} categories`);
+  logger.info(`  🛍️ ${PRODUCTS.length} products`);
+  logger.info(
     `  📏 ${PRODUCTS.reduce((sum, p) => sum + p.sizes.length, 0)} product sizes`
   );
-  console.log("\n🚀 You can now browse products at http://localhost:3000/products");
+  logger.info("\n🚀 You can now browse products at http://localhost:3000/products");
 }
 
 seed().catch(console.error);

@@ -1,4 +1,5 @@
 import NextAuth from "next-auth";
+import { authConfig } from "@/lib/auth.config";
 import CredentialsProvider from "next-auth/providers/credentials";
 import GoogleProvider from "next-auth/providers/google";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
@@ -13,8 +14,10 @@ import {
 } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
+import { rateLimit } from "@/lib/rate-limit";
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
+  ...authConfig,
   adapter: DrizzleAdapter(db, {
     usersTable: users,
     accountsTable: accounts,
@@ -22,7 +25,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
     verificationTokensTable: verificationTokens,
     authenticatorsTable: authenticators,
   }),
-  session: { strategy: "jwt" },
   providers: [
     CredentialsProvider({
       name: "Credentials",
@@ -30,13 +32,32 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, request) {
         if (!credentials?.email || !credentials?.password) return null;
 
+        // Credential stuffing throttle. Keyed by client where the platform
+        // gives us one, and additionally by the email being attacked so that
+        // rotating source addresses does not buy unlimited guesses against a
+        // single account.
+        const email = String(credentials.email).trim().toLowerCase();
+        const ip =
+          request?.headers?.get("x-forwarded-for")?.split(",")[0]?.trim() ??
+          "unknown";
+
+        const byIp = rateLimit(`login:ip:${ip}`, 10, 60_000);
+        const byAccount = rateLimit(`login:email:${email}`, 5, 60_000);
+
+        if (!byIp.ok || !byAccount.ok) {
+          throw new Error("TooManyAttempts");
+        }
+
+        // `email` above is already trimmed and lowercased; look up with that
+        // rather than the raw input, so sign-in matches how registration
+        // stored the address.
         const [user] = await db
           .select()
           .from(users)
-          .where(eq(users.email, credentials.email as string));
+          .where(eq(users.email, email));
 
         if (!user) return null;
 
@@ -134,21 +155,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
       return token;
     },
-    async session({ session, token }) {
-      if (token.error === "BlockedAccount") {
-        session.user = null as any;
-        return session;
-      }
-      if (session.user) {
-        session.user.role = token.role as "customer" | "doctor" | "admin";
-        session.user.id = token.id as string;
-        session.user.image = token.picture as string | undefined;
-        if (token.doctorStatus) {
-          session.user.doctorStatus = token.doctorStatus as "pending" | "under_review" | "approved" | "rejected";
-        }
-      }
-      return session;
-    },
+    session: authConfig.callbacks.session,
   },
   events: {
     async createUser({ user }) {
@@ -163,9 +170,5 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           .where(eq(users.id, user.id));
       }
     },
-  },
-  pages: {
-    signIn: "/auth/login",
-    newUser: "/auth/register",
   },
 });

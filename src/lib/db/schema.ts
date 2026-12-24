@@ -12,7 +12,9 @@ import {
   uniqueIndex,
   index,
   primaryKey,
+  check,
 } from "drizzle-orm/pg-core";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { relations, sql } from "drizzle-orm";
 import type { AdapterAccountType } from "next-auth/adapters";
 
@@ -130,6 +132,15 @@ export const accounts = pgTable(
   ]
 );
 
+// NOTE: `sessions`, `verificationTokens` and `authenticators` are required by
+// DrizzleAdapter and are never written by this application.
+//
+// src/lib/auth.ts sets `session: { strategy: "jwt" }`, so the adapter keeps no
+// database sessions. There is no email-verification flow, so no verification
+// tokens are issued. There is no WebAuthn code, so no authenticators are
+// registered. They are declared because the adapter's type requires the full
+// set; do not read from them expecting data.
+
 export const sessions = pgTable("sessions", {
   sessionToken: text("sessionToken").primaryKey(),
   userId: uuid("userId")
@@ -169,22 +180,26 @@ export const authenticators = pgTable(
 
 // ─── Addresses ────────────────────────────────────────────────────────────────
 
-export const addresses = pgTable("addresses", {
-  id: uuid("id")
-    .primaryKey()
-    .default(sql`gen_random_uuid()`),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  label: varchar("label", { length: 50 }).notNull().default("home"),
-  line1: text("line1").notNull(),
-  line2: text("line2"),
-  city: text("city").notNull(),
-  state: text("state"),
-  zip: varchar("zip", { length: 20 }),
-  country: text("country").notNull().default("Egypt"),
-  isDefault: boolean("is_default").notNull().default(false),
-});
+export const addresses = pgTable(
+  "addresses",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    label: varchar("label", { length: 50 }).notNull().default("home"),
+    line1: text("line1").notNull(),
+    line2: text("line2"),
+    city: text("city").notNull(),
+    state: text("state"),
+    zip: varchar("zip", { length: 20 }),
+    country: text("country").notNull().default("Egypt"),
+    isDefault: boolean("is_default").notNull().default(false),
+  },
+  (table) => [index("addresses_user_idx").on(table.userId)]
+);
 
 // ─── Categories ───────────────────────────────────────────────────────────────
 
@@ -194,7 +209,13 @@ export const categories = pgTable(
     id: uuid("id")
       .primaryKey()
       .default(sql`gen_random_uuid()`),
-    parentId: uuid("parent_id"),
+    // Self-reference. The return type annotation is required: without it
+    // TypeScript cannot resolve `categories` while it is still being defined,
+    // which is why this was originally left as a bare column with no foreign
+    // key at all.
+    parentId: uuid("parent_id").references((): AnyPgColumn => categories.id, {
+      onDelete: "set null",
+    }),
     name: text("name").notNull(),
     nameAr: text("name_ar").notNull(),
     slug: text("slug").notNull().unique(),
@@ -292,7 +313,12 @@ export const productTags = pgTable(
       .references(() => products.id, { onDelete: "cascade" }),
     tag: varchar("tag", { length: 100 }).notNull(),
   },
-  (table) => [index("product_tags_product_idx").on(table.productId)]
+  (table) => [
+    index("product_tags_product_idx").on(table.productId),
+    // productListQuerySchema accepts a `tags` filter; without this, resolving
+    // it is a sequential scan.
+    index("product_tags_tag_idx").on(table.tag),
+  ]
 );
 
 // ─── Product Reviews ──────────────────────────────────────────────────────────
@@ -309,12 +335,18 @@ export const productReviews = pgTable(
     userId: uuid("user_id")
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    // Range is enforced in the database as well as in the validator: reviews
+    // can be written by any code path (seed script, admin tooling, a future
+    // import), and a 1-5 star rating that can hold 999 is not a rating.
     rating: integer("rating").notNull(),
     comment: text("comment"),
     isApproved: boolean("is_approved").notNull().default(false),
     createdAt: timestamp("created_at").notNull().defaultNow(),
   },
-  (table) => [index("product_reviews_product_idx").on(table.productId)]
+  (table) => [
+    index("product_reviews_product_idx").on(table.productId),
+    check("product_reviews_rating_range", sql`${table.rating} between 1 and 5`),
+  ]
 );
 
 // ─── Success Stories ──────────────────────────────────────────────────────────
@@ -354,18 +386,36 @@ export const successStories = pgTable(
 
 // ─── Carts ────────────────────────────────────────────────────────────────────
 
-export const carts = pgTable("carts", {
-  id: uuid("id")
-    .primaryKey()
-    .default(sql`gen_random_uuid()`),
-  userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
-  sessionId: text("session_id"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at")
-    .notNull()
-    .defaultNow()
-    .$onUpdate(() => new Date()),
-});
+export const carts = pgTable(
+  "carts",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+    sessionId: text("session_id"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at")
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    // One cart per identity. getOrCreate does a read-then-insert, so without
+    // these two concurrent first-adds create two carts and one of them
+    // silently stops being the cart the order is built from.
+    //
+    // Partial rather than plain: a guest cart has a null user_id and a user
+    // cart has a null session_id, and a unique index must not treat all those
+    // nulls as a single conflicting value.
+    uniqueIndex("carts_session_unique_idx")
+      .on(table.sessionId)
+      .where(sql`${table.sessionId} is not null`),
+    uniqueIndex("carts_user_unique_idx")
+      .on(table.userId)
+      .where(sql`${table.userId} is not null`),
+  ]
+);
 
 export const cartItems = pgTable(
   "cart_items",
@@ -401,16 +451,43 @@ export const orders = pgTable(
     shippingCost: decimal("shipping_cost", { precision: 10, scale: 2 })
       .notNull()
       .default("0"),
+    // Always written as 0. orderService.create has no tax rule; the column
+    // exists so adding one later does not require a migration mid-launch.
     tax: decimal("tax", { precision: 10, scale: 2 }).notNull().default("0"),
+    // Amount taken off `subtotal` before shipping and tax. Stored rather than
+    // derived so that `total` is always reconstructible from the row:
+    //   total = subtotal - discountTotal + shippingCost + tax
+    discountTotal: decimal("discount_total", { precision: 10, scale: 2 })
+      .notNull()
+      .default("0"),
+    // Which doctor profile earned the discount, when one applied. Attribution
+    // lives here so a single order answers "who was this discounted for"
+    // without going through the monthly usage roll-up.
+    discountDoctorProfileId: uuid("discount_doctor_profile_id"),
     total: decimal("total", { precision: 10, scale: 2 }).notNull(),
     shippingAddressId: uuid("shipping_address_id").references(
       () => addresses.id
     ),
+    // Contact details captured at checkout. Snapshotted onto the order rather
+    // than read back through `users`, because this is who to call about THIS
+    // delivery — a later profile edit must not rewrite the contact details of
+    // an order already out for delivery. Same reasoning as the *_snapshot
+    // columns on order_items.
+    customerName: varchar("customer_name", { length: 120 }),
+    customerPhone: varchar("customer_phone", { length: 30 }),
     paymentMethod: varchar("payment_method", { length: 50 }),
     paymentStatus: paymentStatusEnum("payment_status")
       .notNull()
       .default("pending"),
+    // Unused: no Paymob integration exists. `PAYMOB_*` environment variables
+    // are declared and read by nothing, and checkout is cash-on-delivery only
+    // (see paymentMethodSchema). Reserved for that work.
     paymobOrderId: text("paymob_order_id"),
+    // Supplied by the checkout client, one value per checkout attempt. The
+    // unique index below is what actually prevents a double-submit from
+    // creating two orders; the driver has no transactions, so the database
+    // constraint is the only reliable guard.
+    idempotencyKey: varchar("idempotency_key", { length: 100 }),
     trackingNumber: text("tracking_number"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at")
@@ -421,6 +498,9 @@ export const orders = pgTable(
   (table) => [
     index("orders_user_idx").on(table.userId),
     index("orders_status_idx").on(table.status),
+    // Postgres permits many NULLs in a unique index, so orders created without
+    // a key (admin tooling, backfills) are unaffected.
+    uniqueIndex("orders_idempotency_key_idx").on(table.idempotencyKey),
   ]
 );
 
@@ -466,6 +546,9 @@ export const wishlists = pgTable(
       table.userId,
       table.productId
     ),
+    // The composite above is ordered (userId, productId), so it serves
+    // "this user's wishlist" but not "who wishlisted this product".
+    index("wishlists_product_idx").on(table.productId),
   ]
 );
 
@@ -511,6 +594,9 @@ export const analyticsEvents = pgTable(
   (table) => [
     index("analytics_events_type_idx").on(table.eventType),
     index("analytics_events_created_idx").on(table.createdAt),
+    // The table most likely to become the largest here, and the only
+    // attributed dimension that was unindexed.
+    index("analytics_events_user_idx").on(table.userId),
   ]
 );
 
@@ -528,6 +614,11 @@ export const newsletterSubscribers = pgTable("newsletter_subscribers", {
 
 // ─── Coupons ──────────────────────────────────────────────────────────────────
 
+// NOTE: unused. No service, route, or component references `coupons`. There is
+// no redemption path, and nothing increments `used_count`. Kept because a
+// discount-code feature is clearly intended; treat the shape as a sketch rather
+// than a contract until something implements it.
+
 export const coupons = pgTable("coupons", {
   id: uuid("id")
     .primaryKey()
@@ -543,6 +634,11 @@ export const coupons = pgTable("coupons", {
 });
 
 // ─── Custom Measurements (Phase 2 — Inactive) ───────────────────────────────
+
+// NOTE: unused. Scaffolding for made-to-measure garments, alongside
+// `product_sizes.size_type = 'custom'` and `product_sizes.measurements`. No UI
+// or service writes it. It is the only domain table hanging off an order line
+// (`order_item_id`), which is the part worth preserving if this is built.
 
 export const customMeasurements = pgTable("custom_measurements", {
   id: uuid("id")
@@ -587,35 +683,47 @@ export const doctorDiscountTiers = pgTable("doctor_discount_tiers", {
 
 // ─── Doctor Profiles ─────────────────────────────────────────────────────────
 
-export const doctorProfiles = pgTable("doctor_profiles", {
-  id: uuid("id")
-    .primaryKey()
-    .default(sql`gen_random_uuid()`),
-  userId: uuid("user_id")
-    .notNull()
-    .unique()
-    .references(() => users.id, { onDelete: "cascade" }),
-  medicalLicenseNumber: varchar("medical_license_number", { length: 100 }).notNull(),
-  specialization: text("specialization").notNull(),
-  hospitalOrClinic: text("hospital_or_clinic"),
-  yearsOfExperience: integer("years_of_experience"),
-  medicalIdUrl: text("medical_id_url").notNull(),
-  licenseDocumentUrl: text("license_document_url"),
-  additionalDocumentUrl: text("additional_document_url"),
-  verificationStatus: doctorVerificationStatusEnum("verification_status")
-    .notNull()
-    .default("pending"),
-  verificationNotes: text("verification_notes"),
-  reviewedBy: uuid("reviewed_by").references(() => users.id),
-  reviewedAt: timestamp("reviewed_at"),
-  discountTierId: uuid("discount_tier_id").references(() => doctorDiscountTiers.id),
-  monthlyQuota: integer("monthly_quota").default(0),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
-  updatedAt: timestamp("updated_at")
-    .notNull()
+export const doctorProfiles = pgTable(
+  "doctor_profiles",
+  {
+    id: uuid("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    userId: uuid("user_id")
+      .notNull()
+      .unique()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // Stored normalised (trimmed, uppercased) by doctorService.submitApplication
+    // so the unique index below cannot be sidestepped with different casing.
+    medicalLicenseNumber: varchar("medical_license_number", {
+      length: 100,
+    }).notNull(),
+    specialization: text("specialization").notNull(),
+    hospitalOrClinic: text("hospital_or_clinic"),
+    yearsOfExperience: integer("years_of_experience"),
+    medicalIdUrl: text("medical_id_url").notNull(),
+    licenseDocumentUrl: text("license_document_url"),
+    additionalDocumentUrl: text("additional_document_url"),
+    verificationStatus: doctorVerificationStatusEnum("verification_status")
+      .notNull()
+      .default("pending"),
+    verificationNotes: text("verification_notes"),
+    reviewedBy: uuid("reviewed_by").references(() => users.id),
+    reviewedAt: timestamp("reviewed_at"),
+    discountTierId: uuid("discount_tier_id").references(() => doctorDiscountTiers.id),
+    monthlyQuota: integer("monthly_quota").default(0),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+    updatedAt: timestamp("updated_at")
+      .notNull()
     .defaultNow()
-    .$onUpdate(() => new Date()),
-});
+      .$onUpdate(() => new Date()),
+  },
+  (table) => [
+    // One licence number, one doctor account. Without this, unlimited accounts
+    // could queue for wholesale pricing against the same credential.
+    uniqueIndex("doctor_profiles_license_idx").on(table.medicalLicenseNumber),
+  ]
+);
 
 // ─── Doctor Monthly Usage ────────────────────────────────────────────────────
 

@@ -1,37 +1,41 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cartService } from "@/lib/services/cart.service";
 import { addToCartSchema } from "@/lib/validators";
+import { applyCartCookie, getCartContext } from "@/lib/cart-context";
+import { enforceRateLimit } from "@/lib/rate-limit";
+import { logger } from "@/lib/logger";
+
+const EMPTY_CART = { items: [], subtotal: 0, totalItems: 0 };
 
 /**
- * GET /api/cart — Get the current cart items.
- * Uses sessionId from cookies or userId from auth.
+ * GET /api/cart — the current cart.
+ *
+ * Never creates a cart: a read must not have a side effect, and creating one
+ * per anonymous visit is what makes the carts table grow without bound.
  */
 export async function GET(req: NextRequest) {
   try {
-    const sessionId = req.cookies.get("cart-session")?.value;
+    const context = await getCartContext(req);
 
-    if (!sessionId) {
-      return NextResponse.json({ items: [], subtotal: 0, totalItems: 0 });
+    if (!context.cartId) {
+      return applyCartCookie(NextResponse.json(EMPTY_CART), context);
     }
 
-    const cartId = await cartService.getOrCreate(undefined, sessionId);
-    const summary = await cartService.getSummary(cartId);
-
-    return NextResponse.json(summary);
+    const summary = await cartService.getSummary(context.cartId);
+    return applyCartCookie(NextResponse.json(summary), context);
   } catch (error) {
-    console.error("GET /api/cart error:", error);
-    return NextResponse.json(
-      { error: "Failed to fetch cart" },
-      { status: 500 }
-    );
+    logger.error("GET /api/cart error:", error);
+    return NextResponse.json({ error: "Failed to fetch cart" }, { status: 500 });
   }
 }
 
 /**
- * POST /api/cart — Add an item to the cart.
- * Body: { sizeId: string, quantity: number }
+ * POST /api/cart — add an item.
  */
 export async function POST(req: NextRequest) {
+  const limited = enforceRateLimit(req, "cart:add", 60, 60_000);
+  if (limited) return limited;
+
   try {
     const body = await req.json();
     const parsed = addToCartSchema.safeParse(body);
@@ -43,37 +47,18 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Get or create session
-    let sessionId = req.cookies.get("cart-session")?.value;
-    if (!sessionId) {
-      sessionId = `sess_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
-    }
+    const context = await getCartContext(req, { create: true });
+    const cartId = context.cartId!;
 
-    const cartId = await cartService.getOrCreate(undefined, sessionId);
     const item = await cartService.addItem(cartId, parsed.data);
-
-    // Get updated summary
     const summary = await cartService.getSummary(cartId);
 
-    const response = NextResponse.json(
-      { item, ...summary },
-      { status: 201 }
+    return applyCartCookie(
+      NextResponse.json({ item, ...summary }, { status: 201 }),
+      context
     );
-
-    // Set session cookie if new
-    if (!req.cookies.get("cart-session")) {
-      response.cookies.set("cart-session", sessionId, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === "production",
-        sameSite: "lax",
-        maxAge: 60 * 60 * 24 * 30, // 30 days
-        path: "/",
-      });
-    }
-
-    return response;
   } catch (error) {
-    console.error("POST /api/cart error:", error);
+    logger.error("POST /api/cart error:", error);
     return NextResponse.json(
       { error: "Failed to add item to cart" },
       { status: 500 }
@@ -82,25 +67,20 @@ export async function POST(req: NextRequest) {
 }
 
 /**
- * DELETE /api/cart — Clear the entire cart.
+ * DELETE /api/cart — empty the cart.
  */
 export async function DELETE(req: NextRequest) {
   try {
-    const sessionId = req.cookies.get("cart-session")?.value;
+    const context = await getCartContext(req);
 
-    if (!sessionId) {
-      return NextResponse.json({ success: true });
+    if (!context.cartId) {
+      return applyCartCookie(NextResponse.json(EMPTY_CART), context);
     }
 
-    const cartId = await cartService.getOrCreate(undefined, sessionId);
-    await cartService.clear(cartId);
-
-    return NextResponse.json({ success: true });
+    await cartService.clear(context.cartId);
+    return applyCartCookie(NextResponse.json(EMPTY_CART), context);
   } catch (error) {
-    console.error("DELETE /api/cart error:", error);
-    return NextResponse.json(
-      { error: "Failed to clear cart" },
-      { status: 500 }
-    );
+    logger.error("DELETE /api/cart error:", error);
+    return NextResponse.json({ error: "Failed to clear cart" }, { status: 500 });
   }
 }

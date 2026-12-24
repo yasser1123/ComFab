@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { userService } from "@/lib/services/user.service";
+import { logger } from "@/lib/logger";
 
 /**
  * GET /api/account/profile — Get authenticated user's profile.
@@ -44,7 +45,7 @@ export async function PUT(req: Request) {
 
     return NextResponse.json({ profile: updated });
   } catch (error) {
-    console.error("PUT /api/account/profile error:", error);
+    logger.error("PUT /api/account/profile error:", error);
     return NextResponse.json(
       { error: "Failed to update profile" },
       { status: 500 }

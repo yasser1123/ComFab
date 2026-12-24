@@ -11,7 +11,7 @@ import {
   CheckCircle2,
   Crown,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/atoms/Button";
 
 interface Admin {
   id: string;

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { productService } from "@/lib/services/product.service";
+import { parseProductListQuery } from "@/lib/validators";
 import { categoryService } from "@/lib/services/category.service";
 import { ProductGrid } from "@/components/organisms/ProductGrid";
 import { FilterSidebar } from "@/components/organisms/FilterSidebar";
@@ -22,12 +23,11 @@ interface ProductGridDataProps {
 }
 
 async function ProductGridData({ searchParams, basePath }: ProductGridDataProps) {
+  const query = parseProductListQuery(searchParams);
+
   const result = await productService.list({
-    page: Number(searchParams.page ?? 1),
+    ...query,
     limit: 12,
-    category: searchParams.category,
-    search: searchParams.search,
-    sortBy: (searchParams.sortBy as "newest" | "price_asc" | "price_desc") ?? "newest",
     status: "active",
   });
 
@@ -98,20 +98,22 @@ export default async function ProductsPage({
     dbCategories = [];
   }
 
+  // Real size labels from the catalogue. These used to be a hardcoded
+  // S-3XL list attached to a selector that did nothing.
+  let sizes: { id: string; label: string }[] = [];
+  try {
+    const labels = await productService.listSizeLabels();
+    sizes = labels.map((label) => ({ id: label, label }));
+  } catch {
+    sizes = [];
+  }
+
   const filterCategories = dbCategories.map((cat) => ({
     id: cat.id,
     label: cat.nameAr || cat.name,
     slug: cat.slug,
   }));
 
-  const sizes = [
-    { id: "xs", label: "XS" },
-    { id: "s", label: "S" },
-    { id: "m", label: "M" },
-    { id: "l", label: "L" },
-    { id: "xl", label: "XL" },
-    { id: "xxl", label: "XXL" },
-  ];
 
   const activeFilters = [
     params.search,

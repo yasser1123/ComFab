@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/atoms/Button";
 
 interface VideoFormProps {
   initialData?: Partial<{ id: string; title: string; titleAr: string; description: string | null; descriptionAr: string | null; videoUrl: string; thumbnailUrl: string | null; videoCategory: string; sortOrder: number; isPublished: boolean; viewCount: number; createdAt: Date; categoryId: string | null }>;

@@ -1,9 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
+import NextAuth from "next-auth";
+import { authConfig } from "@/lib/auth.config";
+
+// Deliberately NOT `import { auth } from "@/lib/auth"`. That pulls the Drizzle
+// adapter, the Neon client and bcryptjs into the middleware bundle, and runs a
+// jwt callback that queries the database on every page navigation. Routing only
+// needs the decoded token.
+const { auth } = NextAuth(authConfig);
 
 export default async function proxy(request: NextRequest) {
   const session = await auth();
   const { pathname } = request.nextUrl;
+
+  // A blocked account is not a signed-in user for any routing decision.
+  const user = session?.error === "BlockedAccount" ? undefined : session?.user;
 
   // Protected routes: /account/*, /checkout
   const protectedPaths = ["/account", "/checkout"];
@@ -11,14 +21,14 @@ export default async function proxy(request: NextRequest) {
     (path) => pathname === path || pathname.startsWith(path + "/")
   );
 
-  if (isProtected && !session?.user) {
+  if (isProtected && !user) {
     const loginUrl = new URL("/auth/login", request.url);
     loginUrl.searchParams.set("callbackUrl", pathname);
     return NextResponse.redirect(loginUrl);
   }
 
   // Protect admin routes
-  if (pathname.startsWith("/admin") && session?.user?.role !== "admin") {
+  if (pathname.startsWith("/admin") && user?.role !== "admin") {
     return NextResponse.redirect(new URL("/", request.url));
   }
 
@@ -27,7 +37,7 @@ export default async function proxy(request: NextRequest) {
   const isAuthPage = authPaths.some(
     (path) => pathname === path || pathname.startsWith(path + "/")
   );
-  if (isAuthPage && session?.user) {
+  if (isAuthPage && user) {
     return NextResponse.redirect(new URL("/", request.url));
   }
 

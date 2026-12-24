@@ -123,6 +123,7 @@ export const adminService = {
         total: orders.total,
         subtotal: orders.subtotal,
         shippingCost: orders.shippingCost,
+        discountTotal: orders.discountTotal,
         paymentMethod: orders.paymentMethod,
         paymentStatus: orders.paymentStatus,
         trackingNumber: orders.trackingNumber,

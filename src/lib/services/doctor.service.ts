@@ -41,12 +41,26 @@ export const doctorService = {
       .where(eq(doctorDiscountTiers.isDefault, true))
       .limit(1);
 
+    // Normalise before storing so the unique index cannot be sidestepped by
+    // casing or surrounding whitespace.
+    const licenseNumber = data.medicalLicenseNumber.trim().toUpperCase();
+
+    const [licenseTaken] = await db
+      .select({ id: doctorProfiles.id })
+      .from(doctorProfiles)
+      .where(eq(doctorProfiles.medicalLicenseNumber, licenseNumber))
+      .limit(1);
+
+    if (licenseTaken) {
+      throw new Error("License number already registered");
+    }
+
     // Create doctor profile
     const [profile] = await db
       .insert(doctorProfiles)
       .values({
         userId,
-        medicalLicenseNumber: data.medicalLicenseNumber,
+        medicalLicenseNumber: licenseNumber,
         specialization: data.specialization,
         hospitalOrClinic: data.hospitalOrClinic || null,
         yearsOfExperience: data.yearsOfExperience ?? null,
@@ -194,16 +208,21 @@ export const doctorService = {
       discountPercent: number;
     }[];
 
-    let discountPercent = 0;
-    for (const bracket of brackets) {
-      if (
-        quantity >= bracket.minQuantity &&
-        (bracket.maxQuantity === null || quantity <= bracket.maxQuantity)
-      ) {
-        discountPercent = bracket.discountPercent;
-        break;
-      }
-    }
+    // Take the best matching bracket rather than the first.
+    //
+    // Brackets live in a jsonb blob, so historically nothing stopped an admin
+    // saving overlapping ranges, and `break` on first match made the discount
+    // depend on array order — the same doctor could get a different rate after
+    // an unrelated edit reordered the array. Tiers saved through
+    // discountTierSchema can no longer overlap, but tiers already in the
+    // database predate that, so resolve deterministically here too.
+    const discountPercent = brackets
+      .filter(
+        (bracket) =>
+          quantity >= bracket.minQuantity &&
+          (bracket.maxQuantity === null || quantity <= bracket.maxQuantity)
+      )
+      .reduce((best, bracket) => Math.max(best, bracket.discountPercent), 0);
 
     return { discountPercent, tierName: tier.name };
   },
@@ -239,37 +258,37 @@ export const doctorService = {
     const month = now.getMonth() + 1;
     const year = now.getFullYear();
 
-    // Upsert: insert or update
-    const [existing] = await db
-      .select()
-      .from(doctorMonthlyUsage)
-      .where(
-        and(
-          eq(doctorMonthlyUsage.doctorProfileId, doctorProfileId),
-          eq(doctorMonthlyUsage.month, month),
-          eq(doctorMonthlyUsage.year, year)
-        )
-      )
-      .limit(1);
-
-    if (existing) {
-      await db
-        .update(doctorMonthlyUsage)
-        .set({
-          piecesOrdered: existing.piecesOrdered + pieces,
-          discountTotal: String(
-            parseFloat(existing.discountTotal || "0") + discountAmount
-          ),
-        })
-        .where(eq(doctorMonthlyUsage.id, existing.id));
-    } else {
-      await db.insert(doctorMonthlyUsage).values({
+    // Single atomic upsert.
+    //
+    // This was a read followed by a write. Two orders from the same doctor in
+    // the same month could both read the same row and both write back
+    // `existing + theirs`, losing one increment — or both find no row and race
+    // on the insert, where one violates the unique index and throws. The
+    // uniqueIndex on (doctorProfileId, month, year) exists precisely to make
+    // this safe; it just was not being used.
+    //
+    // The increments are expressed in SQL so the current value is read and
+    // written inside the same statement, which is what makes concurrent
+    // orders additive rather than last-write-wins.
+    await db
+      .insert(doctorMonthlyUsage)
+      .values({
         doctorProfileId,
         month,
         year,
         piecesOrdered: pieces,
         discountTotal: String(discountAmount),
+      })
+      .onConflictDoUpdate({
+        target: [
+          doctorMonthlyUsage.doctorProfileId,
+          doctorMonthlyUsage.month,
+          doctorMonthlyUsage.year,
+        ],
+        set: {
+          piecesOrdered: sql`${doctorMonthlyUsage.piecesOrdered} + ${pieces}`,
+          discountTotal: sql`COALESCE(${doctorMonthlyUsage.discountTotal}, 0) + ${String(discountAmount)}::numeric`,
+        },
       });
-    }
   },
 };

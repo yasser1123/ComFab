@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { doctorService } from "@/lib/services/doctor.service";
+import { logger } from "@/lib/logger";
 
 export async function GET() {
   try {
@@ -28,7 +29,7 @@ export async function GET() {
       monthlyUsage: usage,
     });
   } catch (error) {
-    console.error("Failed to fetch doctor profile:", error);
+    logger.error("Failed to fetch doctor profile:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

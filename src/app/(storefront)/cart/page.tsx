@@ -13,7 +13,14 @@ import { ArrowLeft, Trash2, ShieldCheck, Truck, ShoppingBag, Stethoscope } from 
 
 export default function CartPage() {
   const { data: session } = useSession();
-  const { items, updateQuantity, removeItem, clearCart, totalItems, subtotal } = useCartStore();
+  const { items, updateQuantity, removeItem, clearCart, totalItems, subtotal, syncFromServer } =
+    useCartStore();
+
+  // The server cart is what the order is built from. Reconcile on mount so the
+  // totals shown here are the totals that will actually be charged.
+  useEffect(() => {
+    void syncFromServer();
+  }, [syncFromServer]);
 
   const [discountPercent, setDiscountPercent] = useState(0);
   const [discountTierName, setDiscountTierName] = useState<string | null>(null);

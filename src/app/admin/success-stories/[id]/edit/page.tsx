@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/atoms/Button";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { categories } from "@/lib/db/schema";

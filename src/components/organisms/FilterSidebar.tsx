@@ -39,6 +39,7 @@ export function FilterSidebar({
   const currentSearch = searchParams.get("search") || "";
   const currentCategory = searchParams.get("category") || "";
   const currentSortBy = searchParams.get("sortBy") || "newest";
+  const currentSize = searchParams.get("size");
 
   const [searchTerm, setSearchTerm] = React.useState(currentSearch);
 
@@ -159,10 +160,12 @@ export function FilterSidebar({
             </Heading>
             <SizeSelector
               sizes={sizes}
-              selectedId={null}
-              onSelect={() => {
-                /* TODO: size URL param */
-              }}
+              selectedId={currentSize}
+              onSelect={(id) =>
+                // Selecting the active size clears the filter, so the control
+                // is a toggle rather than a one-way trap.
+                updateParams({ size: id === currentSize ? null : id })
+              }
             />
           </div>
         )}

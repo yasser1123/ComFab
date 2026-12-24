@@ -21,6 +21,7 @@ import {
   not,
   like,
 } from "drizzle-orm";
+import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
 
@@ -188,7 +189,7 @@ export async function GET() {
       })),
     });
   } catch (error) {
-    console.error("Failed to fetch expanded insights:", error);
+    logger.error("Failed to fetch expanded insights:", error);
     return NextResponse.json(
       { error: "Internal Server Error" },
       { status: 500 }

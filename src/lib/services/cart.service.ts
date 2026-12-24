@@ -1,6 +1,7 @@
 import { db } from "@/lib/db";
 import { carts, cartItems, productSizes, products } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
+import { minorToNumber, toMinor } from "@/lib/money";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -39,33 +40,45 @@ export const cartService = {
    * - Creates a new cart if none exists
    */
   async getOrCreate(userId?: string, sessionId?: string): Promise<string> {
-    // Try to find existing cart
-    if (userId) {
-      const [existing] = await db
-        .select({ id: carts.id })
-        .from(carts)
-        .where(eq(carts.userId, userId))
-        .limit(1);
-      if (existing) return existing.id;
-    } else if (sessionId) {
-      const [existing] = await db
-        .select({ id: carts.id })
-        .from(carts)
-        .where(eq(carts.sessionId, sessionId))
-        .limit(1);
-      if (existing) return existing.id;
-    }
+    // Existing cart, if there is one.
+    const existingId = userId
+      ? await this.findByUser(userId)
+      : sessionId
+        ? await this.findBySession(sessionId)
+        : null;
 
-    // Create new cart
+    if (existingId) return existingId;
+
+    // Create, tolerating a concurrent creator.
+    //
+    // This is still read-then-insert, so two simultaneous first-adds both
+    // reach here. The partial unique indexes on carts(session_id) and
+    // carts(user_id) mean one of them loses — onConflictDoNothing turns that
+    // loss into an empty result rather than a thrown unique violation, and
+    // the re-read below picks up the row the winner created.
     const [cart] = await db
       .insert(carts)
       .values({
         userId: userId ?? null,
         sessionId: sessionId ?? null,
       })
+      .onConflictDoNothing()
       .returning({ id: carts.id });
 
-    return cart.id;
+    if (cart) return cart.id;
+
+    const settledId = userId
+      ? await this.findByUser(userId)
+      : sessionId
+        ? await this.findBySession(sessionId)
+        : null;
+
+    if (!settledId) {
+      // Neither inserted nor found: nothing sensible is left to return.
+      throw new Error("Failed to resolve a cart");
+    }
+
+    return settledId;
   },
 
   /**
@@ -149,6 +162,68 @@ export const cartService = {
   },
 
   /**
+   * Find an existing cart for a session without creating one.
+   *
+   * Mutations must not create a cart as a side effect: a PATCH or DELETE
+   * against a session that has no cart is a no-op, not a reason to allocate
+   * a row.
+   */
+  async findBySession(sessionId: string): Promise<string | null> {
+    const [cart] = await db
+      .select({ id: carts.id })
+      .from(carts)
+      .where(eq(carts.sessionId, sessionId))
+      .limit(1);
+
+    return cart?.id ?? null;
+  },
+
+  /**
+   * Find an existing cart owned by a user, without creating one.
+   */
+  async findByUser(userId: string): Promise<string | null> {
+    const [cart] = await db
+      .select({ id: carts.id })
+      .from(carts)
+      .where(eq(carts.userId, userId))
+      .limit(1);
+
+    return cart?.id ?? null;
+  },
+
+  /**
+   * Set the quantity of a line, addressed by (cart, size).
+   *
+   * Addressing by size within a known cart is what makes this safe: the caller
+   * can only ever reach a line in their own cart, so there is no id to guess.
+   */
+  async setItemQuantity(cartId: string, sizeId: string, quantity: number) {
+    if (quantity <= 0) {
+      return this.removeItemBySize(cartId, sizeId);
+    }
+
+    const [updated] = await db
+      .update(cartItems)
+      .set({ quantity })
+      .where(and(eq(cartItems.cartId, cartId), eq(cartItems.sizeId, sizeId)))
+      .returning();
+
+    return updated ?? null;
+  },
+
+  /**
+   * Remove a line from a cart, addressed by (cart, size).
+   */
+  async removeItemBySize(cartId: string, sizeId: string) {
+    const [deleted] = await db
+      .delete(cartItems)
+      .where(and(eq(cartItems.cartId, cartId), eq(cartItems.sizeId, sizeId)))
+      .returning();
+
+    return deleted ?? null;
+  },
+
+  /**
    * Update quantity of a specific cart item.
    */
   async updateItem(itemId: string, quantity: number) {
@@ -187,19 +262,19 @@ export const cartService = {
   async getSummary(cartId: string) {
     const items = await this.getItems(cartId);
 
-    let subtotal = 0;
+    // Integer minor units, converted once at the end. See src/lib/money.ts.
+    let subtotalMinor = 0;
     let totalItems = 0;
 
     for (const item of items) {
-      const price =
-        parseFloat(item.size.product.basePrice) +
-        parseFloat(item.size.priceModifier);
-      subtotal += price * item.quantity;
+      const unitPriceMinor =
+        toMinor(item.size.product.basePrice) + toMinor(item.size.priceModifier);
+      subtotalMinor += unitPriceMinor * item.quantity;
       totalItems += item.quantity;
     }
 
     return {
-      subtotal,
+      subtotal: minorToNumber(subtotalMinor),
       totalItems,
       items,
     };

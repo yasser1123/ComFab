@@ -1,7 +1,7 @@
 /**
  * E2E Tests — HTTP Security Headers
  *
- * Covers test plan IDs: S1–S6 (Section 5.1)
+ * Covers test plan IDs: S1-S8 (Section 5.1)
  * Verifies security headers are properly set by next.config.ts.
  */
 
@@ -20,10 +20,33 @@ test.describe("Security Headers (S1–S6)", () => {
     expect(header).toBe("DENY");
   });
 
-  test("S3: X-XSS-Protection is set", async ({ request }) => {
+  test("S3: X-XSS-Protection is NOT sent", async ({ request }) => {
+    // Deprecated and ignored by every current browser; in some older versions
+    // its filter was itself exploitable. Its absence is the correct state.
     const response = await request.get("/");
-    const header = response.headers()["x-xss-protection"];
-    expect(header).toBe("1; mode=block");
+    expect(response.headers()["x-xss-protection"]).toBeUndefined();
+  });
+
+  test("S7: Strict-Transport-Security is set", async ({ request }) => {
+    const response = await request.get("/");
+    const header = response.headers()["strict-transport-security"];
+    expect(header).toContain("max-age=");
+    expect(header).toContain("includeSubDomains");
+  });
+
+  test("S8: a Content-Security-Policy is present", async ({ request }) => {
+    const response = await request.get("/");
+    const headers = response.headers();
+    // Report-only for now; this assertion accepts either so that promoting the
+    // policy to enforcing does not require editing the test.
+    const csp =
+      headers["content-security-policy"] ??
+      headers["content-security-policy-report-only"];
+
+    expect(csp).toBeDefined();
+    expect(csp).toContain("default-src 'self'");
+    expect(csp).toContain("frame-ancestors 'none'");
+    expect(csp).toContain("object-src 'none'");
   });
 
   test("S4: Referrer-Policy is set", async ({ request }) => {

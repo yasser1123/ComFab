@@ -1,7 +1,8 @@
+import { cache } from "react";
 import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { products, productSizes, productTags, categories } from "@/lib/db/schema";
-import { eq, and, or, ilike, gte, lte, desc, asc, count } from "drizzle-orm";
+import { eq, and, or, ilike, gte, lte, desc, asc, count, exists, sql } from "drizzle-orm";
 import type { ProductListQuery, CreateProductInput, UpdateProductInput } from "@/lib/validators";
 
 // Cached category slug → id resolver (300s TTL, invalidated on category mutations)
@@ -18,9 +19,27 @@ const getCategoryIdBySlug = unstable_cache(
   { revalidate: 300, tags: ["categories"] }
 );
 
+/** Distinct active size labels across the catalogue, for the filter sidebar. */
+const getSizeLabels = unstable_cache(
+  async () => {
+    const rows = await db
+      .selectDistinct({ label: productSizes.sizeLabel })
+      .from(productSizes)
+      .where(eq(productSizes.isActive, true))
+      .orderBy(productSizes.sizeLabel);
+
+    return rows.map((row) => row.label);
+  },
+  ["product-size-labels"],
+  { revalidate: 300, tags: ["products"] }
+);
+
 export const productService = {
+  listSizeLabels: getSizeLabels,
+
   async list(params: ProductListQuery) {
-    const { page, limit, category, search, minPrice, maxPrice, sortBy, status } = params;
+    const { page, limit, category, search, minPrice, maxPrice, sortBy, status, size } =
+      params;
     const offset = (page - 1) * limit;
 
     const conditions = [];
@@ -49,6 +68,26 @@ export const productService = {
 
     if (maxPrice !== undefined) {
       conditions.push(lte(products.basePrice, String(maxPrice)));
+    }
+
+    if (size) {
+      // Products offering this size, in an active variant. EXISTS rather than a
+      // join so a product with several matching sizes is not duplicated in the
+      // result or double-counted by the paging total.
+      conditions.push(
+        exists(
+          db
+            .select({ one: sql`1` })
+            .from(productSizes)
+            .where(
+              and(
+                eq(productSizes.productId, products.id),
+                eq(productSizes.sizeLabel, size),
+                eq(productSizes.isActive, true)
+              )
+            )
+        )
+      );
     }
 
     const orderBy =
@@ -95,11 +134,26 @@ export const productService = {
     };
   },
 
-  async getBySlug(slug: string) {
+  /**
+   * Public product lookup. Memoised per request with React `cache()`.
+   *
+   * Only returns active products. `is_active: false` is how an admin
+   * unpublishes something, and without this filter the direct URL kept
+   * serving it — with a working add-to-cart button — after it disappeared
+   * from every listing. Admin reads go through `getById`, which deliberately
+   * has no such filter.
+   *
+   * The page calls this twice — once in `generateMetadata` and once in the
+   * component body — which was six Neon round trips per product view, since
+   * each call fans out to product, sizes and tags. `cache()` dedupes within a
+   * single request. It is deliberately not `unstable_cache`: this returns
+   * stock levels, which must not be shared across requests.
+   */
+  getBySlug: cache(async (slug: string) => {
     const [product] = await db
       .select()
       .from(products)
-      .where(eq(products.slug, slug))
+      .where(and(eq(products.slug, slug), eq(products.isActive, true)))
       .limit(1);
 
     if (!product) return null;
@@ -113,7 +167,7 @@ export const productService = {
     ]);
 
     return { ...product, sizes, tags };
-  },
+  }),
 
   /**
    * Admin: list all products with category info (no active filter).

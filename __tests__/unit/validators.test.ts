@@ -388,28 +388,87 @@ describe("createCategorySchema", () => {
 // ─── Bonus: createOrderSchema ───────────────────────────────────────────────
 
 describe("createOrderSchema", () => {
-  it("accepts valid order data", () => {
+  const validCustomer = { name: "Ahmed Yasser", phone: "+20 100 123 4567" };
+  const savedAddressId = "550e8400-e29b-41d4-a716-446655440000";
+
+  it("accepts a saved address with contact details", () => {
     const result = createOrderSchema.safeParse({
-      shippingAddressId: "550e8400-e29b-41d4-a716-446655440000",
-      paymentMethod: "cod",
+      customerInfo: validCustomer,
+      shippingAddressId: savedAddressId,
+      paymentMethod: "cash_on_delivery",
     });
     expect(result.success).toBe(true);
   });
 
-  it("rejects non-uuid addressId", () => {
+  it("accepts a new address instead of a saved one", () => {
     const result = createOrderSchema.safeParse({
-      shippingAddressId: "not-uuid",
-      paymentMethod: "cod",
+      customerInfo: validCustomer,
+      shippingAddress: { line1: "12 Nile St", city: "Cairo" },
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      // Defaults fill in where the form does not ask.
+      expect(result.data.paymentMethod).toBe("cash_on_delivery");
+      expect(result.data.shippingAddress?.country).toBe("Egypt");
+    }
+  });
+
+  it("rejects an order with no address at all", () => {
+    const result = createOrderSchema.safeParse({
+      customerInfo: validCustomer,
+      paymentMethod: "cash_on_delivery",
     });
     expect(result.success).toBe(false);
   });
 
-  it("rejects empty paymentMethod", () => {
+  it("rejects an order carrying both address forms", () => {
     const result = createOrderSchema.safeParse({
-      shippingAddressId: "550e8400-e29b-41d4-a716-446655440000",
-      paymentMethod: "",
+      customerInfo: validCustomer,
+      shippingAddressId: savedAddressId,
+      shippingAddress: { line1: "12 Nile St", city: "Cairo" },
     });
     expect(result.success).toBe(false);
+  });
+
+  it("rejects a non-uuid saved address id", () => {
+    const result = createOrderSchema.safeParse({
+      customerInfo: validCustomer,
+      shippingAddressId: "not-uuid",
+    });
+    expect(result.success).toBe(false);
+  });
+
+  it("requires a contact name and phone", () => {
+    expect(
+      createOrderSchema.safeParse({
+        shippingAddressId: savedAddressId,
+      }).success
+    ).toBe(false);
+
+    expect(
+      createOrderSchema.safeParse({
+        customerInfo: { name: "A", phone: "+201001234567" },
+        shippingAddressId: savedAddressId,
+      }).success
+    ).toBe(false);
+
+    expect(
+      createOrderSchema.safeParse({
+        customerInfo: { name: "Ahmed Yasser", phone: "not a phone" },
+        shippingAddressId: savedAddressId,
+      }).success
+    ).toBe(false);
+  });
+
+  it("rejects payment methods that are not implemented", () => {
+    for (const paymentMethod of ["", "cod", "credit_card", "mobile_wallet"]) {
+      const result = createOrderSchema.safeParse({
+        customerInfo: validCustomer,
+        shippingAddressId: savedAddressId,
+        paymentMethod,
+      });
+      expect(result.success).toBe(false);
+    }
   });
 });
 
@@ -488,5 +547,101 @@ describe("discountTierSchema", () => {
       tiers: [{ minQuantity: 1, maxQuantity: null, discountPercent: -5 }],
     });
     expect(result.success).toBe(false);
+  });
+});
+
+// ─── discountTierSchema: bracket geometry (M6) ──────────────────────────────
+
+describe("discountTierSchema bracket rules", () => {
+  const tier = (tiers: unknown[]) => ({ name: "Wholesale", tiers });
+
+  it("rejects overlapping brackets", () => {
+    const result = discountTierSchema.safeParse(
+      tier([
+        { minQuantity: 10, maxQuantity: 60, discountPercent: 10 },
+        { minQuantity: 50, maxQuantity: null, discountPercent: 20 },
+      ])
+    );
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects duplicate brackets", () => {
+    const result = discountTierSchema.safeParse(
+      tier([
+        { minQuantity: 10, maxQuantity: 49, discountPercent: 10 },
+        { minQuantity: 10, maxQuantity: 49, discountPercent: 25 },
+      ])
+    );
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects more than one open-ended bracket", () => {
+    const result = discountTierSchema.safeParse(
+      tier([
+        { minQuantity: 10, maxQuantity: null, discountPercent: 10 },
+        { minQuantity: 50, maxQuantity: null, discountPercent: 20 },
+      ])
+    );
+    expect(result.success).toBe(false);
+  });
+
+  it("rejects a bracket whose max is below its min", () => {
+    const result = discountTierSchema.safeParse(
+      tier([{ minQuantity: 50, maxQuantity: 10, discountPercent: 10 }])
+    );
+    expect(result.success).toBe(false);
+  });
+
+  it("accepts adjacent non-overlapping brackets in any order", () => {
+    const result = discountTierSchema.safeParse(
+      tier([
+        { minQuantity: 50, maxQuantity: null, discountPercent: 20 },
+        { minQuantity: 10, maxQuantity: 49, discountPercent: 10 },
+      ])
+    );
+    expect(result.success).toBe(true);
+  });
+});
+
+// ─── Email normalisation (M7) ───────────────────────────────────────────────
+
+describe("email normalisation", () => {
+  it("lowercases and trims on login", () => {
+    const result = loginSchema.safeParse({
+      email: "  Ahmed.Yasser@Example.COM ",
+      password: "SecureP@ss1",
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.email).toBe("ahmed.yasser@example.com");
+    }
+  });
+
+  it("lowercases and trims on registration", () => {
+    const result = registerSchema.safeParse({
+      email: "New.User@Example.COM",
+      password: "SecureP@ss1",
+      confirmPassword: "SecureP@ss1",
+      firstName: "Ahmed",
+      lastName: "Yasser",
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.email).toBe("new.user@example.com");
+    }
+  });
+
+  it("lowercases on newsletter subscribe", () => {
+    const result = newsletterSubscribeSchema.safeParse({
+      email: "Subscriber@Example.COM",
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.email).toBe("subscriber@example.com");
+    }
+  });
+
+  it("still rejects a malformed address", () => {
+    expect(loginSchema.safeParse({ email: "not-an-email", password: "SecureP@ss1" }).success).toBe(false);
   });
 });

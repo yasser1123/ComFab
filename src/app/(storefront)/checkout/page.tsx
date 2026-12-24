@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
 import { useCartStore } from "@/lib/stores/cart.store";
@@ -45,9 +45,12 @@ const STEPS: { id: Step; label: string; icon: React.ElementType }[] = [
 export default function CheckoutPage() {
   const router = useRouter();
   const { data: session } = useSession();
-  const { items, subtotal, totalItems, clearCart } = useCartStore();
+  const { items, subtotal, totalItems, clearCartLocal } = useCartStore();
   const [currentStep, setCurrentStep] = useState<Step>("info");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Stable for this checkout attempt, so a double-click or a retry after a
+  // network blip cannot create two orders. Reset only after one succeeds.
+  const idempotencyKey = useRef<string>(crypto.randomUUID());
   const [error, setError] = useState("");
 
   // Saved addresses
@@ -188,7 +191,10 @@ export default function CheckoutPage() {
     try {
       const res = await fetch("/api/orders", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          "Idempotency-Key": idempotencyKey.current,
+        },
         body: JSON.stringify({
           userId: session?.user?.id,
           customerInfo,
@@ -204,8 +210,10 @@ export default function CheckoutPage() {
         throw new Error(data.error || "Failed to create order");
       }
 
-      // Clear local cart
-      clearCart();
+      // orderService.create() has already emptied the server cart, so only the
+      // local copy needs dropping.
+      clearCartLocal();
+      idempotencyKey.current = crypto.randomUUID();
 
       // Navigate to confirmation page
       router.push(`/order-confirmation?order=${data.order.orderNumber}`);

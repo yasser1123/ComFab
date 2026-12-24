@@ -102,11 +102,7 @@ export function QuickAddButton({
       unitPrice,
       stock: size.stockQuantity,
     });
-    fetch("/api/cart", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ sizeId: size.id, quantity: 1 }),
-    }).catch(() => {});
+    // addItem() syncs to the server itself; see src/lib/stores/cart.store.ts
     setPhase("done");
     openDrawer();
     setTimeout(() => {

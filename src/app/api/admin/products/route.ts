@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth";
 import { productService } from "@/lib/services/product.service";
 import { createProductSchema, updateProductSchema } from "@/lib/validators";
 import { z } from "zod";
+import { logger } from "@/lib/logger";
 
 /**
  * GET /api/admin/products — List all products for admin (with category join).
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
     const result = await productService.listAdmin({ page, limit, search, categoryId });
     return NextResponse.json(result);
   } catch (error) {
-    console.error("GET /api/admin/products error:", error);
+    logger.error("GET /api/admin/products error:", error);
     return NextResponse.json(
       { error: "Failed to fetch products" },
       { status: 500 }
@@ -69,7 +70,7 @@ export async function POST(req: NextRequest) {
     revalidateTag("products", "max");
     return NextResponse.json({ product }, { status: 201 });
   } catch (error) {
-    console.error("POST /api/admin/products error:", error);
+    logger.error("POST /api/admin/products error:", error);
     // Handle unique constraint violations
     const message = error instanceof Error ? error.message : "Failed to create product";
     if (message.includes("unique") || message.includes("duplicate")) {
@@ -126,7 +127,7 @@ export async function PUT(req: NextRequest) {
     revalidateTag("products", "max");
     return NextResponse.json({ product: updated });
   } catch (error) {
-    console.error("PUT /api/admin/products error:", error);
+    logger.error("PUT /api/admin/products error:", error);
     return NextResponse.json(
       { error: "Failed to update product" },
       { status: 500 }
@@ -167,7 +168,7 @@ export async function DELETE(req: NextRequest) {
     revalidateTag("products", "max");
     return NextResponse.json({ success: true });
   } catch (error) {
-    console.error("DELETE /api/admin/products error:", error);
+    logger.error("DELETE /api/admin/products error:", error);
     return NextResponse.json(
       { error: "Failed to delete product" },
       { status: 500 }

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { doctorService } from "@/lib/services/doctor.service";
+import { logger } from "@/lib/logger";
 
 export async function GET(req: NextRequest) {
   try {
@@ -14,7 +15,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({ applications });
   } catch (error) {
-    console.error("Failed to list doctor applications:", error);
+    logger.error("Failed to list doctor applications:", error);
     return NextResponse.json({ error: "Internal Server Error" }, { status: 500 });
   }
 }

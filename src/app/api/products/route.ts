@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { productService } from "@/lib/services/product.service";
 import { productListQuerySchema } from "@/lib/validators";
+import { logger } from "@/lib/logger";
 
 export async function GET(req: NextRequest) {
   try {
@@ -15,7 +16,7 @@ export async function GET(req: NextRequest) {
     const result = await productService.list(parsed.data);
     return NextResponse.json(result);
   } catch (error) {
-    console.error("[GET /api/products]", error);
+    logger.error("[GET /api/products]", error);
     return NextResponse.json({ error: "Failed to fetch products" }, { status: 500 });
   }
 }
