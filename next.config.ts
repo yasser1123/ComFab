@@ -6,20 +6,14 @@ const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 /**
  * Content Security Policy.
  *
- * Shipped as `Content-Security-Policy-Report-Only` deliberately. An enforcing
- * CSP that is even slightly wrong takes the site down, and this policy has not
- * yet been observed against real traffic. Report-only lets violations show up
- * in the browser console (and at a report endpoint, once one exists) without
- * breaking anything.
- *
- * TO ENFORCE: watch the console across the storefront, checkout, and the admin
- * upload widget, fold in whatever legitimately reports, then rename the header
- * to `Content-Security-Policy`.
+ * Enforced. The browser tests open every page of the shop and the admin panel, and
+ * fail if one of them does something this policy forbids, so a new script, font
+ * or picture host has to be added here first.
  *
  * `script-src` still needs 'unsafe-inline' because Next injects inline
  * bootstrap and hydration scripts. Removing it requires per-request nonces
  * generated in src/proxy.ts and threaded through the header, which is a
- * separate change — and one that only pays off once the policy is enforcing.
+ * separate change.
  */
 function buildCsp(): string {
   return [
@@ -104,8 +98,7 @@ const nextConfig: NextConfig = {
             value: "max-age=63072000; includeSubDomains; preload",
           },
           {
-            // Report-only for now: see the comment on buildCsp() below.
-            key: "Content-Security-Policy-Report-Only",
+            key: "Content-Security-Policy",
             value: buildCsp(),
           },
         ],

@@ -34,14 +34,12 @@ test.describe("Security Headers (S1–S6)", () => {
     expect(header).toContain("includeSubDomains");
   });
 
-  test("S8: a Content-Security-Policy is present", async ({ request }) => {
+  test("S8: a Content-Security-Policy is enforced", async ({ request }) => {
     const response = await request.get("/");
     const headers = response.headers();
-    // Report-only for now; this assertion accepts either so that promoting the
-    // policy to enforcing does not require editing the test.
-    const csp =
-      headers["content-security-policy"] ??
-      headers["content-security-policy-report-only"];
+    const csp = headers["content-security-policy"];
+    // Enforced, not only reported.
+    expect(headers["content-security-policy-report-only"]).toBeUndefined();
 
     expect(csp).toBeDefined();
     expect(csp).toContain("default-src 'self'");
