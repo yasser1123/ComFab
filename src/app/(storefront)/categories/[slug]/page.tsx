@@ -39,13 +39,7 @@ export default async function CategoryPage({
 }) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
 
-  let category;
-  try {
-    category = await categoryService.getBySlug(slug);
-  } catch {
-    category = null;
-  }
-
+  const category = await categoryService.getBySlug(slug);
   if (!category) notFound();
 
   const isComingSoon = category.status !== "active";

@@ -34,6 +34,17 @@ const getSizeLabels = unstable_cache(
   { revalidate: 300, tags: ["products"] }
 );
 
+/** The row alone, once per request however many callers ask for it. */
+const getActiveProduct = cache(async (slug: string) => {
+  const [product] = await db
+    .select()
+    .from(products)
+    .where(and(eq(products.slug, slug), eq(products.isActive, true)))
+    .limit(1);
+
+  return product ?? null;
+});
+
 export const productService = {
   listSizeLabels: getSizeLabels,
 
@@ -150,12 +161,7 @@ export const productService = {
    * stock levels, which must not be shared across requests.
    */
   getBySlug: cache(async (slug: string) => {
-    const [product] = await db
-      .select()
-      .from(products)
-      .where(and(eq(products.slug, slug), eq(products.isActive, true)))
-      .limit(1);
-
+    const product = await getActiveProduct(slug);
     if (!product) return null;
 
     const [sizes, tags] = await Promise.all([
@@ -168,6 +174,17 @@ export const productService = {
 
     return { ...product, sizes, tags };
   }),
+
+  /**
+   * Whether the shop shows this product.
+   *
+   * One query by a unique index, shared with getBySlug on the same request. It
+   * has to stay this small: Next also runs it for every product link that
+   * scrolls into view, to have the page's skeleton ready for the click.
+   */
+  async isListed(slug: string) {
+    return (await getActiveProduct(slug)) !== null;
+  },
 
   /**
    * Admin: list all products with category info (no active filter).

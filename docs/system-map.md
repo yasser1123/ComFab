@@ -60,7 +60,7 @@ src/
 
 Three top-level segments:
 
-- **`src/app/(storefront)/`** — the customer-facing site. A route group, so it adds no URL segment. Owns `products`, `categories`, `cart`, `checkout`, `order-confirmation`, `success-stories`, `videos`, `account/*`, `auth/login`, `auth/register`. Has its own `layout.tsx`, `loading.tsx`, and `error.tsx`.
+- **`src/app/(storefront)/`** — the customer-facing site. A route group, so it adds no URL segment. Owns `products`, `categories`, `cart`, `checkout`, `order-confirmation`, `success-stories`, `videos`, `account/*`, `auth/login`, `auth/register`. Has its own `layout.tsx` and `error.tsx`. The home page and its `loading.tsx` are in `(home)`: a `loading.tsx` directly in `(storefront)` would make missing products and categories answer 200 instead of 404.
 - **`src/app/admin/`** — the back office. Deliberately *not* in a route group so `/admin/...` is a real URL prefix that `src/proxy.ts` can match on. Owns products, categories, orders, customers, reviews, videos, success-stories, doctors, discount-tiers, insights, settings.
 - **`src/app/api/`** — 45 route handlers. Grouped by audience: `api/admin/*` (admin-only), `api/account/*` (owner-only), `api/doctor/*`, and a public tier (`api/products`, `api/categories`, `api/cart`, `api/newsletter`, `api/success-stories`, `api/videos`, `api/cloudinary`).
 
@@ -123,7 +123,7 @@ Its matcher is `["/((?!api|_next|.*\\..*).*)"]` — **API routes are explicitly 
 4. src/app/layout.tsx (RSC)          → getLocale()/getMessages(), fonts,
                                         <AuthProvider><NextIntlClientProvider>
 5. src/app/(storefront)/layout.tsx   → Navbar + Footer chrome
-6. src/app/(storefront)/products/page.tsx (RSC, async)
+6. src/app/(storefront)/products/(list)/page.tsx (RSC, async)
                                      → awaits searchParams
                                      → categoryService.listRoots("active")   [unstable_cache, 300s]
                                      → <Suspense fallback={ProductGrid loading}>

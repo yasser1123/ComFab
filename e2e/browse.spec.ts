@@ -70,7 +70,7 @@ test("a product page shows its price, and a size that is sold out", async ({
   await expect(page.getByRole("button", { name: "S", exact: true })).toBeEnabled();
 });
 
-test("a product that does not exist, or was taken down, is not found", async ({
+test("a product or category that does not exist, or was taken down, is not found", async ({
   page,
 }) => {
   expect((await page.goto("/products/no-such-product"))?.status()).toBe(404);
@@ -81,6 +81,8 @@ test("a product that does not exist, or was taken down, is not found", async ({
   } finally {
     await query("update products set is_active = true where slug = 'chin-strap'");
   }
+
+  expect((await page.goto("/categories/no-such-category"))?.status()).toBe(404);
 });
 
 test("a category that is coming soon takes an email address", async ({ page }) => {

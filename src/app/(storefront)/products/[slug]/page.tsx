@@ -117,13 +117,7 @@ export default async function ProductDetailPage({
 }) {
   const { slug } = await params;
 
-  let product;
-  try {
-    product = await productService.getBySlug(slug);
-  } catch {
-    product = null;
-  }
-
+  const product = await productService.getBySlug(slug);
   if (!product) notFound();
 
   const [reviews] = await Promise.all([getProductReviews(product.id)]);
