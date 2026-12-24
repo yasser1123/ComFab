@@ -83,7 +83,11 @@ describe("the route", () => {
     signedInAs("admin");
     changeStock.mockResolvedValue(null);
     expect((await send('{"change":5}')).status).toBe(404);
+
+    // One that is not even an id never gets as far as the database.
+    changeStock.mockClear();
     expect((await send('{"change":5}', "not-an-id")).status).toBe(404);
+    expect(changeStock).not.toHaveBeenCalled();
   });
 });
 

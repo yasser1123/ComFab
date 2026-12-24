@@ -29,6 +29,7 @@ test("every product can be reached, twelve to a page", async ({ page }) => {
   await expect(content(page).getByText(`من ${products.length} منتج`)).toBeVisible();
 
   const firstPage = await cardNames(page);
+  expect(firstPage).toHaveLength(12);
   await page.goto("/products?page=2");
   await expect(content(page).getByText(`من ${products.length} منتج`)).toBeVisible();
   const secondPage = await cardNames(page);
@@ -58,6 +59,11 @@ test("filters by category and by size, sorts by price, and searches", async ({
   const cheapest = [...products].sort((a, b) => +a.price - +b.price)[0];
   expect((await namesAt("/products?sortBy=price_asc"))[0]).toBe(cheapest.nameAr);
 
+  const inXxl = products.filter((p) => p.sizes.some((s) => s.label === "XXL"));
+  expect(inXxl).toEqual([]);
+  expect((await namesAt("/products?size=XL")).length).toBe(
+    Math.min(12, products.filter((p) => p.sizes.some((s) => s.label === "XL")).length)
+  );
   await page.goto("/products?size=XXL");
   await expect(content(page).getByText("لا توجد منتجات")).toBeVisible();
 });

@@ -47,8 +47,9 @@ const nextConfig: NextConfig = {
   images: {
     // Every host listed here can be fetched and re-served through the image
     // optimiser, so the list is an allowlist and is kept to hosts actually in
-    // use: Cloudinary (uploads), Unsplash (seed data), YouTube (video
-    // thumbnails), Google (OAuth avatars).
+    // use: Cloudinary (uploads), YouTube (video thumbnails),
+    // Google (OAuth avatars), and Unsplash, which products from an earlier demo
+    // catalogue still point at. Take it out when they have pictures of their own.
     remotePatterns: [
       {
         protocol: "https",

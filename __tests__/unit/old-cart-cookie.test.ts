@@ -110,7 +110,8 @@ describe("changing the cart with an old cookie", () => {
   it("finds the lines, and the cart is still there afterwards", async () => {
     const params = { params: Promise.resolve({ sizeId: SIZE_ID }) };
     expect((await changeLine(request(OLD, "PATCH", { quantity: 2 }), params)).status).toBe(200);
-    expect((await removeLine(request(OLD, "DELETE"), params)).status).toBe(200);
+    const removed = await removeLine(request(OLD, "DELETE"), params);
+    expect(await cartIn(removed)).toBe("old-cart");
     expect(await cartIn(await GET(request(OLD)))).toBe("old-cart");
   });
 });

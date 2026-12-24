@@ -111,6 +111,18 @@ describe("cancelling an order", () => {
   });
 });
 
+describe("money from an order that was paid and then cancelled", () => {
+  it("leaves the total revenue", async () => {
+    const { order } = await placeOrder(1, 5);
+    await orderService.update(order.id, { status: "shipped", paymentStatus: "paid" });
+    expect((await adminService.getDashboardStats()).totalRevenue).toBe(350);
+
+    await orderService.update(order.id, { status: "cancelled" });
+
+    expect((await adminService.getDashboardStats()).totalRevenue).toBe(0);
+  });
+});
+
 describe("which status can follow which", () => {
   const moves = ORDER_STATUSES.flatMap((from) =>
     ORDER_STATUSES.filter((to) => to !== from).map((to) => [from, to] as const)

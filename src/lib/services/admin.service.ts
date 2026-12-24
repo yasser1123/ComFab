@@ -45,7 +45,8 @@ export const adminService = {
       db
         .select({ total: sum(orders.total) })
         .from(orders)
-        .where(eq(orders.paymentStatus, "paid")),
+        // A parcel can be paid for, refused at the door and cancelled.
+        .where(and(eq(orders.paymentStatus, "paid"), notCancelled)),
       db
         .select({ count: count() })
         .from(orders),

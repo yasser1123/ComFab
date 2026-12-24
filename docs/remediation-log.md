@@ -181,7 +181,9 @@ placing an order at three points, and nothing is left behind.
 
 - **Rate limiting is in-process.** On Vercel the real ceiling is
   `limit x warm instances`. Swap the map in `src/lib/rate-limit.ts` for Redis
-  or Vercel KV; no call site changes.
+  or Vercel KV; no call site changes. It also believes the `x-forwarded-for`
+  header. Vercel sets that itself; anywhere else, put a proxy that does in front,
+  or a caller who invents an address each time is never stopped.
 - **C6, English.** The shop is in Arabic only and now says so to the browser.
   `next-intl` and both catalogues are there, but the pages hold their Arabic text
   themselves. Whether to offer English is a product decision.

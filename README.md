@@ -43,7 +43,7 @@ One order is one database transaction in [`src/lib/services/order.service.ts`](s
 
 1. Lock the cart. A second press of "confirm" waits here, then gets the first order back.
 2. Lock the stock rows, always in the same order, so two orders can wait for each other but never block each other for good.
-3. Check the stock, work out the price, and refuse if the total is not the one the shopper saw.
+3. Check the stock, work out the price, and refuse if the total is not the one the checkout page sent along as shown.
 4. Take the stock, write the address, the order and its items, empty the cart.
 
 If anything fails, or the server dies half-way, Postgres undoes all of it. The database also refuses stock below zero, whatever code asks.
