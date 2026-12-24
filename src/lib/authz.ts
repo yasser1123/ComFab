@@ -36,14 +36,15 @@ const forbidden = () =>
   NextResponse.json({ error: "Forbidden" }, { status: 403 });
 
 /**
- * Require any signed-in user. The `session()` callback in src/lib/auth.ts nulls
- * `session.user` for blocked accounts, so this rejects them too.
+ * Require any signed-in user.
+ *
+ * A blocked account still has a `session.user`, with a name and an email. The
+ * `session()` callback in src/lib/auth.config.ts leaves its id and role out and
+ * sets `session.error`, and this checks for both.
  */
 export async function requireUser(): Promise<AuthResult> {
   const session = await auth();
 
-  // A deactivated account keeps a valid JWT until the next refresh, so the
-  // session callback flags it. Treat that as unauthenticated.
   if (!session?.user?.id || session.error === "BlockedAccount") {
     return { ok: false, response: unauthorized() };
   }
