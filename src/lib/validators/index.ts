@@ -201,6 +201,25 @@ export const createAddressSchema = z.object({
   isDefault: z.boolean().default(false),
 });
 
+/**
+ * What an owner may change on an address. Anything else is dropped, above all
+ * `userId`: the row used to be updated with whatever was sent, which let a
+ * customer put an address into someone else's account.
+ */
+export const updateAddressSchema = z
+  .object({
+    label: z.string(),
+    line1: z.string().min(1, "Address line 1 is required"),
+    line2: z.string().nullable(),
+    city: z.string().min(1, "City is required"),
+    state: z.string().nullable(),
+    zip: z.string().nullable(),
+    country: z.string(),
+    isDefault: z.boolean(),
+  })
+  .partial()
+  .refine((changes) => Object.keys(changes).length > 0, "Nothing to change");
+
 // ─── Order Validators ────────────────────────────────────────────────────────
 
 /** Contact details for the delivery. Required: this is a cash-on-delivery shop. */

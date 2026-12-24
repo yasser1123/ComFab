@@ -177,3 +177,26 @@ test("a wrong password says so, and signing in never leads off the site", async 
   await page.locator("#login-submit").click();
   await expect(page).toHaveURL(/\/account$/);
 });
+
+test("a customer cannot hand an address over to another account", async ({
+  page,
+  shopper,
+}) => {
+  expect(shopper.email).toBeTruthy();
+  const created = await page.request.post("/api/account/addresses", {
+    data: { line1: "1 Example Street", city: "Cairo" },
+  });
+  const { address } = await created.json();
+  const [admin] = await query<{ id: string }>(
+    "select id from users where role = 'admin' limit 1"
+  );
+
+  const changed = await page.request.put(`/api/account/addresses/${address.id}`, {
+    data: { city: "Giza", userId: admin.id },
+  });
+
+  expect(changed.status()).toBe(200);
+  expect(
+    await query("select user_id, city from addresses where id = $1", [address.id])
+  ).toEqual([{ user_id: address.userId, city: "Giza" }]);
+});

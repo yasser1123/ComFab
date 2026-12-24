@@ -11,6 +11,7 @@ import { PUT as updateTier } from "@/app/api/admin/discount-tiers/route";
 import { PUT as updateProduct } from "@/app/api/admin/products/route";
 import { PATCH as updateStory } from "@/app/api/success-stories/[id]/route";
 import {
+  updateAddressSchema,
   createProductSchema,
   createStoryPayloadSchema,
   discountTierSchema,
@@ -128,5 +129,14 @@ describe("what the routes pass on to be saved", () => {
       params: Promise.resolve({ id: ID }),
     });
     expect(story).toHaveBeenCalledWith(ID, { status: "archived" });
+  });
+});
+
+describe("an address", () => {
+  it("cannot be moved to another account by its owner", () => {
+    expect(
+      updateAddressSchema.parse({ city: "Giza", userId: "someone-else", id: "x" })
+    ).toEqual({ city: "Giza" });
+    expect(updateAddressSchema.safeParse({ userId: "someone-else" }).success).toBe(false);
   });
 });
