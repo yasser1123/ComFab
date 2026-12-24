@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/lib/db";
 import { products, productSizes } from "@/lib/db/schema";
 import { eq, and } from "drizzle-orm";
+import { sortSizes } from "@/lib/size-order";
 
 export async function GET(
   _req: NextRequest,
@@ -35,7 +36,7 @@ export async function GET(
         )
       );
 
-    return NextResponse.json({ basePrice: product.basePrice, sizes });
+    return NextResponse.json({ basePrice: product.basePrice, sizes: sortSizes(sizes) });
   } catch {
     return NextResponse.json({ error: "Server error" }, { status: 500 });
   }

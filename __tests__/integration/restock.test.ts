@@ -1,6 +1,8 @@
 /** Adding units to a size and taking them away, while orders come in. */
 
+import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it } from "vitest";
+import { GET as getSizes } from "@/app/api/products/[slug]/sizes/route";
 import { orderService } from "@/lib/services/order.service";
 import { NotEnoughStockError, productService } from "@/lib/services/product.service";
 import {
@@ -66,6 +68,30 @@ describe("restocking", () => {
       await productService.changeStock("00000000-0000-4000-8000-000000000000", 5)
     ).toBeNull();
   });
+});
+
+it("the sizes keep their places when stock changes", async () => {
+  const labels = ["XL", "S", "L", "M"];
+  const { product, sizes } = await addProduct({
+    sizes: labels.map((label) => ({ label, stock: 5 })),
+  });
+
+  // Each change writes the row anew, so Postgres would now answer in another order.
+  for (const size of [sizes[1], sizes[3]]) await productService.changeStock(size.id, 1);
+
+  const forShopper = await productService.getBySlug(product.slug);
+  const forAdmin = await productService.getById(product.id);
+  const response = await getSizes(new NextRequest("http://localhost/api"), {
+    params: Promise.resolve({ slug: product.slug }),
+  });
+  for (const shown of [forShopper!.sizes, forAdmin!.sizes, (await response.json()).sizes]) {
+    expect(shown.map((size: { sizeLabel: string }) => size.sizeLabel)).toEqual([
+      "S",
+      "M",
+      "L",
+      "XL",
+    ]);
+  }
 });
 
 describe("taking units away", () => {

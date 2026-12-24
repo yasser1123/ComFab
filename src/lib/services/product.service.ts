@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { products, productSizes, productTags, categories } from "@/lib/db/schema";
 import { eq, and, or, ilike, gte, lte, desc, asc, count, exists, sql } from "drizzle-orm";
+import { sortSizes } from "@/lib/size-order";
 import type { ProductListQuery, CreateProductInput, UpdateProductInput } from "@/lib/validators";
 
 // Cached category slug → id resolver (300s TTL, invalidated on category mutations)
@@ -179,7 +180,7 @@ export const productService = {
       db.select().from(productTags).where(eq(productTags.productId, product.id)),
     ]);
 
-    return { ...product, sizes, tags };
+    return { ...product, sizes: sortSizes(sizes), tags };
   }),
 
   /**
@@ -266,17 +267,11 @@ export const productService = {
     if (!product) return null;
 
     const [sizes, tags] = await Promise.all([
-      // In a fixed order: Postgres moves a row when it is updated, and every
-      // order updates one.
-      db
-        .select()
-        .from(productSizes)
-        .where(eq(productSizes.productId, product.id))
-        .orderBy(asc(productSizes.sizeLabel), asc(productSizes.sku)),
+      db.select().from(productSizes).where(eq(productSizes.productId, product.id)),
       db.select().from(productTags).where(eq(productTags.productId, product.id)),
     ]);
 
-    return { ...product, sizes, tags };
+    return { ...product, sizes: sortSizes(sizes), tags };
   },
 
   /**
