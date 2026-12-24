@@ -38,7 +38,14 @@ merged AS (
     UPDATE cart_items ci
     SET quantity = ci.quantity + m.qty
     FROM moved m
-    WHERE ci.cart_id = m.keep_id AND ci.size_id = m.size_id
+    -- One line per size, not every line: a cart can hold the same size twice,
+    -- and adding to both would count the moved items twice.
+    WHERE ci.id = (
+        SELECT line.id FROM cart_items line
+        WHERE line.cart_id = m.keep_id AND line.size_id = m.size_id
+        ORDER BY line.id
+        LIMIT 1
+    )
     RETURNING ci.id
 ),
 added AS (
@@ -93,7 +100,14 @@ merged AS (
     UPDATE cart_items ci
     SET quantity = ci.quantity + m.qty
     FROM moved m
-    WHERE ci.cart_id = m.keep_id AND ci.size_id = m.size_id
+    -- One line per size, not every line: a cart can hold the same size twice,
+    -- and adding to both would count the moved items twice.
+    WHERE ci.id = (
+        SELECT line.id FROM cart_items line
+        WHERE line.cart_id = m.keep_id AND line.size_id = m.size_id
+        ORDER BY line.id
+        LIMIT 1
+    )
     RETURNING ci.id
 ),
 added AS (
