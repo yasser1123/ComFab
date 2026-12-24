@@ -1,3 +1,5 @@
+import { cache } from "react";
+import { z } from "zod";
 import { db } from "@/lib/db";
 import { successStories, categories } from "@/lib/db/schema";
 import { eq, desc, and } from "drizzle-orm";
@@ -183,3 +185,17 @@ export const successStoriesService = {
     return this.list({ status: "published", categoryId });
   },
 };
+
+/**
+ * A story as the shop shows it, or null if there is none or it is not published.
+ *
+ * Once per request, however many callers ask. Postgres refuses an id that is not
+ * a UUID with an error, so that is answered here: it is a missing story, not a
+ * failure. Real failures are passed on, or search engines would be told that
+ * every story is gone.
+ */
+export const getPublishedStory = cache(async (id: string) => {
+  if (!z.uuid().safeParse(id).success) return null;
+  const story = await successStoriesService.getById(id);
+  return story?.status === "published" ? story : null;
+});

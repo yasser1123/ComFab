@@ -89,6 +89,35 @@ test("a product or category that does not exist, or was taken down, is not found
   expect((await page.goto("/categories/no-such-category"))?.status()).toBe(404);
 });
 
+test("a story or video that does not exist, or is not published, is not found", async ({
+  page,
+}) => {
+  const [story] = await query<{ id: string }>(
+    `insert into success_stories (title, title_ar, status)
+     values ('Test draft', 'مسودة تجريبية', 'draft') returning id`
+  );
+  const [video] = await query<{ id: string }>(
+    `insert into educational_videos (title, title_ar, video_url, is_published)
+     values ('Test draft', 'مسودة تجريبية', 'https://www.youtube.com/watch?v=not-real', false)
+     returning id`
+  );
+  try {
+    for (const path of [
+      `/success-stories/${story.id}`,
+      "/success-stories/00000000-0000-4000-8000-000000000000",
+      "/success-stories/no-such-story",
+      `/videos/${video.id}`,
+      "/videos/00000000-0000-4000-8000-000000000000",
+      "/videos/no-such-video",
+    ]) {
+      expect((await page.goto(path))?.status(), path).toBe(404);
+    }
+  } finally {
+    await query("delete from success_stories where id = $1", [story.id]);
+    await query("delete from educational_videos where id = $1", [video.id]);
+  }
+});
+
 test("a category that is coming soon takes an email address", async ({ page }) => {
   const email = `launch-${Date.now()}@example.com`;
   await page.goto("/categories/hernia-belts");
