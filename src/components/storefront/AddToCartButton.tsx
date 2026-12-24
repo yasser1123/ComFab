@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ShoppingCart, Check, Loader2 } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
+import { useAnalytics } from "@/hooks/use-analytics";
 import { useCartStore } from "@/lib/stores/cart.store";
 
 interface AddToCartButtonProps {
@@ -26,6 +27,7 @@ export function AddToCartButton({ sizes, product }: AddToCartButtonProps) {
   const [quantity, setQuantity] = useState(1);
   const [status, setStatus] = useState<"idle" | "loading" | "success">("idle");
   const { addItem, openDrawer } = useCartStore();
+  const { trackEvent } = useAnalytics();
 
   const selectedSize = sizes.find((s) => s.id === selectedSizeId);
 
@@ -51,6 +53,7 @@ export function AddToCartButton({ sizes, product }: AddToCartButtonProps) {
     });
 
     // addItem() syncs to the server itself; see src/lib/stores/cart.store.ts
+    void trackEvent("add_to_cart", { slug: product.slug, quantity });
     setStatus("success");
     openDrawer();
 

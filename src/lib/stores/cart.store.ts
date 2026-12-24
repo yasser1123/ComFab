@@ -2,6 +2,8 @@
 
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { minorToNumber, toMinor } from "@/lib/money";
+import { calculateTotals, type PricedLine } from "@/lib/pricing";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
 
@@ -62,6 +64,7 @@ interface CartState {
   // Computed
   totalItems: () => number;
   subtotal: () => number;
+  pricedLines: () => PricedLine[];
 }
 
 // ─── Server mapping ────────────────────────────────────────────────────────────
@@ -77,7 +80,9 @@ function toCartItemData(row: ServerCartItem): CartItemData {
     productSlug: product.slug,
     productImage: product.images?.[0] ?? "",
     sizeLabel: row.size.sizeLabel,
-    unitPrice: parseFloat(product.basePrice) + parseFloat(row.size.priceModifier),
+    unitPrice: minorToNumber(
+      toMinor(product.basePrice) + toMinor(row.size.priceModifier)
+    ),
     stock: row.size.stockQuantity,
   };
 }
@@ -214,7 +219,12 @@ export const useCartStore = create<CartState>()(
 
         totalItems: () => get().items.reduce((sum, i) => sum + i.quantity, 0),
         subtotal: () =>
-          get().items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0),
+          minorToNumber(calculateTotals(get().pricedLines()).subtotalMinor),
+        pricedLines: () =>
+          get().items.map((i) => ({
+            unitPriceMinor: toMinor(i.unitPrice),
+            quantity: i.quantity,
+          })),
       };
     },
     {

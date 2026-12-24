@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { returnPath } from "@/lib/return-path";
 import { loginSchema } from "@/lib/validators";
 import { Button } from "@/components/atoms/Button";
 import {
@@ -17,7 +18,17 @@ import {
 } from "lucide-react";
 
 export default function LoginPage() {
+  return (
+    <Suspense>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
   const router = useRouter();
+  const callbackUrl = useSearchParams().get("callbackUrl");
+  const destination = returnPath(callbackUrl);
   const [form, setForm] = useState({ email: "", password: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
@@ -62,7 +73,7 @@ export default function LoginPage() {
         return;
       }
 
-      router.push("/account");
+      router.push(destination);
       router.refresh();
     } catch {
       setServerError("حدث خطأ غير متوقع. حاول مرة أخرى.");
@@ -71,7 +82,7 @@ export default function LoginPage() {
   };
 
   const handleGoogleSignIn = () => {
-    signIn("google", { callbackUrl: "/account" });
+    signIn("google", { callbackUrl: destination });
   };
 
   return (
@@ -279,7 +290,11 @@ export default function LoginPage() {
             <p className="text-center text-sm text-[var(--on-surface-variant)] mt-6">
               ليس لديك حساب؟{" "}
               <Link
-                href="/auth/register"
+                href={
+                  callbackUrl
+                    ? `/auth/register?callbackUrl=${encodeURIComponent(destination)}`
+                    : "/auth/register"
+                }
                 className="text-[var(--secondary)] font-semibold hover:underline"
               >
                 إنشاء حساب جديد

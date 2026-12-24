@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { signIn } from "next-auth/react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { returnPath } from "@/lib/return-path";
 import { registerSchema } from "@/lib/validators";
 import { Button } from "@/components/atoms/Button";
 import {
@@ -14,7 +15,17 @@ import {
 type AccountType = "customer" | "doctor";
 
 export default function RegisterPage() {
+  return (
+    <Suspense>
+      <RegisterForm />
+    </Suspense>
+  );
+}
+
+function RegisterForm() {
   const router = useRouter();
+  const callbackUrl = useSearchParams().get("callbackUrl");
+  const destination = returnPath(callbackUrl);
   const [accountType, setAccountType] = useState<AccountType>("customer");
   const [form, setForm] = useState({
     firstName: "", lastName: "", email: "", phone: "", password: "", confirmPassword: "",
@@ -96,7 +107,7 @@ export default function RegisterPage() {
         } catch { /* Application may fail but account is created */ }
         router.push("/account/doctor");
       } else {
-        router.push("/account");
+        router.push(destination);
       }
       router.refresh();
     } catch {
@@ -105,7 +116,7 @@ export default function RegisterPage() {
     }
   };
 
-  const handleGoogleSignIn = () => signIn("google", { callbackUrl: "/account" });
+  const handleGoogleSignIn = () => signIn("google", { callbackUrl: destination });
 
   const inputCls = (field: string) =>
     `w-full ps-10 pe-4 py-3 rounded-xl border text-sm ${errors[field] ? "border-red-300" : "border-slate-200 focus:border-[#32b0b0]"} focus:ring-2 focus:ring-[#32b0b0]/20 outline-none transition-all`;

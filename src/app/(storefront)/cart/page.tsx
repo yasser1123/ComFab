@@ -8,12 +8,13 @@ import { Heading } from "@/components/atoms/Heading";
 import { EmptyState } from "@/components/atoms/EmptyState";
 import { CartItemRow } from "@/components/molecules/CartItemRow";
 import { CartSummary } from "@/components/organisms/CartSummary";
-import Link from "next/link";
-import { ArrowLeft, Trash2, ShieldCheck, Truck, ShoppingBag, Stethoscope } from "lucide-react";
+import { minorToNumber } from "@/lib/money";
+import { calculateTotals } from "@/lib/pricing";
+import { Trash2, ShieldCheck, Truck, ShoppingBag, Stethoscope } from "lucide-react";
 
 export default function CartPage() {
   const { data: session } = useSession();
-  const { items, updateQuantity, removeItem, clearCart, totalItems, subtotal, syncFromServer } =
+  const { items, updateQuantity, removeItem, clearCart, totalItems, pricedLines, syncFromServer } =
     useCartStore();
 
   // The server cart is what the order is built from. Reconcile on mount so the
@@ -26,11 +27,8 @@ export default function CartPage() {
   const [discountTierName, setDiscountTierName] = useState<string | null>(null);
 
   const count = totalItems();
-  const total = subtotal();
-  const discountAmount = discountPercent > 0 ? total * (discountPercent / 100) : 0;
-  const totalAfterDiscount = total - discountAmount;
-  const shippingCost = 50;
-  const grandTotal = totalAfterDiscount + shippingCost;
+  const totals = calculateTotals(pricedLines(), discountPercent);
+  const discountAmount = minorToNumber(totals.discountMinor);
 
   // Fetch doctor discount
   useEffect(() => {
@@ -114,9 +112,9 @@ export default function CartPage() {
           {/* Summary Sidebar */}
           <div className="lg:col-span-4 space-y-6">
             <CartSummary
-              subtotal={total}
-              shipping={shippingCost}
-              total={grandTotal}
+              subtotal={minorToNumber(totals.subtotalMinor)}
+              shipping={minorToNumber(totals.shippingMinor)}
+              total={minorToNumber(totals.totalMinor)}
               onCheckout={() => window.location.href = "/checkout"}
             />
 

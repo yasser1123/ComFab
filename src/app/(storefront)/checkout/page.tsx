@@ -1,9 +1,12 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useCallback, useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useSession } from "next-auth/react";
+import { useAnalytics } from "@/hooks/use-analytics";
 import { useCartStore } from "@/lib/stores/cart.store";
+import { fromMinor, minorToNumber } from "@/lib/money";
+import { calculateTotals } from "@/lib/pricing";
 import { Button } from "@/components/atoms/Button";
 import { Heading } from "@/components/atoms/Heading";
 import { Icon } from "@/components/atoms/Icon";
@@ -33,6 +36,12 @@ interface SavedAddress {
   isDefault: boolean;
 }
 
+interface ShortLine {
+  sizeId: string;
+  name: string;
+  available: number;
+}
+
 type Step = "info" | "shipping" | "payment" | "review";
 
 const STEPS: { id: Step; label: string; icon: React.ElementType }[] = [
@@ -45,13 +54,24 @@ const STEPS: { id: Step; label: string; icon: React.ElementType }[] = [
 export default function CheckoutPage() {
   const router = useRouter();
   const { data: session } = useSession();
-  const { items, subtotal, totalItems, clearCartLocal } = useCartStore();
+  const { items, pricedLines, totalItems, clearCartLocal, syncFromServer } =
+    useCartStore();
+  const { trackEvent } = useAnalytics();
   const [currentStep, setCurrentStep] = useState<Step>("info");
   const [isSubmitting, setIsSubmitting] = useState(false);
   // Stable for this checkout attempt, so a double-click or a retry after a
   // network blip cannot create two orders. Reset only after one succeeds.
   const idempotencyKey = useRef<string>(crypto.randomUUID());
   const [error, setError] = useState("");
+  // What is short, by name, when an order is refused for lack of stock.
+  const [shortLines, setShortLines] = useState<ShortLine[]>([]);
+
+  // The order is built from the server's cart, not from this browser's copy.
+  // After signing in on another device the two can differ, so show the one that
+  // will be charged.
+  useEffect(() => {
+    void syncFromServer();
+  }, [syncFromServer]);
 
   // Saved addresses
   const [savedAddresses, setSavedAddresses] = useState<SavedAddress[]>([]);
@@ -105,35 +125,48 @@ export default function CheckoutPage() {
   const [discountPercent, setDiscountPercent] = useState(0);
   const [discountTierName, setDiscountTierName] = useState<string | null>(null);
 
-  const total = subtotal();
   const count = totalItems();
-  const discountAmount = discountPercent > 0 ? total * (discountPercent / 100) : 0;
-  const totalAfterDiscount = total - discountAmount;
-  const shippingCost = 50;
-  const grandTotal = totalAfterDiscount + shippingCost;
+  // The same rules the server charges by. See src/lib/pricing.ts.
+  const totals = calculateTotals(pricedLines(), discountPercent);
+  const total = minorToNumber(totals.subtotalMinor);
+  const discountAmount = minorToNumber(totals.discountMinor);
+  const shippingCost = minorToNumber(totals.shippingMinor);
+  const grandTotal = minorToNumber(totals.totalMinor);
+
+  const startTracked = useRef(false);
+  useEffect(() => {
+    if (count === 0 || startTracked.current) return;
+    startTracked.current = true;
+    void trackEvent("checkout_start");
+  }, [count, trackEvent]);
+
+  const selectedAddress = useNewAddress
+    ? shippingAddress
+    : savedAddresses.find((address) => address.id === selectedAddressId);
 
   // Fetch doctor discount whenever cart changes
-  useEffect(() => {
-    if (!session?.user?.id) return;
-    const totalPieces = items.reduce((sum, item) => sum + item.quantity, 0);
-    if (totalPieces <= 0) return;
+  const loadDiscount = useCallback(async (totalPieces: number) => {
+    try {
+      const res = await fetch(`/api/doctor/discount?quantity=${totalPieces}`);
+      const data = await res.json();
+      setDiscountPercent(data.discountPercent || 0);
+      setDiscountTierName(data.tierName || null);
+    } catch {
+      setDiscountPercent(0);
+      setDiscountTierName(null);
+    }
+  }, []);
 
-    fetch(`/api/doctor/discount?quantity=${totalPieces}`)
-      .then((r) => r.json())
-      .then((data) => {
-        setDiscountPercent(data.discountPercent || 0);
-        setDiscountTierName(data.tierName || null);
-      })
-      .catch(() => {
-        setDiscountPercent(0);
-        setDiscountTierName(null);
-      });
-  }, [session?.user?.id, items]);
+  useEffect(() => {
+    if (!session?.user?.id || count <= 0) return;
+    void loadDiscount(count);
+  }, [session?.user?.id, count, loadDiscount]);
 
   const currentStepIndex = STEPS.findIndex((s) => s.id === currentStep);
 
-  // Empty cart guard
-  if (items.length === 0) {
+  // Empty cart guard. Not while submitting: a successful order empties the cart a
+  // moment before the confirmation page opens.
+  if (items.length === 0 && !isSubmitting) {
     return (
       <main className="min-h-screen bg-mesh">
         <div className="container mx-auto px-4 py-20 text-center">
@@ -187,6 +220,7 @@ export default function CheckoutPage() {
   const handleSubmitOrder = async () => {
     setIsSubmitting(true);
     setError("");
+    setShortLines([]);
 
     try {
       const res = await fetch("/api/orders", {
@@ -196,19 +230,30 @@ export default function CheckoutPage() {
           "Idempotency-Key": idempotencyKey.current,
         },
         body: JSON.stringify({
-          userId: session?.user?.id,
           customerInfo,
           shippingAddress: useNewAddress ? shippingAddress : undefined,
           shippingAddressId: !useNewAddress ? selectedAddressId : undefined,
           paymentMethod,
+          // The amount on this page. The server refuses the order if it would
+          // charge anything else.
+          expectedTotal: fromMinor(totals.totalMinor),
         }),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
-        throw new Error(data.error || "Failed to create order");
+        // Prices, stock or the cart moved under this page. Load what the server
+        // has, so the shopper sees it before trying again.
+        if (res.status === 409) {
+          setShortLines(data.lines ?? []);
+          await syncFromServer();
+          await loadDiscount(useCartStore.getState().totalItems());
+        }
+        throw new Error(data.error || "تعذر تأكيد الطلب. حاول مرة أخرى");
       }
+
+      void trackEvent("purchase", { orderNumber: data.order.orderNumber });
 
       // orderService.create() has already emptied the server cart, so only the
       // local copy needs dropping.
@@ -302,10 +347,11 @@ export default function CheckoutPage() {
 
                   <div className="space-y-5">
                     <div>
-                      <label className="block text-sm font-bold mb-2">
+                      <label htmlFor="checkout-name" className="block text-sm font-bold mb-2">
                         الاسم الكامل <span className="text-[var(--error)]">*</span>
                       </label>
                       <input
+                        id="checkout-name"
                         type="text"
                         value={customerInfo.name}
                         onChange={(e) =>
@@ -317,10 +363,11 @@ export default function CheckoutPage() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-bold mb-2">
+                      <label htmlFor="checkout-phone" className="block text-sm font-bold mb-2">
                         رقم الهاتف <span className="text-[var(--error)]">*</span>
                       </label>
                       <input
+                        id="checkout-phone"
                         type="tel"
                         value={customerInfo.phone}
                         onChange={(e) =>
@@ -333,11 +380,12 @@ export default function CheckoutPage() {
                     </div>
 
                     <div>
-                      <label className="block text-sm font-bold mb-2">
+                      <label htmlFor="checkout-email" className="block text-sm font-bold mb-2">
                         البريد الإلكتروني{" "}
                         <span className="text-[var(--outline)] font-normal">(اختياري)</span>
                       </label>
                       <input
+                        id="checkout-email"
                         type="email"
                         value={customerInfo.email}
                         onChange={(e) =>
@@ -429,10 +477,11 @@ export default function CheckoutPage() {
                   {(useNewAddress || savedAddresses.length === 0) && (
                     <div className="space-y-5 bg-[var(--surface-container-lowest)] p-6 rounded-2xl border border-[var(--outline-variant)]/10">
                       <div>
-                        <label className="block text-sm font-bold mb-2">
+                        <label htmlFor="checkout-line1" className="block text-sm font-bold mb-2">
                           العنوان (سطر 1) <span className="text-[var(--error)]">*</span>
                         </label>
                         <input
+                          id="checkout-line1"
                           type="text"
                           value={shippingAddress.line1}
                           onChange={(e) =>
@@ -447,11 +496,12 @@ export default function CheckoutPage() {
                       </div>
 
                       <div>
-                        <label className="block text-sm font-bold mb-2">
+                        <label htmlFor="checkout-line2" className="block text-sm font-bold mb-2">
                           العنوان (سطر 2){" "}
                           <span className="text-[var(--outline)] font-normal">(اختياري)</span>
                         </label>
                         <input
+                          id="checkout-line2"
                           type="text"
                           value={shippingAddress.line2}
                           onChange={(e) =>
@@ -467,10 +517,11 @@ export default function CheckoutPage() {
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <label className="block text-sm font-bold mb-2">
+                          <label htmlFor="checkout-city" className="block text-sm font-bold mb-2">
                             المدينة <span className="text-[var(--error)]">*</span>
                           </label>
                           <input
+                            id="checkout-city"
                             type="text"
                             value={shippingAddress.city}
                             onChange={(e) =>
@@ -484,10 +535,11 @@ export default function CheckoutPage() {
                           />
                         </div>
                         <div>
-                          <label className="block text-sm font-bold mb-2">
+                          <label htmlFor="checkout-state" className="block text-sm font-bold mb-2">
                             المحافظة
                           </label>
                           <input
+                            id="checkout-state"
                             type="text"
                             value={shippingAddress.state}
                             onChange={(e) =>
@@ -630,12 +682,12 @@ export default function CheckoutPage() {
                         </button>
                       </div>
                       <div className="text-sm text-[var(--on-surface-variant)] space-y-1">
-                        <p>{shippingAddress.line1}</p>
-                        {shippingAddress.line2 && <p>{shippingAddress.line2}</p>}
+                        <p>{selectedAddress?.line1}</p>
+                        {selectedAddress?.line2 && <p>{selectedAddress.line2}</p>}
                         <p>
-                          {shippingAddress.city}
-                          {shippingAddress.state && `, ${shippingAddress.state}`}
-                          {shippingAddress.zip && ` ${shippingAddress.zip}`}
+                          {selectedAddress?.city}
+                          {selectedAddress?.state && `, ${selectedAddress.state}`}
+                          {selectedAddress?.zip && ` ${selectedAddress.zip}`}
                         </p>
                       </div>
                     </div>
@@ -678,8 +730,23 @@ export default function CheckoutPage() {
                   </div>
 
                   {error && (
-                    <div className="p-4 rounded-xl bg-[var(--error-container)]/30 border border-[var(--error)]/20 text-[var(--error)] text-sm font-semibold">
+                    <div
+                      role="alert"
+                      className="p-4 rounded-xl bg-[var(--error-container)]/30 border border-[var(--error)]/20 text-[var(--error)] text-sm font-semibold"
+                    >
                       {error}
+                      {shortLines.length > 0 && (
+                        <ul className="mt-2 space-y-1 font-medium">
+                          {shortLines.map((line) => (
+                            <li key={line.sizeId}>
+                              {line.name}:{" "}
+                              {line.available > 0
+                                ? `المتاح ${line.available.toLocaleString("ar-EG")} فقط`
+                                : "نفدت الكمية"}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
                   )}
                 </div>
