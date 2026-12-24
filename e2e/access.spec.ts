@@ -118,6 +118,18 @@ test("a made-up cart cookie gets nobody's cart", async ({ playwright, baseURL })
   await forger.dispose();
 });
 
+test("Google sign-in is offered only where it is set up", async ({ page }) => {
+  // Not set up in CI. On your own machine it may be, and then both must show it.
+  const providers = await (await page.request.get("/api/auth/providers")).json();
+  const buttons = providers.google ? 1 : 0;
+
+  for (const form of ["login", "register"]) {
+    await page.goto(`/auth/${form}`);
+    await expect(page.locator(`#${form}-submit`)).toBeVisible();
+    await expect(page.locator(`#${form}-google`)).toHaveCount(buttons);
+  }
+});
+
 test("a wrong password says so, and signing in never leads off the site", async ({
   page,
   shopper,

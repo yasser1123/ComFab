@@ -23,6 +23,7 @@ vi.mock("next-auth", () => ({
   },
 }));
 vi.mock("@auth/drizzle-adapter", () => ({ DrizzleAdapter: () => ({}) }));
+vi.mock("@/lib/env", () => ({ googleKeys: null }));
 vi.mock("@/lib/db", () => ({
   db: {
     // Answers with the columns that were asked for, like the real one.

@@ -64,3 +64,9 @@ function loadEnv(): ServerEnv {
 }
 
 export const env = loadEnv();
+
+/** Null when sign-in with Google is not set up, which takes both of its keys. */
+export const googleKeys =
+  env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET
+    ? { clientId: env.GOOGLE_CLIENT_ID, clientSecret: env.GOOGLE_CLIENT_SECRET }
+    : null;
