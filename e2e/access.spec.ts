@@ -118,6 +118,35 @@ test("a made-up cart cookie gets nobody's cart", async ({ playwright, baseURL })
   await forger.dispose();
 });
 
+test("an email address is the same account however it is typed", async ({ page }) => {
+  const name = `Mixed.Case-${Date.now()}`;
+  const password = "e2e-password";
+  const register = (email: string) =>
+    page.request.post("/api/auth/register", {
+      data: {
+        email,
+        password,
+        confirmPassword: password,
+        firstName: "عميل",
+        lastName: "تجريبي",
+      },
+    });
+  expect((await register(`${name}@Example.com`)).status()).toBe(201);
+  expect((await register(`${name.toUpperCase()}@example.com`)).status()).toBe(409);
+
+  await page.goto("/auth/login");
+  await page.locator("#login-email").fill(`${name.toUpperCase()}@EXAMPLE.com`);
+  await page.locator("#login-password").fill(password);
+  await page.locator("#login-submit").click();
+  await expect(page).toHaveURL(/\/account$/);
+
+  expect(
+    await query("select email from users where lower(email) = lower($1)", [
+      `${name}@example.com`,
+    ])
+  ).toEqual([{ email: `${name.toLowerCase()}@example.com` }]);
+});
+
 test("Google sign-in is offered only where it is set up", async ({ page }) => {
   // Not set up in CI. On your own machine it may be, and then both must show it.
   const providers = await (await page.request.get("/api/auth/providers")).json();
