@@ -156,6 +156,18 @@ running it showed more. All of this is on `hardening/safe-orders`.
 | Stock went down and the admin had no way to raise it | The shop |
 | The delete button in the stories list did nothing | The admin |
 
+### Found by an independent review of the first round
+
+| Problem | Who felt it |
+|---|---|
+| Hiding a product from the list wiped its photos: updates filled in defaults | The admin |
+| Accounts stored with capital letters could not sign in after M7 | Older customers |
+| An old cart cookie was replaced by one that opened nothing (H2) | Guests with a cart |
+| Someone who lost the admin role kept it for up to 30 days | The owner |
+| `GET /api/products?status=all` listed hidden products to anyone | The shop |
+| A customer could move an address into another account | Customers |
+| Google sign-in was offered when it was not set up | New customers |
+
 ### The proof for the stock
 
 `__tests__/integration/orders-at-once.test.ts`: twenty shoppers order the last
@@ -175,6 +187,12 @@ placing an order at three points, and nothing is left behind.
   themselves. Whether to offer English is a product decision.
 - **`tax` is 0** and `doctor_profiles.monthly_quota` is not enforced. Both wait
   for someone to say what the rule is.
+- **An order points at the saved address, it does not copy it.** A customer who
+  edits that address changes where an open order goes, and one that an order uses
+  cannot be deleted. Copying it onto the order, like the name and phone, is the
+  next thing worth doing here.
+- **The doctor role is still given when someone applies**, before approval. No
+  discount or access depends on it, only on the approval.
 - **No error reporting service.** `src/lib/logger.ts` has one place to add it.
   It needs an account and a decision on what to send.
 - **`script-src` still allows `unsafe-inline`**, which Next's own inline scripts
@@ -210,8 +228,17 @@ placing an order at three points, and nothing is left behind.
    SELECT id, sku, stock_quantity FROM product_sizes WHERE stock_quantity < 0;
    ```
 
-2. Take a backup, then `npm run db:migrate` applies `0001` to `0010`. `0009` and
-   `0010` fold duplicate carts and cart lines together. Try them on a copy first:
+   One more list to look at. Accounts that differ only in capital letters stop
+   nothing, but `0011` leaves them alone and they cannot sign in until someone
+   decides which one to keep:
+
+   ```sql
+   SELECT lower(trim(email)) AS address, array_agg(email) AS stored_as
+   FROM users GROUP BY 1 HAVING count(*) > 1;
+   ```
+
+2. Take a backup, then `npm run db:migrate` applies `0001` to `0011`. `0009` and
+   `0010` fold duplicate carts and cart lines together, and `0011` lower-cases emails. Try them on a copy first:
    Neon can branch the database.
 3. Deploy the code right after the migrations, not before: it needs the new
    columns.
@@ -221,6 +248,6 @@ placing an order at three points, and nothing is left behind.
 5. Count the stock. `main` never took anything out of it, so the numbers in the
    live database are whatever was typed in when each product was created.
 6. Smoke-test sign-in and an `/admin` redirect.
-7. Existing shoppers keep their carts: legacy `sess_...` cookies are still
-   accepted and re-issued signed (`3311881`). Orders placed before this do not
+7. Existing shoppers keep their carts. An old `sess_...` cookie still opens its
+   cart, once: the cart then moves to a signed id and the old one opens nothing. Orders placed before this do not
    return stock when cancelled, because they never took any.
