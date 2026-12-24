@@ -258,51 +258,55 @@ export const productService = {
   }) {
     const { sizes, tags, ...productData } = input;
 
-    const [newProduct] = await db
-      .insert(products)
-      .values({
-        name: productData.name,
-        nameAr: productData.nameAr,
-        slug: productData.slug,
-        categoryId: productData.categoryId,
-        description: productData.description,
-        descriptionAr: productData.descriptionAr,
-        shortDescription: productData.shortDescription,
-        shortDescriptionAr: productData.shortDescriptionAr,
-        basePrice: String(productData.basePrice),
-        sku: productData.sku,
-        images: productData.images ?? [],
-        isActive: productData.isActive ?? true,
-        sizingCustomizable: productData.sizingCustomizable ?? false,
-        metadata: productData.metadata,
-      })
-      .returning();
+    // All of it or none: a duplicate size SKU used to leave a product with no
+    // sizes behind, and saving again then failed on its slug.
+    return db.transaction(async (tx) => {
+      const [newProduct] = await tx
+        .insert(products)
+        .values({
+          name: productData.name,
+          nameAr: productData.nameAr,
+          slug: productData.slug,
+          categoryId: productData.categoryId,
+          description: productData.description,
+          descriptionAr: productData.descriptionAr,
+          shortDescription: productData.shortDescription,
+          shortDescriptionAr: productData.shortDescriptionAr,
+          basePrice: String(productData.basePrice),
+          sku: productData.sku,
+          images: productData.images ?? [],
+          isActive: productData.isActive ?? true,
+          sizingCustomizable: productData.sizingCustomizable ?? false,
+          metadata: productData.metadata,
+        })
+        .returning();
 
-    // Insert sizes if provided
-    if (sizes && sizes.length > 0) {
-      await db.insert(productSizes).values(
-        sizes.map((s) => ({
-          productId: newProduct.id,
-          sizeLabel: s.sizeLabel,
-          sizeType: s.sizeType ?? ("standard" as const),
-          priceModifier: s.priceModifier ?? "0",
-          stockQuantity: s.stockQuantity ?? 0,
-          sku: s.sku,
-        }))
-      );
-    }
+      // Insert sizes if provided
+      if (sizes && sizes.length > 0) {
+        await tx.insert(productSizes).values(
+          sizes.map((s) => ({
+            productId: newProduct.id,
+            sizeLabel: s.sizeLabel,
+            sizeType: s.sizeType ?? ("standard" as const),
+            priceModifier: s.priceModifier ?? "0",
+            stockQuantity: s.stockQuantity ?? 0,
+            sku: s.sku,
+          }))
+        );
+      }
 
-    // Insert tags if provided
-    if (tags && tags.length > 0) {
-      await db.insert(productTags).values(
-        tags.map((tag) => ({
-          productId: newProduct.id,
-          tag,
-        }))
-      );
-    }
+      // Insert tags if provided
+      if (tags && tags.length > 0) {
+        await tx.insert(productTags).values(
+          tags.map((tag) => ({
+            productId: newProduct.id,
+            tag,
+          }))
+        );
+      }
 
-    return newProduct;
+      return newProduct;
+    });
   },
 
   /**

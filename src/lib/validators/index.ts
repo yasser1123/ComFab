@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ORDER_STATUSES } from "@/lib/order-status";
 
 /**
  * Email, normalised.
@@ -45,6 +46,15 @@ export const registerSchema = z
 
 // ─── Product Validators ──────────────────────────────────────────────────────
 
+/**
+ * Where a picture is: a full address, or a path on this site such as
+ * "/catalogue/burn-vest.webp". Not "//host/x", which is another site.
+ */
+export const imageSchema = z.union([
+  z.url({ protocol: /^https?$/ }),
+  z.string().regex(/^\/(?![/\\])/, "Expected an image address"),
+]);
+
 export const createProductSchema = z.object({
   name: z.string().min(1, "Product name is required"),
   nameAr: z.string().min(1, "Arabic product name is required"),
@@ -56,7 +66,7 @@ export const createProductSchema = z.object({
   shortDescriptionAr: z.string().optional(),
   basePrice: z.string().or(z.number()),
   sku: z.string().min(1),
-  images: z.array(z.url()).default([]),
+  images: z.array(imageSchema).default([]),
   isActive: z.boolean().default(true),
   sizingCustomizable: z.boolean().default(false),
   metadata: z.record(z.string(), z.unknown()).optional(),
@@ -189,6 +199,12 @@ export const createOrderSchema = z
     shippingAddressId: z.uuid().optional(),
     shippingAddress: createAddressSchema.optional(),
     paymentMethod: paymentMethodSchema.default("cash_on_delivery"),
+    // What the checkout page showed, as a decimal string. The server works out
+    // the total itself and only uses this to notice that the two differ.
+    expectedTotal: z
+      .string()
+      .regex(/^\d+\.\d{2}$/, "Expected an amount such as 1250.00")
+      .optional(),
   })
   .refine(
     (d) => Boolean(d.shippingAddressId) !== Boolean(d.shippingAddress),
@@ -200,14 +216,7 @@ export const createOrderSchema = z
 
 // ─── Admin Order Validators ──────────────────────────────────────────────────
 
-export const orderStatusSchema = z.enum([
-  "pending",
-  "confirmed",
-  "processing",
-  "shipped",
-  "delivered",
-  "cancelled",
-]);
+export const orderStatusSchema = z.enum(ORDER_STATUSES);
 
 export const paymentStatusSchema = z.enum([
   "pending",

@@ -297,7 +297,13 @@ export const productSizes = pgTable(
     isActive: boolean("is_active").notNull().default(true),
     sku: varchar("sku", { length: 60 }).notNull().unique(),
   },
-  (table) => [index("product_sizes_product_idx").on(table.productId)]
+  (table) => [
+    index("product_sizes_product_idx").on(table.productId),
+    // The last line of defence against selling what is not there. The order
+    // transaction already checks, but any other code that writes stock is held
+    // to the same rule by the database.
+    check("product_sizes_stock_not_negative", sql`${table.stockQuantity} >= 0`),
+  ]
 );
 
 // ─── Product Tags ─────────────────────────────────────────────────────────────
@@ -431,7 +437,11 @@ export const cartItems = pgTable(
       .references(() => productSizes.id),
     quantity: integer("quantity").notNull().default(1),
   },
-  (table) => [index("cart_items_cart_idx").on(table.cartId)]
+  (table) => [
+    // One line per size. "Add to cart" relies on it to add to the line that is
+    // there, and it also serves every lookup by cart.
+    uniqueIndex("cart_items_cart_size_idx").on(table.cartId, table.sizeId),
+  ]
 );
 
 // ─── Orders ───────────────────────────────────────────────────────────────────
@@ -483,11 +493,13 @@ export const orders = pgTable(
     // are declared and read by nothing, and checkout is cash-on-delivery only
     // (see paymentMethodSchema). Reserved for that work.
     paymobOrderId: text("paymob_order_id"),
-    // Supplied by the checkout client, one value per checkout attempt. The
-    // unique index below is what actually prevents a double-submit from
-    // creating two orders; the driver has no transactions, so the database
-    // constraint is the only reliable guard.
+    // Supplied by the checkout client, one value per checkout attempt, so that
+    // a repeated submit returns the first order instead of creating another.
     idempotencyKey: varchar("idempotency_key", { length: 100 }),
+    // Whether this order took units out of stock and still holds them. False
+    // for orders placed before stock was tracked: cancelling one of those must
+    // not add units that were never taken.
+    stockReserved: boolean("stock_reserved").notNull().default(false),
     trackingNumber: text("tracking_number"),
     createdAt: timestamp("created_at").notNull().defaultNow(),
     updatedAt: timestamp("updated_at")

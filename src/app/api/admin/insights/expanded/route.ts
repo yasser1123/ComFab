@@ -21,6 +21,7 @@ import {
   not,
   like,
 } from "drizzle-orm";
+import { notCancelled } from "@/lib/services/admin.service";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
@@ -48,11 +49,15 @@ export async function GET() {
       .from(analyticsEvents)
       .where(adminUrlFilter);
 
-    const [ordersResult] = await db.select({ count: count() }).from(orders);
+    const [ordersResult] = await db
+      .select({ count: count() })
+      .from(orders)
+      .where(notCancelled);
 
     const [revenueResult] = await db
       .select({ total: sum(orders.total) })
-      .from(orders);
+      .from(orders)
+      .where(notCancelled);
 
     const totalViews = viewsResult.count;
     const uniqueVisitors = visitorsResult.count;
@@ -103,6 +108,8 @@ export async function GET() {
         ),
       })
       .from(orderItems)
+      .innerJoin(orders, eq(orderItems.orderId, orders.id))
+      .where(notCancelled)
       .groupBy(orderItems.productNameSnapshot)
       .orderBy(desc(count()))
       .limit(5);
@@ -115,7 +122,7 @@ export async function GET() {
         orderCount: count(),
       })
       .from(orders)
-      .where(gte(orders.createdAt, thirtyDaysAgo))
+      .where(and(gte(orders.createdAt, thirtyDaysAgo), notCancelled))
       .groupBy(sql`TO_CHAR(${orders.createdAt}, 'YYYY-MM-DD')`)
       .orderBy(sql`TO_CHAR(${orders.createdAt}, 'YYYY-MM-DD')`);
 
@@ -130,9 +137,11 @@ export async function GET() {
         ),
       })
       .from(orderItems)
+      .innerJoin(orders, eq(orderItems.orderId, orders.id))
       .innerJoin(productSizes, eq(orderItems.sizeId, productSizes.id))
       .innerJoin(products, eq(productSizes.productId, products.id))
       .innerJoin(categories, eq(products.categoryId, categories.id))
+      .where(notCancelled)
       .groupBy(categories.id, categories.name, categories.nameAr)
       .orderBy(
         desc(

@@ -19,6 +19,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import Link from "next/link";
+import { ORDER_STATUSES, canChangeStatus, type OrderStatus } from "@/lib/order-status";
 
 interface OrderItem {
   id: string;
@@ -31,10 +32,11 @@ interface OrderItem {
 interface OrderDetail {
   id: string;
   orderNumber: string;
-  status: string;
+  status: OrderStatus;
   subtotal: string;
   shippingCost: string;
   tax: string;
+  discountTotal: string;
   total: string;
   paymentMethod: string | null;
   paymentStatus: string;
@@ -42,6 +44,7 @@ interface OrderDetail {
   createdAt: string;
   updatedAt: string;
   customerName: string | null;
+  customerPhone: string | null;
   customerEmail: string | null;
   addressLine1: string | null;
   addressLine2: string | null;
@@ -68,7 +71,6 @@ const paymentStatusConfig: Record<string, { label: string; color: string }> = {
   refunded: { label: "Refunded", color: "bg-slate-50 text-slate-700 border-slate-200" },
 };
 
-const STATUS_FLOW = ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"];
 const PAYMENT_STATUSES = ["pending", "paid", "failed", "refunded"];
 
 export default function AdminOrderDetailPage({
@@ -118,8 +120,16 @@ export default function AdminOrderDetailPage({
     setTimeout(() => setSuccessMsg(""), 3000);
   };
 
-  const handleStatusUpdate = async (newStatus: string) => {
+  const handleStatusUpdate = async (newStatus: OrderStatus) => {
     if (!order || !id) return;
+    if (
+      newStatus === "cancelled" &&
+      !window.confirm(
+        "Cancel this order? Its items go back into stock, and it cannot be reopened."
+      )
+    ) {
+      return;
+    }
     setUpdatingStatus(true);
     setErrorMsg("");
     try {
@@ -132,7 +142,14 @@ export default function AdminOrderDetailPage({
         body: JSON.stringify(body),
       });
 
-      if (!res.ok) throw new Error("Update failed");
+      if (!res.ok) {
+        const data = await res.json().catch(() => null);
+        // Refused usually means someone else has moved the order on. Show where
+        // it is now, next to the reason.
+        await fetchOrder(id);
+        setErrorMsg(data?.error ?? "Failed to update order status.");
+        return;
+      }
       await fetchOrder(id);
       showSuccess(`Order status updated to "${statusConfig[newStatus]?.label ?? newStatus}"`);
     } catch {
@@ -271,6 +288,12 @@ export default function AdminOrderDetailPage({
                 <span>Subtotal</span>
                 <span>{parseFloat(order.subtotal).toLocaleString("en-US")} EGP</span>
               </div>
+              {parseFloat(order.discountTotal) > 0 && (
+                <div className="flex justify-between text-sm text-emerald-600">
+                  <span>Doctor discount</span>
+                  <span>-{parseFloat(order.discountTotal).toLocaleString("en-US")} EGP</span>
+                </div>
+              )}
               <div className="flex justify-between text-sm text-slate-500">
                 <span>Shipping</span>
                 <span>{parseFloat(order.shippingCost).toLocaleString("en-US")} EGP</span>
@@ -296,14 +319,14 @@ export default function AdminOrderDetailPage({
             </div>
             <div className="px-6 py-5 space-y-4">
               <div className="flex flex-wrap gap-2">
-                {STATUS_FLOW.map((s) => {
+                {ORDER_STATUSES.map((s) => {
                   const cfg = statusConfig[s];
                   const Icon = cfg.icon;
                   const isCurrent = order.status === s;
                   return (
                     <button
                       key={s}
-                      disabled={isCurrent || updatingStatus}
+                      disabled={updatingStatus || !canChangeStatus(order.status, s)}
                       onClick={() => handleStatusUpdate(s)}
                       className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold border transition-all ${
                         isCurrent
@@ -399,6 +422,14 @@ export default function AdminOrderDetailPage({
             </div>
             <div className="px-6 py-4 space-y-2">
               <p className="text-sm font-semibold text-slate-800">{order.customerName || "—"}</p>
+              {order.customerPhone && (
+                <a
+                  href={`tel:${order.customerPhone}`}
+                  className="block text-sm font-medium text-[#32b0b0] hover:underline"
+                >
+                  {order.customerPhone}
+                </a>
+              )}
               <p className="text-sm text-slate-500">{order.customerEmail || "—"}</p>
             </div>
           </div>

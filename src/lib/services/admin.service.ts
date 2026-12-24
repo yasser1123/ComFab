@@ -7,7 +7,19 @@ import {
   productReviews,
   doctorProfiles,
 } from "@/lib/db/schema";
-import { eq, count, sum, sql, desc, gte } from "drizzle-orm";
+import { and, eq, count, ne, sum, sql, desc, gte } from "drizzle-orm";
+
+/** The account holder's name. Either half can be missing on Google accounts. */
+const accountName = sql<string>`coalesce(nullif(concat_ws(' ', ${users.firstName}, ${users.lastName}), ''), ${users.name}, ${users.email})`;
+
+/** Who an order goes to: the name and phone typed at checkout, if stored. */
+export const deliveryName = sql<string>`coalesce(${orders.customerName}, ${accountName})`;
+export const deliveryPhone = sql<
+  string | null
+>`coalesce(${orders.customerPhone}, ${users.phone})`;
+
+/** A cancelled order brought in nothing. Leave it out of every sum of money. */
+export const notCancelled = ne(orders.status, "cancelled");
 
 export const adminService = {
   /**
@@ -64,7 +76,7 @@ export const adminService = {
       db
         .select({ total: sum(orders.total) })
         .from(orders)
-        .where(gte(orders.createdAt, thirtyDaysAgo)),
+        .where(and(gte(orders.createdAt, thirtyDaysAgo), notCancelled)),
       db
         .select({ count: count() })
         .from(doctorProfiles)
@@ -102,7 +114,7 @@ export const adminService = {
         total: orders.total,
         paymentStatus: orders.paymentStatus,
         createdAt: orders.createdAt,
-        customerName: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
+        customerName: deliveryName,
         customerEmail: users.email,
       })
       .from(orders)
@@ -129,9 +141,9 @@ export const adminService = {
         trackingNumber: orders.trackingNumber,
         createdAt: orders.createdAt,
         updatedAt: orders.updatedAt,
-        customerName: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
+        customerName: deliveryName,
         customerEmail: users.email,
-        customerPhone: users.phone,
+        customerPhone: deliveryPhone,
       })
       .from(orders)
       .innerJoin(users, eq(orders.userId, users.id))
@@ -160,7 +172,7 @@ export const adminService = {
         isActive: users.isActive,
         createdAt: users.createdAt,
         orderCount: sql<number>`(SELECT COUNT(*) FROM orders WHERE orders.user_id = ${users.id})`,
-        totalSpent: sql<number>`COALESCE((SELECT SUM(total::numeric) FROM orders WHERE orders.user_id = ${users.id}), 0)`,
+        totalSpent: sql<number>`COALESCE((SELECT SUM(total::numeric) FROM orders WHERE orders.user_id = ${users.id} AND orders.status <> 'cancelled'), 0)`,
       })
       .from(users)
       .where(eq(users.role, "customer"))
@@ -178,7 +190,7 @@ export const adminService = {
         comment: productReviews.comment,
         isApproved: productReviews.isApproved,
         createdAt: productReviews.createdAt,
-        customerName: sql<string>`${users.firstName} || ' ' || ${users.lastName}`,
+        customerName: accountName,
         productName: products.name,
         productNameAr: products.nameAr,
       })

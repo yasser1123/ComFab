@@ -1,4 +1,4 @@
-import { db } from "@/lib/db";
+import { db, type Executor } from "@/lib/db";
 import {
   doctorProfiles,
   doctorDiscountTiers,
@@ -55,30 +55,32 @@ export const doctorService = {
       throw new Error("License number already registered");
     }
 
-    // Create doctor profile
-    const [profile] = await db
-      .insert(doctorProfiles)
-      .values({
-        userId,
-        medicalLicenseNumber: licenseNumber,
-        specialization: data.specialization,
-        hospitalOrClinic: data.hospitalOrClinic || null,
-        yearsOfExperience: data.yearsOfExperience ?? null,
-        medicalIdUrl: data.medicalIdUrl,
-        licenseDocumentUrl: data.licenseDocumentUrl || null,
-        additionalDocumentUrl: data.additionalDocumentUrl || null,
-        verificationStatus: "pending",
-        discountTierId: defaultTier?.id ?? null,
-      })
-      .returning();
+    return db.transaction(async (tx) => {
+      // Create doctor profile
+      const [profile] = await tx
+        .insert(doctorProfiles)
+        .values({
+          userId,
+          medicalLicenseNumber: licenseNumber,
+          specialization: data.specialization,
+          hospitalOrClinic: data.hospitalOrClinic || null,
+          yearsOfExperience: data.yearsOfExperience ?? null,
+          medicalIdUrl: data.medicalIdUrl,
+          licenseDocumentUrl: data.licenseDocumentUrl || null,
+          additionalDocumentUrl: data.additionalDocumentUrl || null,
+          verificationStatus: "pending",
+          discountTierId: defaultTier?.id ?? null,
+        })
+        .returning();
 
-    // Upgrade user role to "doctor"
-    await db
-      .update(users)
-      .set({ role: "doctor" })
-      .where(eq(users.id, userId));
+      // Upgrade user role to "doctor"
+      await tx
+        .update(users)
+        .set({ role: "doctor" })
+        .where(eq(users.id, userId));
 
-    return profile;
+      return profile;
+    });
   },
 
   /**
@@ -178,27 +180,41 @@ export const doctorService = {
   },
 
   /**
-   * Calculate discount percentage for a given quantity based on doctor's tier.
+   * The wholesale discount a customer gets on an order of this many pieces.
+   *
+   * Zero unless an admin approved their application. The cart, the checkout page
+   * and the order all ask here, so what is shown is what is applied.
    */
-  async getDiscountForQuantity(doctorProfileId: string, quantity: number) {
-    const [profile] = await db
+  async getDiscountForUser(
+    userId: string,
+    quantity: number,
+    executor: Executor = db
+  ): Promise<{
+    discountPercent: number;
+    tierName: string | null;
+    doctorProfileId: string | null;
+  }> {
+    const none = { discountPercent: 0, tierName: null, doctorProfileId: null };
+
+    const [profile] = await executor
       .select()
       .from(doctorProfiles)
-      .where(eq(doctorProfiles.id, doctorProfileId))
+      .where(eq(doctorProfiles.userId, userId))
       .limit(1);
 
-    if (!profile || profile.verificationStatus !== "approved" || !profile.discountTierId) {
-      return { discountPercent: 0, tierName: null };
+    if (!profile || profile.verificationStatus !== "approved") return none;
+    if (!profile.discountTierId) {
+      return { ...none, doctorProfileId: profile.id };
     }
 
-    const [tier] = await db
+    const [tier] = await executor
       .select()
       .from(doctorDiscountTiers)
       .where(eq(doctorDiscountTiers.id, profile.discountTierId))
       .limit(1);
 
     if (!tier || !tier.isActive) {
-      return { discountPercent: 0, tierName: null };
+      return { ...none, doctorProfileId: profile.id };
     }
 
     // Find the matching bracket
@@ -224,7 +240,11 @@ export const doctorService = {
       )
       .reduce((best, bracket) => Math.max(best, bracket.discountPercent), 0);
 
-    return { discountPercent, tierName: tier.name };
+    return {
+      discountPercent,
+      tierName: tier.name,
+      doctorProfileId: profile.id,
+    };
   },
 
   /**
@@ -252,7 +272,8 @@ export const doctorService = {
   async incrementUsage(
     doctorProfileId: string,
     pieces: number,
-    discountAmount: number
+    discountAmount: number,
+    executor: Executor = db
   ) {
     const now = new Date();
     const month = now.getMonth() + 1;
@@ -270,7 +291,7 @@ export const doctorService = {
     // The increments are expressed in SQL so the current value is read and
     // written inside the same statement, which is what makes concurrent
     // orders additive rather than last-write-wins.
-    await db
+    await executor
       .insert(doctorMonthlyUsage)
       .values({
         doctorProfileId,
@@ -290,5 +311,33 @@ export const doctorService = {
           discountTotal: sql`COALESCE(${doctorMonthlyUsage.discountTotal}, 0) + ${String(discountAmount)}::numeric`,
         },
       });
+  },
+
+  /**
+   * Take a cancelled order back out of the month it was counted in.
+   *
+   * Never below zero: a month that was corrected by hand must not go negative
+   * because an old order in it is cancelled later.
+   */
+  async decrementUsage(
+    doctorProfileId: string,
+    pieces: number,
+    discountTotal: string,
+    orderedAt: Date,
+    executor: Executor = db
+  ) {
+    await executor
+      .update(doctorMonthlyUsage)
+      .set({
+        piecesOrdered: sql`GREATEST(${doctorMonthlyUsage.piecesOrdered} - ${pieces}, 0)`,
+        discountTotal: sql`GREATEST(COALESCE(${doctorMonthlyUsage.discountTotal}, 0) - ${discountTotal}::numeric, 0)`,
+      })
+      .where(
+        and(
+          eq(doctorMonthlyUsage.doctorProfileId, doctorProfileId),
+          eq(doctorMonthlyUsage.month, orderedAt.getMonth() + 1),
+          eq(doctorMonthlyUsage.year, orderedAt.getFullYear())
+        )
+      );
   },
 };

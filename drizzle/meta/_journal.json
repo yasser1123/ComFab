@@ -71,6 +71,13 @@
       "when": 1788253110338,
       "tag": "0009_same_patriot",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798145323006,
+      "tag": "0010_safe_orders",
+      "breakpoints": true
     }
   ]
 }

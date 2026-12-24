@@ -1,6 +1,6 @@
-import { db } from "@/lib/db";
+import { db, type Executor } from "@/lib/db";
 import { carts, cartItems, productSizes, products } from "@/lib/db/schema";
-import { eq, and } from "drizzle-orm";
+import { eq, and, sql } from "drizzle-orm";
 import { minorToNumber, toMinor } from "@/lib/money";
 
 // ─── Types ─────────────────────────────────────────────────────────────────────
@@ -39,12 +39,16 @@ export const cartService = {
    * - If sessionId is provided, looks for a session cart
    * - Creates a new cart if none exists
    */
-  async getOrCreate(userId?: string, sessionId?: string): Promise<string> {
+  async getOrCreate(
+    userId?: string,
+    sessionId?: string,
+    executor: Executor = db
+  ): Promise<string> {
     // Existing cart, if there is one.
     const existingId = userId
-      ? await this.findByUser(userId)
+      ? await this.findByUser(userId, executor)
       : sessionId
-        ? await this.findBySession(sessionId)
+        ? await this.findBySession(sessionId, executor)
         : null;
 
     if (existingId) return existingId;
@@ -56,7 +60,7 @@ export const cartService = {
     // carts(user_id) mean one of them loses — onConflictDoNothing turns that
     // loss into an empty result rather than a thrown unique violation, and
     // the re-read below picks up the row the winner created.
-    const [cart] = await db
+    const [cart] = await executor
       .insert(carts)
       .values({
         userId: userId ?? null,
@@ -68,9 +72,9 @@ export const cartService = {
     if (cart) return cart.id;
 
     const settledId = userId
-      ? await this.findByUser(userId)
+      ? await this.findByUser(userId, executor)
       : sessionId
-        ? await this.findBySession(sessionId)
+        ? await this.findBySession(sessionId, executor)
         : null;
 
     if (!settledId) {
@@ -128,33 +132,22 @@ export const cartService = {
   },
 
   /**
-   * Add an item to the cart (or update quantity if it already exists).
+   * Add an item to the cart, on top of what is already there.
+   *
+   * One statement, so two quick taps on "add" count as two. Reading first and
+   * writing after let both taps read the same quantity, or both insert a line.
    */
-  async addItem(cartId: string, data: AddToCartInput) {
-    // Check if item already in cart
-    const [existing] = await db
-      .select()
-      .from(cartItems)
-      .where(and(eq(cartItems.cartId, cartId), eq(cartItems.sizeId, data.sizeId)))
-      .limit(1);
-
-    if (existing) {
-      // Update quantity
-      const [updated] = await db
-        .update(cartItems)
-        .set({ quantity: existing.quantity + data.quantity })
-        .where(eq(cartItems.id, existing.id))
-        .returning();
-      return updated;
-    }
-
-    // Insert new item
-    const [item] = await db
+  async addItem(cartId: string, data: AddToCartInput, executor: Executor = db) {
+    const [item] = await executor
       .insert(cartItems)
       .values({
         cartId,
         sizeId: data.sizeId,
         quantity: data.quantity,
+      })
+      .onConflictDoUpdate({
+        target: [cartItems.cartId, cartItems.sizeId],
+        set: { quantity: sql`${cartItems.quantity} + excluded.quantity` },
       })
       .returning();
 
@@ -168,8 +161,11 @@ export const cartService = {
    * against a session that has no cart is a no-op, not a reason to allocate
    * a row.
    */
-  async findBySession(sessionId: string): Promise<string | null> {
-    const [cart] = await db
+  async findBySession(
+    sessionId: string,
+    executor: Executor = db
+  ): Promise<string | null> {
+    const [cart] = await executor
       .select({ id: carts.id })
       .from(carts)
       .where(eq(carts.sessionId, sessionId))
@@ -181,8 +177,11 @@ export const cartService = {
   /**
    * Find an existing cart owned by a user, without creating one.
    */
-  async findByUser(userId: string): Promise<string | null> {
-    const [cart] = await db
+  async findByUser(
+    userId: string,
+    executor: Executor = db
+  ): Promise<string | null> {
+    const [cart] = await executor
       .select({ id: carts.id })
       .from(carts)
       .where(eq(carts.userId, userId))
@@ -224,31 +223,6 @@ export const cartService = {
   },
 
   /**
-   * Update quantity of a specific cart item.
-   */
-  async updateItem(itemId: string, quantity: number) {
-    if (quantity <= 0) {
-      return this.removeItem(itemId);
-    }
-
-    const [updated] = await db
-      .update(cartItems)
-      .set({ quantity })
-      .where(eq(cartItems.id, itemId))
-      .returning();
-
-    return updated ?? null;
-  },
-
-  /**
-   * Remove a specific item from the cart.
-   */
-  async removeItem(itemId: string) {
-    await db.delete(cartItems).where(eq(cartItems.id, itemId));
-    return { success: true };
-  },
-
-  /**
    * Clear all items from a cart.
    */
   async clear(cartId: string) {
@@ -282,30 +256,35 @@ export const cartService = {
 
   /**
    * Merge a guest (session) cart into a user cart after login.
+   *
+   * Every cart request after signing in tries this, and a page can send several
+   * at once. The guest cart is locked first, so the first request moves the
+   * items and the others find nothing left to move. Without the lock each one
+   * added the same items again, and the shopper paid for two of everything.
    */
   async mergeCarts(sessionId: string, userId: string) {
-    // Find session cart
-    const [sessionCart] = await db
-      .select()
-      .from(carts)
-      .where(eq(carts.sessionId, sessionId))
-      .limit(1);
+    await db.transaction(async (tx) => {
+      const [guestCart] = await tx
+        .select({ id: carts.id })
+        .from(carts)
+        .where(eq(carts.sessionId, sessionId))
+        .for("update");
 
-    if (!sessionCart) return;
+      if (!guestCart) return;
 
-    // Get or create user cart
-    const userCartId = await this.getOrCreate(userId);
+      const guestItems = await tx
+        .select({ sizeId: cartItems.sizeId, quantity: cartItems.quantity })
+        .from(cartItems)
+        .where(eq(cartItems.cartId, guestCart.id));
 
-    // Move items from session cart to user cart
-    const sessionItems = await this.getItems(sessionCart.id);
-    for (const item of sessionItems) {
-      await this.addItem(userCartId, {
-        sizeId: item.sizeId,
-        quantity: item.quantity,
-      });
-    }
+      if (guestItems.length > 0) {
+        const userCartId = await this.getOrCreate(userId, undefined, tx);
+        for (const item of guestItems) {
+          await this.addItem(userCartId, item, tx);
+        }
+      }
 
-    // Delete session cart
-    await db.delete(carts).where(eq(carts.id, sessionCart.id));
+      await tx.delete(carts).where(eq(carts.id, guestCart.id));
+    });
   },
 };

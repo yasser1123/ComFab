@@ -14,11 +14,12 @@ import {
   Eye,
 } from "lucide-react";
 import Link from "next/link";
+import { nextStatuses, type OrderStatus } from "@/lib/order-status";
 
 interface AdminOrder {
   id: string;
   orderNumber: string;
-  status: string;
+  status: OrderStatus;
   total: string;
   subtotal: string;
   shippingCost: string;
@@ -50,8 +51,6 @@ const statusOptions = [
   { value: "cancelled", label: "Cancelled" },
 ];
 
-const statusTransitions = ["pending", "confirmed", "processing", "shipped", "delivered", "cancelled"];
-
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -60,6 +59,7 @@ export default function AdminOrdersPage() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [trackingInput, setTrackingInput] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
 
   const fetchOrders = async (status?: string) => {
     setIsLoading(true);
@@ -79,8 +79,17 @@ export default function AdminOrdersPage() {
     fetchOrders(filterStatus);
   }, [filterStatus]);
 
-  const handleStatusUpdate = async (orderId: string, newStatus: string) => {
+  const handleStatusUpdate = async (orderId: string, newStatus: OrderStatus) => {
+    if (
+      newStatus === "cancelled" &&
+      !window.confirm(
+        "Cancel this order? Its items go back into stock, and it cannot be reopened."
+      )
+    ) {
+      return;
+    }
     setUpdatingId(orderId);
+    setErrorMsg("");
     try {
       const body: Record<string, string> = { orderId, status: newStatus };
       if (newStatus === "shipped" && trackingInput) {
@@ -97,6 +106,10 @@ export default function AdminOrdersPage() {
         await fetchOrders(filterStatus);
         setExpandedId(null);
         setTrackingInput("");
+      } else {
+        const data = await res.json().catch(() => null);
+        await fetchOrders(filterStatus);
+        setErrorMsg(data?.error ?? "Failed to update order status.");
       }
     } finally {
       setUpdatingId(null);
@@ -155,6 +168,15 @@ export default function AdminOrdersPage() {
           />
         </div>
       </div>
+
+      {errorMsg && (
+        <div
+          role="alert"
+          className="px-4 py-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-sm font-medium"
+        >
+          {errorMsg}
+        </div>
+      )}
 
       {/* Orders Table */}
       {isLoading ? (
@@ -305,18 +327,18 @@ export default function AdminOrdersPage() {
                               <span className="text-xs text-slate-500 font-medium">
                                 Update status:
                               </span>
-                              {statusTransitions.map((s) => (
+                              {nextStatuses(order.status).length === 0 && (
+                                <span className="text-xs text-slate-400">
+                                  This order is closed.
+                                </span>
+                              )}
+                              {nextStatuses(order.status).map((s) => (
                                 <Button
                                   key={s}
-                                  variant={
-                                    order.status === s ? "default" : "outline"
-                                  }
+                                  variant="outline"
                                   size="sm"
                                   className="text-xs h-7"
-                                  disabled={
-                                    order.status === s ||
-                                    updatingId === order.id
-                                  }
+                                  disabled={updatingId === order.id}
                                   onClick={() =>
                                     handleStatusUpdate(order.id, s)
                                   }

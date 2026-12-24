@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { adminService } from "@/lib/services/admin.service";
-import { orderService } from "@/lib/services/order.service";
+import { updateOrder } from "@/lib/admin-orders";
 import { adminOrderUpdateByIdSchema } from "@/lib/validators";
 import { logger } from "@/lib/logger";
 
@@ -28,7 +28,7 @@ export async function GET(req: NextRequest) {
 }
 
 /**
- * PUT /api/admin/orders — Update order status.
+ * PUT /api/admin/orders — Update an order from the list.
  * Body: { orderId, status, trackingNumber? }
  */
 export async function PUT(req: NextRequest) {
@@ -37,44 +37,17 @@ export async function PUT(req: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  try {
-    const parsed = adminOrderUpdateByIdSchema.safeParse(await req.json());
+  const parsed = adminOrderUpdateByIdSchema.safeParse(
+    await req.json().catch(() => null)
+  );
 
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: "Validation failed", details: parsed.error.flatten() },
-        { status: 400 }
-      );
-    }
-
-    const { orderId, status, trackingNumber } = parsed.data;
-
-    if (!status) {
-      return NextResponse.json(
-        { error: "status is required on this endpoint" },
-        { status: 400 }
-      );
-    }
-
-    const updated = await orderService.updateStatus(
-      orderId,
-      status,
-      trackingNumber ?? undefined
-    );
-
-    if (!updated) {
-      return NextResponse.json(
-        { error: "Order not found" },
-        { status: 404 }
-      );
-    }
-
-    return NextResponse.json({ order: updated });
-  } catch (error) {
-    logger.error("PUT /api/admin/orders error:", error);
+  if (!parsed.success) {
     return NextResponse.json(
-      { error: "Failed to update order" },
-      { status: 500 }
+      { error: "Validation failed", details: parsed.error.flatten() },
+      { status: 400 }
     );
   }
+
+  const { orderId, ...changes } = parsed.data;
+  return updateOrder(orderId, changes);
 }
