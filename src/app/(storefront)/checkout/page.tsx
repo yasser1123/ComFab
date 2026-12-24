@@ -144,17 +144,17 @@ export default function CheckoutPage() {
     : savedAddresses.find((address) => address.id === selectedAddressId);
 
   // Fetch doctor discount whenever cart changes
-  const loadDiscount = useCallback(async (totalPieces: number) => {
-    try {
-      const res = await fetch(`/api/doctor/discount?quantity=${totalPieces}`);
-      const data = await res.json();
-      setDiscountPercent(data.discountPercent || 0);
-      setDiscountTierName(data.tierName || null);
-    } catch {
-      setDiscountPercent(0);
-      setDiscountTierName(null);
-    }
-  }, []);
+  const loadDiscount = useCallback(
+    (totalPieces: number) =>
+      fetch(`/api/doctor/discount?quantity=${totalPieces}`)
+        .then((res) => res.json())
+        .catch(() => ({}))
+        .then((data) => {
+          setDiscountPercent(data.discountPercent || 0);
+          setDiscountTierName(data.tierName || null);
+        }),
+    []
+  );
 
   useEffect(() => {
     if (!session?.user?.id || count <= 0) return;
@@ -239,6 +239,9 @@ export default function CheckoutPage() {
         }),
       });
 
+      // No JSON means that the answer was cut short, or that something in front
+      // of the shop answered in its place. Either way it is not known whether
+      // the order was placed, the same as when no answer came.
       const data = await res.json();
 
       if (!res.ok) {
@@ -249,7 +252,9 @@ export default function CheckoutPage() {
           await syncFromServer();
           await loadDiscount(useCartStore.getState().totalItems());
         }
-        throw new Error(data.error || "تعذر تأكيد الطلب. حاول مرة أخرى");
+        setError(data.error || "تعذر تأكيد الطلب. حاول مرة أخرى");
+        setIsSubmitting(false);
+        return;
       }
 
       void trackEvent("purchase", { orderNumber: data.order.orderNumber });
@@ -261,8 +266,12 @@ export default function CheckoutPage() {
 
       // Navigate to confirmation page
       router.push(`/order-confirmation?order=${data.order.orderNumber}`);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "حدث خطأ أثناء إنشاء الطلب");
+    } catch {
+      // True because the key stays the same until an order succeeds: if this one
+      // did arrive, the next try gets that same order back.
+      setError(
+        "انقطع الاتصال قبل وصول الرد. حاول مرة أخرى، ولا تقلق: لن يُسجّل طلبك مرتين"
+      );
       setIsSubmitting(false);
     }
   };

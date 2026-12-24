@@ -122,3 +122,51 @@ it("a refreshed session does not change the address that was picked", async () =
   expect(pageText()).toContain("٢ شارع العمل");
   expect(pageText()).not.toContain("١ شارع البيت");
 });
+
+describe("when the connection drops while ordering", () => {
+  const alert = () => document.querySelector("[role=alert]")?.textContent;
+
+  async function fillAndConfirm() {
+    signedIn();
+    await show(<CheckoutPage />);
+    await type("#checkout-phone", "01000000000");
+    for (let step = 0; step < 3; step++) await click("استمرار");
+    await click("تأكيد الطلب");
+  }
+
+  it.each([
+    ["no answer at all", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["an answer cut short", async () => new Response('{"order":{"orderNu')],
+    ["a gateway's own page", async () => new Response("<html>", { status: 502 })],
+  ])("%s: says in Arabic that trying again is safe", async (_, order) => {
+    answers["/api/orders"] = order;
+    await fillAndConfirm();
+
+    expect(alert()).toContain("حاول مرة أخرى");
+    expect(alert()).toContain("لن يُسجّل طلبك مرتين");
+    expect(alert()).not.toMatch(/[a-z]/i);
+  });
+
+  it("and it is safe: the second try carries the same key", async () => {
+    const keys: string[] = [];
+    answers["/api/orders"] = async (init) => {
+      keys.push(new Headers(init!.headers).get("Idempotency-Key")!);
+      if (keys.length === 1) throw new TypeError("Failed to fetch");
+      return Response.json({ order: { orderNumber: "CF-1" } });
+    };
+    await fillAndConfirm();
+    await click("تأكيد الطلب");
+
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
+    expect(push).toHaveBeenCalledWith("/order-confirmation?order=CF-1");
+  });
+
+  it("still shows the server's own reason when it gives one", async () => {
+    answers["/api/orders"] = async () =>
+      Response.json({ error: "سلة التسوق فارغة" }, { status: 400 });
+    await fillAndConfirm();
+
+    expect(alert()).toBe("سلة التسوق فارغة");
+  });
+});

@@ -130,7 +130,7 @@ test("pressing again after the answer got lost gives the same order", async ({
     { times: 1 }
   );
   await confirm(page).click();
-  await expect(refusal(page)).toBeVisible();
+  await expect(refusal(page)).toContainText("لن يُسجّل طلبك مرتين");
 
   await confirm(page).click();
   await expect(page).toHaveURL(/\/order-confirmation\?order=CF-/);
