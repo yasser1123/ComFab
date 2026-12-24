@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import { notFound } from "next/navigation";
+import { requireAdminPage } from "@/lib/authz";
 import { db } from "@/lib/db";
 import { categories } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
@@ -18,6 +19,7 @@ async function getActiveCategories() {
 type Props = { params: Promise<{ id: string }> };
 
 export default async function EditStoryPage({ params }: Props) {
+  await requireAdminPage();
   const { id } = await params;
   const [story, cats] = await Promise.all([
     successStoriesService.getById(id),

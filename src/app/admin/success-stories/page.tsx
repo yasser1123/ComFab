@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Plus, Pencil, Eye } from "lucide-react";
 import { DeleteStoryButton } from "@/components/admin/DeleteStoryButton";
 import { Button } from "@/components/atoms/Button";
+import { requireAdminPage } from "@/lib/authz";
 import { successStoriesService } from "@/lib/services/stories.service";
 
 const statusStyles: Record<string, string> = {
@@ -17,6 +18,7 @@ const statusLabels: Record<string, string> = {
 };
 
 export default async function AdminStoriesPage() {
+  await requireAdminPage();
   const stories = await successStoriesService.list();
 
   return (

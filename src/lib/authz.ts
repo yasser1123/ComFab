@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 
@@ -72,6 +73,18 @@ export async function requireAdmin(): Promise<AuthResult> {
   }
 
   return gate;
+}
+
+/**
+ * For an admin page that loads its data itself, on the server. Call it first.
+ *
+ * `src/proxy.ts` already turns others away, but it goes by the role in the cookie.
+ * That is from when the browser last asked for its session, so somebody who keeps
+ * an old cookie keeps the old role there. This asks the way the API routes do.
+ */
+export async function requireAdminPage(): Promise<void> {
+  const gate = await requireAdmin();
+  if (!gate.ok) redirect("/");
 }
 
 /**

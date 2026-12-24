@@ -6,7 +6,10 @@ import AdminStoriesPage from "@/app/admin/success-stories/page";
 import { button, click, show } from "./render";
 
 const { refresh, list } = vi.hoisted(() => ({ refresh: vi.fn(), list: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }), redirect: vi.fn() }));
+vi.mock("@/lib/auth", () => ({
+  auth: async () => ({ user: { id: "1", role: "admin" } }),
+}));
 vi.mock("@/lib/services/stories.service", () => ({ successStoriesService: { list } }));
 
 const STORY = { id: "story-1", title: "Test", titleAr: "قصة تجريبية", status: "draft" };
