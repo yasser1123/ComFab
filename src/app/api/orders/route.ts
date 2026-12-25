@@ -1,15 +1,88 @@
 import { NextRequest, NextResponse } from "next/server";
-import { orderService, OutOfStockError } from "@/lib/services/order.service";
-import { cartService } from "@/lib/services/cart.service";
-import { addressService } from "@/lib/services/address.service";
+import { orderService } from "@/lib/services/order.service";
+import {
+  AddressNotFoundError,
+  EmptyCartError,
+  IdempotencyKeyTakenError,
+  OutOfStockError,
+  TotalChangedError,
+} from "@/lib/services/order-errors";
 import { getCartContext } from "@/lib/cart-context";
 import { createOrderSchema } from "@/lib/validators";
 import { requireUser, requireOwnership } from "@/lib/authz";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { db } from "@/lib/db";
+import { isLockTimeout } from "@/lib/db/errors";
 import { users } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
+import { fromMinor } from "@/lib/money";
 import { logger } from "@/lib/logger";
+
+/**
+ * Turn a refused order into an answer the checkout page can act on.
+ *
+ * `error` is shown to the shopper as it is, so it is in Arabic. `code` is for
+ * the page. Returns null for anything unexpected.
+ */
+function refusal(error: unknown): NextResponse | null {
+  if (error instanceof OutOfStockError) {
+    return NextResponse.json(
+      {
+        code: "OUT_OF_STOCK",
+        error: "بعض المنتجات لم تعد متاحة بالكمية المطلوبة",
+        lines: error.lines,
+      },
+      { status: 409 }
+    );
+  }
+
+  if (error instanceof TotalChangedError) {
+    return NextResponse.json(
+      {
+        code: "TOTAL_CHANGED",
+        error: "تغيّر إجمالي الطلب. راجع السلة والإجمالي ثم أكّد مرة أخرى",
+        total: fromMinor(error.totalMinor),
+      },
+      { status: 409 }
+    );
+  }
+
+  if (error instanceof EmptyCartError) {
+    return NextResponse.json(
+      { code: "EMPTY_CART", error: "سلة التسوق فارغة" },
+      { status: 400 }
+    );
+  }
+
+  if (error instanceof AddressNotFoundError) {
+    return NextResponse.json(
+      { code: "ADDRESS_NOT_FOUND", error: "عنوان الشحن غير موجود" },
+      { status: 404 }
+    );
+  }
+
+  if (error instanceof IdempotencyKeyTakenError) {
+    return NextResponse.json(
+      {
+        code: "KEY_TAKEN",
+        error: "تعذر تأكيد الطلب. أعد تحميل الصفحة وحاول مرة أخرى",
+      },
+      { status: 409 }
+    );
+  }
+
+  if (isLockTimeout(error)) {
+    return NextResponse.json(
+      {
+        code: "BUSY",
+        error: "الطلبات كثيرة الآن. لم يُسجّل طلبك بعد، حاول مرة أخرى",
+      },
+      { status: 503, headers: { "Retry-After": "2" } }
+    );
+  }
+
+  return null;
+}
 
 /**
  * POST /api/orders — Create an order from the current cart.
@@ -17,11 +90,20 @@ import { logger } from "@/lib/logger";
  * Requires authentication. Persists the delivery address and the contact
  * details captured at checkout: this is a cash-on-delivery shop, so an order
  * without an address and a phone number is undeliverable.
+ *
+ * Answers 201 for a new order, and 200 with the same order when this checkout
+ * attempt (its Idempotency-Key) has already produced one.
  */
 export async function POST(req: NextRequest) {
   // Order creation reserves stock and writes several rows; the idempotency key
   // stops honest double-submits, this stops deliberate flooding.
-  const limited = enforceRateLimit(req, "orders:create", 10, 60_000);
+  const limited = enforceRateLimit(
+    req,
+    "orders:create",
+    10,
+    60_000,
+    "محاولات كثيرة. انتظر دقيقة ثم حاول مرة أخرى"
+  );
   if (limited) return limited;
 
   const gate = await requireUser();
@@ -43,97 +125,49 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const body = await req.json();
-    const parsed = createOrderSchema.safeParse(body);
+    const parsed = createOrderSchema.safeParse(await req.json());
 
     if (!parsed.success) {
       return NextResponse.json(
         {
-          error: "Validation failed",
+          code: "INVALID",
+          error: "بعض البيانات غير صحيحة. راجع الاسم ورقم الهاتف والعنوان",
           details: parsed.error.flatten().fieldErrors,
         },
         { status: 400 }
       );
     }
 
-    const { customerInfo, shippingAddress, paymentMethod } = parsed.data;
-
-    // Resolve the delivery address to a row that exists and belongs to this
-    // user. A newly typed address is persisted here; it was previously read as
-    // `shippingAddress?.id`, which is always undefined for a new address, so
-    // the order was saved with no address at all.
-    let shippingAddressId: string;
-
-    if (shippingAddress) {
-      const created = await addressService.create(gate.user.id, shippingAddress);
-      shippingAddressId = created.id;
-    } else {
-      const owned = await addressService.getOwned(
-        parsed.data.shippingAddressId!,
-        gate.user.id
-      );
-
-      if (!owned) {
-        return NextResponse.json(
-          { error: "Shipping address not found" },
-          { status: 404 }
-        );
-      }
-
-      shippingAddressId = owned.id;
-    }
+    const { customerInfo, ...checkout } = parsed.data;
 
     // Same ownership rules as the cart routes: the buyer's own cart, resolved
     // by user id now that they are authenticated. This also folds in a guest
     // cart if they added items before signing in.
     const { cartId } = await getCartContext(req);
 
-    if (!cartId) {
-      return NextResponse.json({ error: "Cart is empty" }, { status: 400 });
-    }
-
-    const cartSummary = await cartService.getSummary(cartId);
-
-    if (cartSummary.totalItems === 0) {
-      return NextResponse.json({ error: "Cart is empty" }, { status: 400 });
-    }
-
-    // One key per checkout attempt, supplied by the client. A repeated submit
-    // returns the original order instead of creating a second one.
-    const idempotencyKey =
-      req.headers.get("Idempotency-Key")?.slice(0, 100) || undefined;
-
-    const order = await orderService.create({
+    const { replayed, ...order } = await orderService.create({
+      ...checkout,
       userId: gate.user.id,
       cartId,
-      shippingAddressId,
-      paymentMethod,
       customerName: customerInfo.name,
       customerPhone: customerInfo.phone,
-      idempotencyKey,
+      // One key per checkout attempt, supplied by the client. A repeated submit
+      // returns the original order instead of creating a second one.
+      idempotencyKey:
+        req.headers.get("Idempotency-Key")?.slice(0, 100) || undefined,
     });
 
-    return NextResponse.json({ order }, { status: 201 });
+    return NextResponse.json({ order }, { status: replayed ? 200 : 201 });
   } catch (error) {
+    const refused = refusal(error);
+    if (refused) return refused;
+
     logger.error("POST /api/orders error:", error);
 
-    if (error instanceof OutOfStockError) {
-      return NextResponse.json(
-        {
-          error: "بعض المنتجات لم تعد متاحة بالكمية المطلوبة",
-          lines: error.lines,
-        },
-        { status: 409 }
-      );
-    }
-
-    if (error instanceof Error && error.message === "Cart is empty") {
-      return NextResponse.json({ error: "Cart is empty" }, { status: 400 });
-    }
-
-    // Do not echo internal error messages back to the caller.
+    // Do not echo internal error messages back to the caller. Trying again is
+    // always safe: the page keeps its idempotency key until an order succeeds.
     return NextResponse.json(
-      { error: "Failed to create order" },
+      { error: "تعذر تأكيد الطلب الآن. حاول مرة أخرى، ولن يتكرر الطلب" },
       { status: 500 }
     );
   }

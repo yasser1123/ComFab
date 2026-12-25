@@ -35,7 +35,7 @@ export function Navbar() {
   const [searchQuery, setSearchQuery] = useState("");
   const [mobileSearchOpen, setMobileSearchOpen] = useState(false);
   const [avatarError, setAvatarError] = useState(false);
-  const { totalItems, openDrawer } = useCartStore();
+  const { items, openDrawer } = useCartStore();
   const { data: session } = useSession();
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -48,7 +48,10 @@ export function Navbar() {
     }
   };
 
-  const count = totalItems();
+  // From `items`, not from totalItems(): that reads the live store, which already
+  // has the cart from localStorage while React is still matching this bar with the
+  // server's HTML, where the cart is always empty.
+  const count = items.reduce((sum, item) => sum + item.quantity, 0);
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {

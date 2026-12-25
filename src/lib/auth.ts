@@ -14,6 +14,7 @@ import {
 } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
+import { googleKeys } from "@/lib/env";
 import { rateLimit } from "@/lib/rate-limit";
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
@@ -81,19 +82,22 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         };
       },
     }),
-    GoogleProvider({
-      clientId: process.env.GOOGLE_CLIENT_ID,
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET,
-      profile(profile) {
-        return {
-          id: profile.sub,
-          name: profile.name,
-          email: profile.email,
-          image: profile.picture,
-          role: "customer", // Default role
-        };
-      },
-    }),
+    ...(googleKeys
+      ? [
+          GoogleProvider({
+            ...googleKeys,
+            profile(profile) {
+              return {
+                id: profile.sub,
+                name: profile.name,
+                email: profile.email,
+                image: profile.picture,
+                role: "customer", // Default role
+              };
+            },
+          }),
+        ]
+      : []),
   ],
   callbacks: {
     async signIn({ user }) {
@@ -116,23 +120,30 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.picture = user.image ?? token.picture;
       }
 
-      // Re-check isActive every 5 minutes to invalidate sessions of blocked users
-      // without adding a DB query to every single authenticated request.
+      // The token is a copy of the account, and lives for 30 days. Every 5 minutes,
+      // look at the account again: it may have been blocked or deleted, or its role
+      // given or taken away. Not on every request, to spare the database.
       const nowSecs = Math.floor(Date.now() / 1000);
       const lastCheck = (token.activeCheckedAt as number) ?? 0;
       const CHECK_INTERVAL_SECS = 5 * 60; // 5 minutes
       if (token.id && nowSecs - lastCheck > CHECK_INTERVAL_SECS) {
         try {
           const [dbUser] = await db
-            .select({ isActive: users.isActive })
+            .select({ isActive: users.isActive, role: users.role })
             .from(users)
             .where(eq(users.id, token.id as string))
             .limit(1);
-          if (dbUser && !dbUser.isActive) {
-            token.error = "BlockedAccount";
-          } else {
+
+          // Deleted. Without a token there is no session, and the cookie is cleared.
+          if (!dbUser) return null;
+
+          if (dbUser.isActive) {
             delete token.error;
+          } else {
+            token.error = "BlockedAccount";
           }
+          token.role = dbUser.role;
+          if (dbUser.role !== "doctor") delete token.doctorStatus;
           token.activeCheckedAt = nowSecs;
         } catch {
           // keep previous state on transient errors

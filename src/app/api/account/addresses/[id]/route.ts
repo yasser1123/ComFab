@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { addressService } from "@/lib/services/address.service";
+import { updateAddressSchema } from "@/lib/validators";
 import { logger } from "@/lib/logger";
 
 /**
@@ -17,8 +18,17 @@ export async function PUT(
 
   try {
     const { id } = await params;
-    const body = await req.json();
-    const updated = await addressService.update(id, session.user.id, body);
+    const parsed = updateAddressSchema.safeParse(
+      await req.json().catch(() => null)
+    );
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: "Validation failed", details: parsed.error.flatten().fieldErrors },
+        { status: 400 }
+      );
+    }
+
+    const updated = await addressService.update(id, session.user.id, parsed.data);
 
     if (!updated) {
       return NextResponse.json(

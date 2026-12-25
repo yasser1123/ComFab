@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
 import { discountTierService } from "@/lib/services/discount-tier.service";
-import { discountTierSchema } from "@/lib/validators";
+import { discountTierSchema, updateDiscountTierSchema } from "@/lib/validators";
 import { logger } from "@/lib/logger";
 
 export async function GET() {
@@ -57,7 +57,7 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: "Tier ID is required" }, { status: 400 });
     }
 
-    const parsed = discountTierSchema.partial().safeParse(data);
+    const parsed = updateDiscountTierSchema.safeParse(data);
     if (!parsed.success) {
       return NextResponse.json(
         { error: "Validation failed", details: parsed.error.flatten().fieldErrors },

@@ -1,4 +1,11 @@
 import { z } from "zod";
+import { ORDER_STATUSES } from "@/lib/order-status";
+
+// Zod compiles its schemas with `new Function` when the browser lets it, and
+// tries as soon as the first one is made. The security policy forbids that, so
+// every page with a form reported a violation. This has to come before the
+// schemas. The browser gets all of its schemas from this file.
+z.config({ jitless: true });
 
 /**
  * Email, normalised.
@@ -45,7 +52,21 @@ export const registerSchema = z
 
 // ─── Product Validators ──────────────────────────────────────────────────────
 
-export const createProductSchema = z.object({
+/**
+ * Where a picture is: a full address, or a path on this site such as
+ * "/catalogue/burn-vest.webp". Not "//host/x", which is another site.
+ */
+export const imageSchema = z.union([
+  z.url({ protocol: /^https?$/ }),
+  z.string().regex(/^\/(?![/\\])/, "Expected an image address"),
+]);
+
+/**
+ * The fields alone, without defaults. Defaults belong to creating only: in Zod 4
+ * `.partial()` keeps them, so an update made from the create schema also resets
+ * every field it was not sent. Success stories and discount tiers do the same.
+ */
+const productFields = z.object({
   name: z.string().min(1, "Product name is required"),
   nameAr: z.string().min(1, "Arabic product name is required"),
   slug: z.string().min(1),
@@ -56,13 +77,29 @@ export const createProductSchema = z.object({
   shortDescriptionAr: z.string().optional(),
   basePrice: z.string().or(z.number()),
   sku: z.string().min(1),
-  images: z.array(z.url()).default([]),
-  isActive: z.boolean().default(true),
-  sizingCustomizable: z.boolean().default(false),
+  images: z.array(imageSchema),
+  isActive: z.boolean(),
+  sizingCustomizable: z.boolean(),
   metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
-export const updateProductSchema = createProductSchema.partial();
+export const createProductSchema = productFields.extend({
+  images: productFields.shape.images.default([]),
+  isActive: productFields.shape.isActive.default(true),
+  sizingCustomizable: productFields.shape.sizingCustomizable.default(false),
+});
+
+export const updateProductSchema = productFields.partial();
+
+/** Units to add to a size, or to take away. The limit is there to catch typos. */
+export const stockChangeSchema = z.object({
+  change: z
+    .number()
+    .int()
+    .min(-10_000)
+    .max(10_000)
+    .refine((change) => change !== 0, "Nothing to change"),
+});
 
 // ─── Category Validators ─────────────────────────────────────────────────────
 
@@ -103,23 +140,30 @@ export const createReviewSchema = z.object({
 
 // ─── Success Story Validators ────────────────────────────────────────────────
 
-export const createSuccessStorySchema = z.object({
+const successStoryFields = z.object({
   title: z.string().min(1, "Title is required"),
   titleAr: z.string().min(1, "Arabic title is required"),
   excerpt: z.string().optional(),
   excerptAr: z.string().optional(),
   fullStory: z.string().optional(),
   fullStoryAr: z.string().optional(),
-  beforeImages: z.array(z.url()).default([]),
-  afterImages: z.array(z.url()).default([]),
+  beforeImages: z.array(z.url()),
+  afterImages: z.array(z.url()),
   patientName: z.string().optional(),
-  isAnonymous: z.boolean().default(true),
+  isAnonymous: z.boolean(),
   patientQuote: z.string().optional(),
   patientQuoteAr: z.string().optional(),
   categoryId: z.uuid().optional(),
-  productSlugs: z.array(z.string()).default([]),
+  productSlugs: z.array(z.string()),
   consentGiven: z.boolean(),
   treatmentDate: z.iso.datetime().optional(),
+});
+
+export const createSuccessStorySchema = successStoryFields.extend({
+  beforeImages: successStoryFields.shape.beforeImages.default([]),
+  afterImages: successStoryFields.shape.afterImages.default([]),
+  isAnonymous: successStoryFields.shape.isAnonymous.default(true),
+  productSlugs: successStoryFields.shape.productSlugs.default([]),
 });
 
 // ─── Success Story Admin Payloads ────────────────────────────────────────────
@@ -132,8 +176,10 @@ export const createStoryPayloadSchema = createSuccessStorySchema.extend({
   sortOrder: z.number().int().default(0),
 });
 
-/** Admin update payload: every field optional. */
-export const updateStoryPayloadSchema = createStoryPayloadSchema.partial();
+/** Admin update payload: every field optional, and none filled in. */
+export const updateStoryPayloadSchema = successStoryFields
+  .extend({ status: storyStatusSchema, sortOrder: z.number().int() })
+  .partial();
 
 // ─── Newsletter Validator ────────────────────────────────────────────────────
 
@@ -154,6 +200,25 @@ export const createAddressSchema = z.object({
   country: z.string().default("Egypt"),
   isDefault: z.boolean().default(false),
 });
+
+/**
+ * What an owner may change on an address. Anything else is dropped, above all
+ * `userId`: the row used to be updated with whatever was sent, which let a
+ * customer put an address into someone else's account.
+ */
+export const updateAddressSchema = z
+  .object({
+    label: z.string(),
+    line1: z.string().min(1, "Address line 1 is required"),
+    line2: z.string().nullable(),
+    city: z.string().min(1, "City is required"),
+    state: z.string().nullable(),
+    zip: z.string().nullable(),
+    country: z.string(),
+    isDefault: z.boolean(),
+  })
+  .partial()
+  .refine((changes) => Object.keys(changes).length > 0, "Nothing to change");
 
 // ─── Order Validators ────────────────────────────────────────────────────────
 
@@ -189,6 +254,12 @@ export const createOrderSchema = z
     shippingAddressId: z.uuid().optional(),
     shippingAddress: createAddressSchema.optional(),
     paymentMethod: paymentMethodSchema.default("cash_on_delivery"),
+    // What the checkout page showed, as a decimal string. The server works out
+    // the total itself and only uses this to notice that the two differ.
+    expectedTotal: z
+      .string()
+      .regex(/^\d+\.\d{2}$/, "Expected an amount such as 1250.00")
+      .optional(),
   })
   .refine(
     (d) => Boolean(d.shippingAddressId) !== Boolean(d.shippingAddress),
@@ -200,14 +271,7 @@ export const createOrderSchema = z
 
 // ─── Admin Order Validators ──────────────────────────────────────────────────
 
-export const orderStatusSchema = z.enum([
-  "pending",
-  "confirmed",
-  "processing",
-  "shipped",
-  "delivered",
-  "cancelled",
-]);
+export const orderStatusSchema = z.enum(ORDER_STATUSES);
 
 export const paymentStatusSchema = z.enum([
   "pending",
@@ -272,7 +336,7 @@ const discountBracketSchema = z
     path: ["maxQuantity"],
   });
 
-export const discountTierSchema = z.object({
+const discountTierFields = z.object({
   name: z.string().min(1, "Tier name is required"),
   description: z.string().optional(),
   tiers: z
@@ -305,9 +369,16 @@ export const discountTierSchema = z.object({
       },
       { message: "Discount brackets must not overlap" }
     ),
-  isDefault: z.boolean().default(false),
-  isActive: z.boolean().default(true),
+  isDefault: z.boolean(),
+  isActive: z.boolean(),
 });
+
+export const discountTierSchema = discountTierFields.extend({
+  isDefault: discountTierFields.shape.isDefault.default(false),
+  isActive: discountTierFields.shape.isActive.default(true),
+});
+
+export const updateDiscountTierSchema = discountTierFields.partial();
 
 // ─── Query Params ────────────────────────────────────────────────────────────
 
@@ -322,7 +393,6 @@ export const productListQuerySchema = z.object({
   /** Size label, e.g. "M". Matches products offering that size. */
   size: z.string().max(20).optional(),
   sortBy: z.enum(["price_asc", "price_desc", "newest", "rating"]).default("newest"),
-  status: z.enum(["active", "all"]).default("active"),
 });
 
 /**

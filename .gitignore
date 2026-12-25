@@ -46,6 +46,9 @@ test-results/
 playwright-report/
 blob-report/
 
+# Database of `npm run db:local`
+.local-db/
+
 # Drizzle
 # NOTE: drizzle/meta/ is intentionally tracked. The journal records which
 # migrations exist and the snapshots are what `drizzle-kit generate` diffs

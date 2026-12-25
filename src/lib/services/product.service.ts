@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 import { db } from "@/lib/db";
 import { products, productSizes, productTags, categories } from "@/lib/db/schema";
 import { eq, and, or, ilike, gte, lte, desc, asc, count, exists, sql } from "drizzle-orm";
+import { sortSizes } from "@/lib/size-order";
 import type { ProductListQuery, CreateProductInput, UpdateProductInput } from "@/lib/validators";
 
 // Cached category slug → id resolver (300s TTL, invalidated on category mutations)
@@ -34,19 +35,37 @@ const getSizeLabels = unstable_cache(
   { revalidate: 300, tags: ["products"] }
 );
 
+/** The row alone, once per request however many callers ask for it. */
+const getActiveProduct = cache(async (slug: string) => {
+  const [product] = await db
+    .select()
+    .from(products)
+    .where(and(eq(products.slug, slug), eq(products.isActive, true)))
+    .limit(1);
+
+  return product ?? null;
+});
+
+/** Fewer units left than were to be taken away. Nothing was changed. */
+export class NotEnoughStockError extends Error {
+  readonly available: number;
+
+  constructor(available: number) {
+    super(`Cannot take away that many: only ${available} left`);
+    this.name = "NotEnoughStockError";
+    this.available = available;
+  }
+}
+
 export const productService = {
   listSizeLabels: getSizeLabels,
 
+  /** The products the shop shows. The admin's list, with the hidden ones, is listAdmin. */
   async list(params: ProductListQuery) {
-    const { page, limit, category, search, minPrice, maxPrice, sortBy, status, size } =
-      params;
+    const { page, limit, category, search, minPrice, maxPrice, sortBy, size } = params;
     const offset = (page - 1) * limit;
 
-    const conditions = [];
-
-    if (status === "active") {
-      conditions.push(eq(products.isActive, true));
-    }
+    const conditions = [eq(products.isActive, true)];
 
     if (category) {
       const catId = await getCategoryIdBySlug(category);
@@ -113,14 +132,14 @@ export const productService = {
           categoryId: products.categoryId,
         })
         .from(products)
-        .where(conditions.length ? and(...conditions) : undefined)
+        .where(and(...conditions))
         .orderBy(orderBy)
         .limit(limit)
         .offset(offset),
       db
         .select({ total: count() })
         .from(products)
-        .where(conditions.length ? and(...conditions) : undefined),
+        .where(and(...conditions)),
     ]);
 
     return {
@@ -150,12 +169,7 @@ export const productService = {
    * stock levels, which must not be shared across requests.
    */
   getBySlug: cache(async (slug: string) => {
-    const [product] = await db
-      .select()
-      .from(products)
-      .where(and(eq(products.slug, slug), eq(products.isActive, true)))
-      .limit(1);
-
+    const product = await getActiveProduct(slug);
     if (!product) return null;
 
     const [sizes, tags] = await Promise.all([
@@ -166,8 +180,19 @@ export const productService = {
       db.select().from(productTags).where(eq(productTags.productId, product.id)),
     ]);
 
-    return { ...product, sizes, tags };
+    return { ...product, sizes: sortSizes(sizes), tags };
   }),
+
+  /**
+   * Whether the shop shows this product.
+   *
+   * One query by a unique index, shared with getBySlug on the same request. It
+   * has to stay this small: Next also runs it for every product link that
+   * scrolls into view, to have the page's skeleton ready for the click.
+   */
+  async isListed(slug: string) {
+    return (await getActiveProduct(slug)) !== null;
+  },
 
   /**
    * Admin: list all products with category info (no active filter).
@@ -246,7 +271,7 @@ export const productService = {
       db.select().from(productTags).where(eq(productTags.productId, product.id)),
     ]);
 
-    return { ...product, sizes, tags };
+    return { ...product, sizes: sortSizes(sizes), tags };
   },
 
   /**
@@ -258,51 +283,55 @@ export const productService = {
   }) {
     const { sizes, tags, ...productData } = input;
 
-    const [newProduct] = await db
-      .insert(products)
-      .values({
-        name: productData.name,
-        nameAr: productData.nameAr,
-        slug: productData.slug,
-        categoryId: productData.categoryId,
-        description: productData.description,
-        descriptionAr: productData.descriptionAr,
-        shortDescription: productData.shortDescription,
-        shortDescriptionAr: productData.shortDescriptionAr,
-        basePrice: String(productData.basePrice),
-        sku: productData.sku,
-        images: productData.images ?? [],
-        isActive: productData.isActive ?? true,
-        sizingCustomizable: productData.sizingCustomizable ?? false,
-        metadata: productData.metadata,
-      })
-      .returning();
+    // All of it or none: a duplicate size SKU used to leave a product with no
+    // sizes behind, and saving again then failed on its slug.
+    return db.transaction(async (tx) => {
+      const [newProduct] = await tx
+        .insert(products)
+        .values({
+          name: productData.name,
+          nameAr: productData.nameAr,
+          slug: productData.slug,
+          categoryId: productData.categoryId,
+          description: productData.description,
+          descriptionAr: productData.descriptionAr,
+          shortDescription: productData.shortDescription,
+          shortDescriptionAr: productData.shortDescriptionAr,
+          basePrice: String(productData.basePrice),
+          sku: productData.sku,
+          images: productData.images ?? [],
+          isActive: productData.isActive ?? true,
+          sizingCustomizable: productData.sizingCustomizable ?? false,
+          metadata: productData.metadata,
+        })
+        .returning();
 
-    // Insert sizes if provided
-    if (sizes && sizes.length > 0) {
-      await db.insert(productSizes).values(
-        sizes.map((s) => ({
-          productId: newProduct.id,
-          sizeLabel: s.sizeLabel,
-          sizeType: s.sizeType ?? ("standard" as const),
-          priceModifier: s.priceModifier ?? "0",
-          stockQuantity: s.stockQuantity ?? 0,
-          sku: s.sku,
-        }))
-      );
-    }
+      // Insert sizes if provided
+      if (sizes && sizes.length > 0) {
+        await tx.insert(productSizes).values(
+          sizes.map((s) => ({
+            productId: newProduct.id,
+            sizeLabel: s.sizeLabel,
+            sizeType: s.sizeType ?? ("standard" as const),
+            priceModifier: s.priceModifier ?? "0",
+            stockQuantity: s.stockQuantity ?? 0,
+            sku: s.sku,
+          }))
+        );
+      }
 
-    // Insert tags if provided
-    if (tags && tags.length > 0) {
-      await db.insert(productTags).values(
-        tags.map((tag) => ({
-          productId: newProduct.id,
-          tag,
-        }))
-      );
-    }
+      // Insert tags if provided
+      if (tags && tags.length > 0) {
+        await tx.insert(productTags).values(
+          tags.map((tag) => ({
+            productId: newProduct.id,
+            tag,
+          }))
+        );
+      }
 
-    return newProduct;
+      return newProduct;
+    });
   },
 
   /**
@@ -335,6 +364,35 @@ export const productService = {
       .returning();
 
     return updated ?? null;
+  },
+
+  /**
+   * Admin: add units to a size, or take some away with a negative change.
+   *
+   * Takes the change and not the new total, which would undo every order placed
+   * since the admin opened the page. The check and the change are one statement:
+   * Postgres holds the row while it runs, so an order for the same size waits and
+   * then counts from the new number.
+   *
+   * Returns null when there is no such size.
+   */
+  async changeStock(sizeId: string, change: number) {
+    const after = sql`${productSizes.stockQuantity} + ${change}`;
+
+    const [changed] = await db
+      .update(productSizes)
+      .set({ stockQuantity: after })
+      .where(and(eq(productSizes.id, sizeId), sql`${after} >= 0`))
+      .returning();
+    if (changed) return changed;
+
+    // Nothing matched: either there is no such size, or it has too few.
+    const [size] = await db
+      .select({ available: productSizes.stockQuantity })
+      .from(productSizes)
+      .where(eq(productSizes.id, sizeId));
+    if (!size) return null;
+    throw new NotEnoughStockError(size.available);
   },
 
   /**

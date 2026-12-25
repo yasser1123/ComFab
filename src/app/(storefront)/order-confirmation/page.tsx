@@ -155,20 +155,6 @@ function OrderConfirmationContent() {
               </Link>
             </Button>
           </div>
-
-          {/* Contact */}
-          <div className="text-center p-6 rounded-2xl gradient-section border border-[#32b0b0]/10">
-            <p className="text-sm text-slate-500 mb-2">
-              هل تحتاج مساعدة؟ تواصل معنا
-            </p>
-            <a
-              href="tel:+201000000000"
-              className="text-lg font-bold gradient-text hover:opacity-80 transition-opacity"
-              dir="ltr"
-            >
-              +20 100 000 0000
-            </a>
-          </div>
         </div>
       </div>
 

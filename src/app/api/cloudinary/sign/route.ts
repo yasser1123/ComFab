@@ -22,7 +22,12 @@ cloudinary.config({
  *   overwrite, invalidate  — would allow replacing existing assets in place
  *   public_id              — combined with overwrite, lets a caller target any
  *                            existing asset by name
- *   type, resource_type    — pinned server-side below
+ *   type                   — where and how the file is delivered. An upload that
+ *                            sends one does not match the signature
+ *   resource_type          — cannot be pinned here. It is part of the upload
+ *                            address, which Cloudinary leaves out of the
+ *                            signature: whoever holds one can also upload a video
+ *                            or a raw file. That only admins get one is the guard
  *   notification_url       — would turn uploads into an SSRF trigger
  */
 const SIGNABLE_KEYS = [

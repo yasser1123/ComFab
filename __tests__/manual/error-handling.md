@@ -31,7 +31,7 @@
 ## How to Test Error Boundaries
 
 ### E3 — Storefront Error Boundary
-1. Open `src/app/(storefront)/products/page.tsx`
+1. Open `src/app/(storefront)/products/(list)/page.tsx`
 2. Add `throw new Error("Test error boundary")` at the top of the component
 3. Visit `/products`
 4. ✅ Should see error UI, not a white screen

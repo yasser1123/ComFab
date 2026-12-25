@@ -38,6 +38,8 @@ export const viewport: Viewport = {
 
 // ─── Metadata ─────────────────────────────────────────────────────────────
 export const metadata: Metadata = {
+  // Product pictures can be paths on this site. Link previews need full addresses.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"),
   title: {
     default: "ComFab — ملابس طبية ضاغطة | Medical Compression Garments",
     template: "%s | ComFab",

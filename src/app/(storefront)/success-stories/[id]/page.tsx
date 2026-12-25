@@ -1,41 +1,14 @@
 import { notFound } from "next/navigation";
-import { db } from "@/lib/db";
-import { successStories, categories } from "@/lib/db/schema";
-import { eq, and } from "drizzle-orm";
+import { getPublishedStory } from "@/lib/services/stories.service";
 import Link from "next/link";
 import { ArrowRight, Calendar, Tag } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
-
-async function getStory(id: string) {
-  try {
-    const rows = await db
-      .select({
-        story: successStories,
-        category: {
-          id: categories.id,
-          nameAr: categories.nameAr,
-          name: categories.name,
-          slug: categories.slug,
-        },
-      })
-      .from(successStories)
-      .leftJoin(categories, eq(successStories.categoryId, categories.id))
-      .where(
-        and(eq(successStories.id, id), eq(successStories.status, "published"))
-      )
-      .limit(1);
-
-    return rows[0] ? { ...rows[0].story, category: rows[0].category } : null;
-  } catch {
-    return null;
-  }
-}
 
 type Props = { params: Promise<{ id: string }> };
 
 export default async function StoryDetailPage({ params }: Props) {
   const { id } = await params;
-  const story = await getStory(id);
+  const story = await getPublishedStory(id);
 
   if (!story) notFound();
 

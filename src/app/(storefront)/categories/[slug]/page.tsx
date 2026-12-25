@@ -8,6 +8,7 @@ import { Pagination } from "@/components/atoms/Pagination";
 import { SectionLabel } from "@/components/atoms/SectionLabel";
 import { EmptyState } from "@/components/atoms/EmptyState";
 import { CategorySortSelect } from "@/components/molecules/CategorySortSelect";
+import { LaunchNotice } from "@/components/storefront/LaunchNotice";
 import { ChevronRight, Mail, Package } from "lucide-react";
 import type { Metadata } from "next";
 
@@ -38,13 +39,7 @@ export default async function CategoryPage({
 }) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
 
-  let category;
-  try {
-    category = await categoryService.getBySlug(slug);
-  } catch {
-    category = null;
-  }
-
+  const category = await categoryService.getBySlug(slug);
   if (!category) notFound();
 
   const isComingSoon = category.status !== "active";
@@ -71,21 +66,7 @@ export default async function CategoryPage({
           <div className="bg-white rounded-2xl border border-[var(--outline-variant)]/20 p-8 shadow-sm max-w-md mx-auto mb-8">
             <Mail className="h-8 w-8 text-[var(--primary)] mx-auto mb-4" />
             <h3 className="font-bold mb-4 text-[var(--on-surface)]">أعلمني عند الإطلاق</h3>
-            <form className="flex gap-3" action="/api/newsletter" method="POST">
-              <input
-                type="email"
-                name="email"
-                placeholder="بريدك الإلكتروني"
-                className="flex-1 rounded-xl border border-[var(--outline-variant)]/30 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20"
-                required
-              />
-              <button
-                type="submit"
-                className="px-5 py-2.5 rounded-xl bg-[var(--primary)] text-white text-sm font-bold hover:bg-[var(--primary-container)] transition-colors"
-              >
-                إرسال
-              </button>
-            </form>
+            <LaunchNotice categoryId={category.id} />
           </div>
 
           <Link
@@ -110,7 +91,6 @@ export default async function CategoryPage({
       limit: 12,
       category: slug,
       sortBy,
-      status: "active",
     });
   } catch {
     /* keep empty */

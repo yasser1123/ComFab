@@ -96,13 +96,6 @@ export default async function SuccessStoriesPage({ searchParams }: Props) {
               >
                 تصفح المنتجات
               </Link>
-              <Link
-                href="/contact"
-                className="text-[var(--primary)] font-bold text-sm flex items-center gap-2 group"
-              >
-                شارك قصتك
-                <span className="group-hover:translate-x-1 transition-transform">→</span>
-              </Link>
             </div>
           </div>
 
@@ -133,35 +126,6 @@ export default async function SuccessStoriesPage({ searchParams }: Props) {
                 <BookOpen className="h-20 w-20 text-[var(--outline-variant)] opacity-30" />
               </div>
             )}
-
-            {/* Floating stat card */}
-            <div className="absolute -bottom-6 -end-4 backdrop-blur-md bg-white/80 border border-white/30 rounded-2xl p-5 shadow-xl max-w-[180px]">
-              <div className="text-3xl font-heading font-bold text-[var(--secondary)] mb-1">98.4%</div>
-              <div className="text-[10px] font-bold uppercase tracking-widest text-[var(--on-surface-variant)]">
-                رضا المرضى
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Pull quote ──────────────────────────────────────────── */}
-      <section className="py-20 px-4 md:px-8 bg-[var(--surface-container)]">
-        <div className="max-w-4xl mx-auto text-center">
-          <span className="text-[var(--primary)] text-6xl font-black opacity-20 leading-none block mb-4">
-            &ldquo;
-          </span>
-          <blockquote className="font-heading text-2xl md:text-4xl font-light leading-snug text-[var(--on-surface)] italic mb-8">
-            لم تُحسّن منتجات كومفاب عملية تعافيّ فحسب، بل أعادت إليّ الثقة بنفسي وأعادت حياتي.
-          </blockquote>
-          <div className="flex items-center justify-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-[var(--primary-fixed)] flex items-center justify-center font-bold text-[var(--on-primary-fixed)] text-sm">
-              م.أ
-            </div>
-            <div className="text-start">
-              <p className="text-sm font-bold text-[var(--on-surface)]">م. أ — مريض سابق</p>
-              <p className="text-xs text-[var(--outline)]">مصر، 2024</p>
-            </div>
           </div>
         </div>
       </section>

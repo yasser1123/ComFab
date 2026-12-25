@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { ShoppingCart, Check, Loader2, X } from "lucide-react";
+import { useAnalytics } from "@/hooks/use-analytics";
 import { useCartStore } from "@/lib/stores/cart.store";
 
 interface Size {
@@ -42,6 +43,7 @@ export function QuickAddButton({
   const [error, setError] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const { addItem, openDrawer } = useCartStore();
+  const { trackEvent } = useAnalytics();
 
   // Close picker on outside click
   useEffect(() => {
@@ -103,6 +105,7 @@ export function QuickAddButton({
       stock: size.stockQuantity,
     });
     // addItem() syncs to the server itself; see src/lib/stores/cart.store.ts
+    void trackEvent("add_to_cart", { slug, quantity: 1 });
     setPhase("done");
     openDrawer();
     setTimeout(() => {

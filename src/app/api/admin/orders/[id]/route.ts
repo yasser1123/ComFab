@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
+import { updateOrder } from "@/lib/admin-orders";
 import { adminOrderUpdateSchema } from "@/lib/validators";
 import { db } from "@/lib/db";
 import { orders, orderItems, users, addresses } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
+import { deliveryName, deliveryPhone } from "@/lib/services/admin.service";
 import { logger } from "@/lib/logger";
 
 /**
@@ -29,14 +31,17 @@ export async function GET(
         subtotal: orders.subtotal,
         shippingCost: orders.shippingCost,
         tax: orders.tax,
+        discountTotal: orders.discountTotal,
         total: orders.total,
         paymentMethod: orders.paymentMethod,
         paymentStatus: orders.paymentStatus,
         trackingNumber: orders.trackingNumber,
         createdAt: orders.createdAt,
         updatedAt: orders.updatedAt,
-        // User info
-        customerName: users.name,
+        // Who to call about this delivery: what was typed at checkout, and the
+        // account only for orders from before that was stored.
+        customerName: deliveryName,
+        customerPhone: deliveryPhone,
         customerEmail: users.email,
         // Address
         addressLine1: addresses.line1,
@@ -82,37 +87,16 @@ export async function PATCH(
   }
 
   const { id } = await params;
+  const parsed = adminOrderUpdateSchema.safeParse(
+    await req.json().catch(() => null)
+  );
 
-  try {
-    const parsed = adminOrderUpdateSchema.safeParse(await req.json());
-
-    if (!parsed.success) {
-      return NextResponse.json(
-        { error: "Validation failed", details: parsed.error.flatten() },
-        { status: 400 }
-      );
-    }
-
-    const { status, paymentStatus, trackingNumber } = parsed.data;
-
-    const updateData: Record<string, unknown> = { updatedAt: new Date() };
-    if (status !== undefined) updateData.status = status;
-    if (paymentStatus !== undefined) updateData.paymentStatus = paymentStatus;
-    if (trackingNumber !== undefined) updateData.trackingNumber = trackingNumber;
-
-    const [updated] = await db
-      .update(orders)
-      .set(updateData)
-      .where(eq(orders.id, id))
-      .returning();
-
-    if (!updated) {
-      return NextResponse.json({ error: "Order not found" }, { status: 404 });
-    }
-
-    return NextResponse.json({ order: updated });
-  } catch (error) {
-    logger.error("PATCH /api/admin/orders/[id] error:", error);
-    return NextResponse.json({ error: "Failed to update order" }, { status: 500 });
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: "Validation failed", details: parsed.error.flatten() },
+      { status: 400 }
+    );
   }
+
+  return updateOrder(id, parsed.data);
 }

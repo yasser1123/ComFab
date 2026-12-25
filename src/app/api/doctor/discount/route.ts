@@ -1,76 +1,33 @@
 import { NextRequest, NextResponse } from "next/server";
-import { auth } from "@/lib/auth";
-import { db } from "@/lib/db";
-import { doctorProfiles, doctorDiscountTiers } from "@/lib/db/schema";
-import { eq } from "drizzle-orm";
+import { requireUser } from "@/lib/authz";
+import { doctorService } from "@/lib/services/doctor.service";
 import { logger } from "@/lib/logger";
 
+const NO_DISCOUNT = { discountPercent: 0, tierName: null };
+
 /**
- * GET /api/doctor/discount?quantity=N
- * Returns the discount % for a given quantity based on the doctor's assigned tier.
- * Works for any authenticated doctor (approved status checked inside).
+ * GET /api/doctor/discount?quantity=N — the discount this customer would get on
+ * an order of N pieces. Zero for anyone who is not an approved doctor.
+ *
+ * Asks the same function the order is priced with. This route used to match the
+ * brackets itself and took the first that fitted while the order took the best,
+ * so the cart could promise a different discount from the one applied.
  */
 export async function GET(req: NextRequest) {
+  const gate = await requireUser();
+  if (!gate.ok) return NextResponse.json(NO_DISCOUNT);
+
+  const quantity = Number(req.nextUrl.searchParams.get("quantity") ?? 1);
+  if (!Number.isInteger(quantity) || quantity < 1) {
+    return NextResponse.json(NO_DISCOUNT);
+  }
+
   try {
-    const session = await auth();
-    if (!session?.user?.id) {
-      return NextResponse.json({ discountPercent: 0, tierName: null });
-    }
-
-    // Get doctor profile — don't restrict by role check since session may not
-    // have refreshed yet; instead check profile directly
-    const [profile] = await db
-      .select()
-      .from(doctorProfiles)
-      .where(eq(doctorProfiles.userId, session.user.id))
-      .limit(1);
-
-    if (!profile || profile.verificationStatus !== "approved" || !profile.discountTierId) {
-      return NextResponse.json({ discountPercent: 0, tierName: null, status: profile?.verificationStatus || null });
-    }
-
-    const quantity = parseInt(req.nextUrl.searchParams.get("quantity") || "1");
-    if (isNaN(quantity) || quantity < 1) {
-      return NextResponse.json({ discountPercent: 0, tierName: null });
-    }
-
-    // Get the tier
-    const [tier] = await db
-      .select()
-      .from(doctorDiscountTiers)
-      .where(eq(doctorDiscountTiers.id, profile.discountTierId))
-      .limit(1);
-
-    if (!tier || !tier.isActive) {
-      return NextResponse.json({ discountPercent: 0, tierName: null });
-    }
-
-    // Find matching bracket
-    const brackets = tier.tiers as {
-      minQuantity: number;
-      maxQuantity: number | null;
-      discountPercent: number;
-    }[];
-
-    let discountPercent = 0;
-    for (const bracket of brackets) {
-      if (
-        quantity >= bracket.minQuantity &&
-        (bracket.maxQuantity === null || quantity <= bracket.maxQuantity)
-      ) {
-        discountPercent = bracket.discountPercent;
-        break;
-      }
-    }
-
-    return NextResponse.json({
-      discountPercent,
-      tierName: tier.name,
-      allBrackets: brackets,
-      currentQuantity: quantity,
-    });
+    return NextResponse.json(
+      await doctorService.getDiscountForUser(gate.user.id, quantity)
+    );
   } catch (error) {
-    logger.error("Failed to calculate discount:", error);
-    return NextResponse.json({ discountPercent: 0, tierName: null });
+    logger.error("GET /api/doctor/discount error:", error);
+    return NextResponse.json(NO_DISCOUNT);
   }
 }

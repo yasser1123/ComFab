@@ -15,7 +15,6 @@ import {
   BarChart3,
   Settings,
   LogOut,
-  HelpCircle,
   Stethoscope,
   Percent,
 } from "lucide-react";
@@ -78,7 +77,6 @@ export function AdminSidebar({ activePath, className }: AdminSidebarProps) {
       </nav>
 
       <div className="mt-auto pt-6 border-t border-[var(--outline-variant)]/20 space-y-1">
-        <NavItem href="/admin/support" label="Support" icon={HelpCircle} variant="sidebar" />
         <Button
           variant="ghost"
           className="w-full justify-start text-[var(--outline)] hover:text-[var(--primary)] gap-3 px-4"

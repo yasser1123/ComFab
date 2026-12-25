@@ -1,6 +1,17 @@
-import { db } from "@/lib/db";
+import { db, type Executor } from "@/lib/db";
 import { addresses } from "@/lib/db/schema";
 import { and, eq } from "drizzle-orm";
+
+export interface NewAddress {
+  label?: string;
+  line1: string;
+  line2?: string;
+  city: string;
+  state?: string;
+  zip?: string;
+  country?: string;
+  isDefault?: boolean;
+}
 
 export const addressService = {
   /**
@@ -15,17 +26,13 @@ export const addressService = {
   },
 
   /**
-   * Create a new shipping address.
-   * If isDefault is true, unset default on all other addresses first.
-   */
-  /**
    * Fetch one address only if it belongs to the given user.
    *
    * Returns null for both "no such address" and "someone else's address" so
    * callers cannot use the difference to probe for valid ids.
    */
-  async getOwned(id: string, userId: string) {
-    const [address] = await db
+  async getOwned(id: string, userId: string, executor: Executor = db) {
+    const [address] = await executor
       .select()
       .from(addresses)
       .where(and(eq(addresses.id, id), eq(addresses.userId, userId)))
@@ -34,27 +41,19 @@ export const addressService = {
     return address ?? null;
   },
 
-  async create(
-    userId: string,
-    data: {
-      label?: string;
-      line1: string;
-      line2?: string;
-      city: string;
-      state?: string;
-      zip?: string;
-      country?: string;
-      isDefault?: boolean;
-    }
-  ) {
+  /**
+   * Create a new shipping address.
+   * If isDefault is true, unset default on all other addresses first.
+   */
+  async create(userId: string, data: NewAddress, executor: Executor = db) {
     if (data.isDefault) {
-      await db
+      await executor
         .update(addresses)
         .set({ isDefault: false })
         .where(eq(addresses.userId, userId));
     }
 
-    const [address] = await db
+    const [address] = await executor
       .insert(addresses)
       .values({
         userId,
@@ -89,21 +88,23 @@ export const addressService = {
       isDefault?: boolean;
     }
   ) {
-    // If setting as default, unset others first
-    if (data.isDefault) {
-      await db
+    return db.transaction(async (tx) => {
+      // If setting as default, unset others first
+      if (data.isDefault) {
+        await tx
+          .update(addresses)
+          .set({ isDefault: false })
+          .where(eq(addresses.userId, userId));
+      }
+
+      const [updated] = await tx
         .update(addresses)
-        .set({ isDefault: false })
-        .where(eq(addresses.userId, userId));
-    }
+        .set(data)
+        .where(and(eq(addresses.id, id), eq(addresses.userId, userId)))
+        .returning();
 
-    const [updated] = await db
-      .update(addresses)
-      .set(data)
-      .where(and(eq(addresses.id, id), eq(addresses.userId, userId)))
-      .returning();
-
-    return updated ?? null;
+      return updated ?? null;
+    });
   },
 
   /**
@@ -122,19 +123,21 @@ export const addressService = {
    * Set an address as the default.
    */
   async setDefault(id: string, userId: string) {
-    // Unset all
-    await db
-      .update(addresses)
-      .set({ isDefault: false })
-      .where(eq(addresses.userId, userId));
+    return db.transaction(async (tx) => {
+      // Unset all
+      await tx
+        .update(addresses)
+        .set({ isDefault: false })
+        .where(eq(addresses.userId, userId));
 
-    // Set the target
-    const [updated] = await db
-      .update(addresses)
-      .set({ isDefault: true })
-      .where(and(eq(addresses.id, id), eq(addresses.userId, userId)))
-      .returning();
+      // Set the target
+      const [updated] = await tx
+        .update(addresses)
+        .set({ isDefault: true })
+        .where(and(eq(addresses.id, id), eq(addresses.userId, userId)))
+        .returning();
 
-    return updated ?? null;
+      return updated ?? null;
+    });
   },
 };

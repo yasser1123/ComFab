@@ -5,6 +5,7 @@ import { adminService } from "@/lib/services/admin.service";
 import { db } from "@/lib/db";
 import { categories } from "@/lib/db/schema";
 import { eq } from "drizzle-orm";
+import { isUniqueViolation } from "@/lib/db/errors";
 import { logger } from "@/lib/logger";
 
 /**
@@ -117,9 +118,7 @@ export async function POST(req: NextRequest) {
   } catch (error: unknown) {
     logger.error("POST /api/admin/categories error:", error);
 
-    // Check for unique constraint violation on slug
-    const message = error instanceof Error ? error.message : "";
-    if (message.includes("unique") || message.includes("duplicate")) {
+    if (isUniqueViolation(error)) {
       return NextResponse.json(
         { error: "A category with that slug already exists" },
         { status: 409 }

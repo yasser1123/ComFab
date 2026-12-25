@@ -61,8 +61,8 @@ describe("registerSchema", () => {
     email: "new@comfab.com",
     password: "MySecure8!",
     confirmPassword: "MySecure8!",
-    firstName: "Ahmed",
-    lastName: "Yasser",
+    firstName: "Test",
+    lastName: "Customer",
   };
 
   it("accepts valid registration data", () => {
@@ -310,8 +310,12 @@ describe("productListQuerySchema", () => {
       expect(result.data.page).toBe(1);
       expect(result.data.limit).toBe(20);
       expect(result.data.sortBy).toBe("newest");
-      expect(result.data.status).toBe("active");
     }
+  });
+
+  // Anyone may send this query, so it has no way to ask for hidden products.
+  it("does not pass on a status", () => {
+    expect(productListQuerySchema.parse({ status: "all" })).not.toHaveProperty("status");
   });
 
   it("rejects negative page", () => {
@@ -388,7 +392,7 @@ describe("createCategorySchema", () => {
 // ─── Bonus: createOrderSchema ───────────────────────────────────────────────
 
 describe("createOrderSchema", () => {
-  const validCustomer = { name: "Ahmed Yasser", phone: "+20 100 123 4567" };
+  const validCustomer = { name: "Test Customer", phone: "+20 100 000 0000" };
   const savedAddressId = "550e8400-e29b-41d4-a716-446655440000";
 
   it("accepts a saved address with contact details", () => {
@@ -454,7 +458,7 @@ describe("createOrderSchema", () => {
 
     expect(
       createOrderSchema.safeParse({
-        customerInfo: { name: "Ahmed Yasser", phone: "not a phone" },
+        customerInfo: { name: "Test Customer", phone: "not a phone" },
         shippingAddressId: savedAddressId,
       }).success
     ).toBe(false);
@@ -608,12 +612,12 @@ describe("discountTierSchema bracket rules", () => {
 describe("email normalisation", () => {
   it("lowercases and trims on login", () => {
     const result = loginSchema.safeParse({
-      email: "  Ahmed.Yasser@Example.COM ",
+      email: "  Test.Customer@Example.COM ",
       password: "SecureP@ss1",
     });
     expect(result.success).toBe(true);
     if (result.success) {
-      expect(result.data.email).toBe("ahmed.yasser@example.com");
+      expect(result.data.email).toBe("test.customer@example.com");
     }
   });
 
@@ -622,8 +626,8 @@ describe("email normalisation", () => {
       email: "New.User@Example.COM",
       password: "SecureP@ss1",
       confirmPassword: "SecureP@ss1",
-      firstName: "Ahmed",
-      lastName: "Yasser",
+      firstName: "Test",
+      lastName: "Customer",
     });
     expect(result.success).toBe(true);
     if (result.success) {

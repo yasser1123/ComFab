@@ -1,4 +1,6 @@
+import { cache } from "react";
 import { unstable_cache } from "next/cache";
+import { z } from "zod";
 import { db } from "@/lib/db";
 import { educationalVideos } from "@/lib/db/schema";
 import { eq, desc, asc } from "drizzle-orm";
@@ -114,3 +116,13 @@ export const videoService = {
     return updated ?? null;
   }
 };
+
+/**
+ * A video as the shop shows it, or null if there is none or it is not published.
+ * Same rules as getPublishedStory in stories.service.ts.
+ */
+export const getPublishedVideo = cache(async (id: string) => {
+  if (!z.uuid().safeParse(id).success) return null;
+  const video = await videoService.getById(id);
+  return video?.isPublished ? video : null;
+});

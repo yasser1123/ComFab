@@ -5,6 +5,17 @@ import Image from "next/image";
 import { X, Upload, ImagePlus, GripVertical } from "lucide-react";
 import { useCallback } from "react";
 
+/**
+ * The upload button throws when either of these is missing, and takes the whole
+ * form down with it. Next puts the values in at build time, and only where they
+ * are written out in full like this.
+ */
+const canReachCloudinary = () =>
+  Boolean(
+    process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME &&
+      process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY
+  );
+
 interface CloudinaryUploadProps {
   /** Currently uploaded image URLs */
   images: string[];
@@ -151,7 +162,17 @@ export function CloudinaryUploadWidget({
       )}
 
       {/* ── Upload Button / Drop Zone ──────────────────────────── */}
-      {canUploadMore && (
+      {canUploadMore && !canReachCloudinary() && (
+        <div className="w-full border-2 border-dashed border-[var(--outline-variant)]/30 rounded-xl p-6 text-center">
+          <p className="text-sm font-semibold text-[var(--on-surface)]">
+            Uploading images is not set up
+          </p>
+          <p className="text-xs text-[var(--outline)] mt-0.5">
+            The rest of the form works. The Cloudinary settings are missing.
+          </p>
+        </div>
+      )}
+      {canUploadMore && canReachCloudinary() && (
         <CldUploadWidget
           signatureEndpoint="/api/cloudinary/sign"
           options={{

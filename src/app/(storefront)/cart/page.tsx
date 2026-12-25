@@ -2,35 +2,31 @@
 
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
+import { useServerCart } from "@/hooks/use-server-cart";
 import { useCartStore } from "@/lib/stores/cart.store";
-import { Button } from "@/components/atoms/Button";
 import { Heading } from "@/components/atoms/Heading";
 import { EmptyState } from "@/components/atoms/EmptyState";
 import { CartItemRow } from "@/components/molecules/CartItemRow";
 import { CartSummary } from "@/components/organisms/CartSummary";
-import Link from "next/link";
-import { ArrowLeft, Trash2, ShieldCheck, Truck, ShoppingBag, Stethoscope } from "lucide-react";
+import { CartLoadFailed } from "@/components/storefront/CartLoadFailed";
+import { minorToNumber } from "@/lib/money";
+import { calculateTotals } from "@/lib/pricing";
+import CartLoading from "./loading";
+import { Trash2, ShieldCheck, Truck, ShoppingBag, Stethoscope } from "lucide-react";
 
 export default function CartPage() {
   const { data: session } = useSession();
-  const { items, updateQuantity, removeItem, clearCart, totalItems, subtotal, syncFromServer } =
+  const { items, updateQuantity, removeItem, clearCart, totalItems, pricedLines } =
     useCartStore();
 
-  // The server cart is what the order is built from. Reconcile on mount so the
-  // totals shown here are the totals that will actually be charged.
-  useEffect(() => {
-    void syncFromServer();
-  }, [syncFromServer]);
+  const { cart, retry } = useServerCart();
 
   const [discountPercent, setDiscountPercent] = useState(0);
   const [discountTierName, setDiscountTierName] = useState<string | null>(null);
 
   const count = totalItems();
-  const total = subtotal();
-  const discountAmount = discountPercent > 0 ? total * (discountPercent / 100) : 0;
-  const totalAfterDiscount = total - discountAmount;
-  const shippingCost = 50;
-  const grandTotal = totalAfterDiscount + shippingCost;
+  const totals = calculateTotals(pricedLines(), discountPercent);
+  const discountAmount = minorToNumber(totals.discountMinor);
 
   // Fetch doctor discount
   useEffect(() => {
@@ -55,6 +51,9 @@ export default function CartPage() {
   }, [session?.user?.id, items]);
 
   if (items.length === 0) {
+    if (cart === "loading") return <CartLoading />;
+    if (cart === "failed") return <CartLoadFailed onRetry={retry} />;
+
     return (
       <div className="min-h-[70vh] flex items-center justify-center p-4">
         <EmptyState
@@ -114,9 +113,9 @@ export default function CartPage() {
           {/* Summary Sidebar */}
           <div className="lg:col-span-4 space-y-6">
             <CartSummary
-              subtotal={total}
-              shipping={shippingCost}
-              total={grandTotal}
+              subtotal={minorToNumber(totals.subtotalMinor)}
+              shipping={minorToNumber(totals.shippingMinor)}
+              total={minorToNumber(totals.totalMinor)}
               onCheckout={() => window.location.href = "/checkout"}
             />
 
