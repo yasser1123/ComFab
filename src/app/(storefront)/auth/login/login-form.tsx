@@ -98,13 +98,6 @@ export function LoginForm({ google }: { google: boolean }) {
             </h1>
             <div className="space-y-6 max-w-md">
               <div className="flex items-start gap-4 p-4 rounded-2xl glass-panel border border-white/40">
-                <ShieldCheck className="h-5 w-5 text-[var(--secondary)] mt-1 shrink-0" />
-                <div>
-                  <h3 className="font-headline font-bold text-[var(--on-surface)]">جودة طبية معتمدة</h3>
-                  <p className="text-sm text-[var(--on-surface-variant)] leading-relaxed">أقمشة مستدامة المصدر مصممة لأفضل أداء وتعافي</p>
-                </div>
-              </div>
-              <div className="flex items-start gap-4 p-4 rounded-2xl glass-panel border border-white/40">
                 <Lock className="h-5 w-5 text-[var(--secondary)] mt-1 shrink-0" />
                 <div>
                   <h3 className="font-headline font-bold text-[var(--on-surface)]">تسجيل آمن</h3>

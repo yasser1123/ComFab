@@ -35,13 +35,6 @@ export function OrganizationJsonLd() {
         url: process.env.NEXT_PUBLIC_APP_URL || "https://comfab.example.com",
         description:
           "ComFab specializes in premium medical compression garments for burns, cosmetic surgery, liposuction, varicose veins and more.",
-        contactPoint: {
-          "@type": "ContactPoint",
-          telephone: "+20-123-456-7890",
-          contactType: "customer service",
-          areaServed: ["EG", "SA", "AE"],
-          availableLanguage: ["Arabic", "English"],
-        },
       }}
     />
   );

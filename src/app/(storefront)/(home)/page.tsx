@@ -8,12 +8,7 @@ import { categoryService } from "@/lib/services/category.service";
 import { db } from "@/lib/db";
 import { successStories, categories } from "@/lib/db/schema";
 import { eq, desc, and } from "drizzle-orm";
-import {
-  ShieldCheck,
-  Leaf,
-  Award,
-  ArrowLeft,
-} from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 
 export const revalidate = 300;
 
@@ -116,75 +111,6 @@ export default async function HomePage() {
             ))}
           </div>
         )}
-      </section>
-
-      {/* ── Why ComFab — Premium feature cards ───────────────────── */}
-      <section className="py-20 px-4 md:px-8 lg:px-16 bg-white">
-        <div className="text-center mb-14">
-          <SectionLabel className="mb-2 flex justify-center">لماذا كومفاب</SectionLabel>
-          <Heading level={2} className="text-3xl md:text-4xl">
-            معايير لا تقبل{" "}
-            <span className="text-[var(--primary)] italic font-light">المساومة</span>
-          </Heading>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto">
-          {[
-            {
-              Icon: ShieldCheck,
-              color: "var(--primary)",
-              bg: "bg-[var(--primary)]/8",
-              title: "جودة طبية معتمدة",
-              desc: "كل منتج مصنوع وفق أعلى المعايير الطبية الدولية بأقمشة خُصصت للاستخدام الطبي فقط.",
-            },
-            {
-              Icon: Leaf,
-              color: "var(--secondary)",
-              bg: "bg-[var(--secondary)]/8",
-              title: "أقمشة مستدامة",
-              desc: "نستخدم أقمشة صديقة للبيئة تجمع بين المتانة الطبية والراحة الاستثنائية للمريض.",
-            },
-            {
-              Icon: Award,
-              color: "var(--tertiary)",
-              bg: "bg-[var(--tertiary)]/8",
-              title: "ضمان الجودة",
-              desc: "ضمان شامل على جميع منتجاتنا. رضاك التام هو هدفنا الأول ولا نقبل بأقل من ذلك.",
-            },
-          ].map(({ Icon, color, bg, title, desc }, i) => (
-            <div
-              key={i}
-              className="group relative overflow-hidden rounded-3xl bg-[var(--surface-container-low)] p-8 shadow-sm hover:shadow-md hover:-translate-y-1 transition-all duration-300"
-            >
-              <div className={`w-12 h-12 ${bg} rounded-2xl flex items-center justify-center mb-6`}>
-                <Icon className="h-6 w-6" style={{ color }} />
-              </div>
-              <h4 className="font-heading text-xl font-bold mb-3 text-[var(--on-surface)]">
-                {title}
-              </h4>
-              <p className="text-[var(--on-surface-variant)] leading-relaxed text-sm">
-                {desc}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ── Trusted By — Medical partners strip ──────────────────── */}
-      <section className="py-16 px-4 md:px-8 lg:px-16 bg-[var(--surface-container-low)] border-y border-[var(--outline-variant)]/10">
-        <p className="text-center text-xs font-bold uppercase tracking-widest text-[var(--outline)] mb-10">
-          شركاء موثوقون في القطاع الطبي
-        </p>
-        <div className="flex flex-wrap justify-center items-center gap-6 md:gap-10 opacity-50 hover:opacity-100 transition-opacity duration-500 grayscale hover:grayscale-0">
-          {["مستشفى القاهرة", "دار الشفاء", "مستشفى السلام", "المركز الطبي", "مستشفى الأمل", "العيادة الدولية"].map((name) => (
-            <div
-              key={name}
-              className="h-10 px-5 bg-white rounded-xl flex items-center justify-center shadow-sm border border-[var(--outline-variant)]/10 text-sm font-bold text-[var(--on-surface)]"
-            >
-              {name}
-            </div>
-          ))}
-        </div>
       </section>
 
       {/* ── Success Stories — Only show if DB has published stories ── */}

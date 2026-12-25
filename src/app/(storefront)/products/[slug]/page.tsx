@@ -5,12 +5,7 @@ import { productService } from "@/lib/services/product.service";
 import { db } from "@/lib/db";
 import { productReviews, users } from "@/lib/db/schema";
 import { eq, and, desc } from "drizzle-orm";
-import {
-  ChevronRight,
-  AlertCircle,
-  ShieldCheck,
-  Truck,
-} from "lucide-react";
+import { ChevronRight, AlertCircle, Truck } from "lucide-react";
 import { AddToCartButton } from "@/components/storefront/AddToCartButton";
 import { AddToWishlist } from "@/components/storefront/AddToWishlist";
 import { ProductImageGallery } from "@/components/storefront/ProductImageGallery";
@@ -95,12 +90,6 @@ const clinicalSpecs = [
     title: "المادة والتقنية",
     content:
       "تُصنع منتجاتنا من أقمشة طبية عالية الجودة رباعية الاتجاه مقاومة للبكتيريا ومضادة للميكروبات، مع ضمان الراحة الكاملة وسهولة التنفس طوال فترة الاستخدام.",
-  },
-  {
-    id: "design",
-    title: "فلسفة التصميم",
-    content:
-      "صُممت كل قطعة بالتعاون مع متخصصين طبيين لضمان توافق الضغط السريري مع أقصى درجات الراحة. التصميم العلمي المدروس يعزز الشفاء ويسرّع عملية التعافي.",
   },
   {
     id: "care",
@@ -246,12 +235,6 @@ export default async function ProductDetailPage({
                   <Truck className="h-4 w-4 text-[var(--secondary)]" />
                   <span className="text-xs font-medium text-[var(--on-surface-variant)]">
                     توصيل سريع
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-[var(--secondary)]" />
-                  <span className="text-xs font-medium text-[var(--on-surface-variant)]">
-                    منتج طبي معتمد
                   </span>
                 </div>
               </div>
